@@ -210,6 +210,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="tile" data-game="peek" style="--bg:#dcf5d6;--c:#86cf75"><span class="ic">🌳</span>Kuk!</button>
       <button class="tile" data-game="colors" style="--bg:#dfeaff;--c:#86aef5"><span class="ic">🔴</span>Barvičky</button>
       <button class="tile" data-game="xylo" style="--bg:#f0e3ff;--c:#bb94f2"><span class="ic">🎵</span>Xylofon</button>
+      <button class="tile" data-game="brandsSmall" style="--bg:#e3e9f5;--c:#8f9bb0"><span class="ic">🚘</span>Značky aut</button>
       <button class="tile" data-game="paint" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖍️</span>Malování</button>
       <button class="tile" data-game="feed" style="--bg:#ffe9d6;--c:#f5a66b"><span class="ic">🥕</span>Krmení</button>
       <button class="tile" data-game="cars" style="--bg:#e0f0ff;--c:#7fb2e8"><span class="ic">🚗</span>Autíčka</button>
@@ -3647,9 +3648,17 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   })();
 
   // --- Značky aut (3–5): "Kde je Škoda?" find the car with the same badge. Badges are simple name plates, not real logos ---
-  games.brands = (() => {
+  function makeBrands(small) {
+    let me = null;
     // Simplified hand-drawn emblems, drawn at the origin inside a circle of radius r
     const SIL = '#8f97a8';
+    const tintCache = new Map();
+    function tintEmoji(ch, size, col, x, y) {
+      const key = ch + size.toFixed(0) + col + DPR;
+      let c = tintCache.get(key);
+      if (!c) { const si = silhouette(ch, size); c = document.createElement('canvas'); c.width = si.c.width; c.height = si.c.height; const k = c.getContext('2d'); k.drawImage(si.c, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, c.width, c.height); c.d = si.d; tintCache.set(key, c); }
+      ctx.drawImage(c, x - c.d / 2, y - c.d / 2, c.d, c.d);
+    }
     function ring(r, col, lw) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
     function disc(r, col) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
     function txt(s, x, y, size, col, style) { ctx.font = `${style || '800'} ${Math.round(size)}px "Baloo 2", Nunito, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
@@ -3731,6 +3740,64 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         line([[0.12, -0.36], [0.5, -0.36], [0.7, 0], [0.5, 0.36], [0.12, 0.36]], r, '#3d4f45', 0.18);
         txt('DACIA', 0, r * 0.72, r * 0.22, '#3d4f45');
       },
+      'Seat': r => {
+        poly([[-0.55, -0.55], [0.62, -0.55], [0.52, -0.25], [-0.1, -0.25]], r, '#3a3350');
+        poly([[-0.55, -0.25], [-0.12, -0.25], [0.55, 0.25], [0.12, 0.25]], r, '#6b7280');
+        poly([[0.55, 0.55], [-0.62, 0.55], [-0.52, 0.25], [0.1, 0.25]], r, '#3a3350');
+      },
+      'Cupra': r => {
+        poly([[-0.85, -0.42], [-0.5, -0.42], [-0.04, 0.62], [-0.16, 0.62]], r, '#b87333'); poly([[0.85, -0.42], [0.5, -0.42], [0.04, 0.62], [0.16, 0.62]], r, '#b87333');
+        poly([[-0.38, -0.42], [-0.16, -0.42], [-0.02, -0.02]], r, '#b87333'); poly([[0.38, -0.42], [0.16, -0.42], [0.02, -0.02]], r, '#b87333');
+      },
+      'Suzuki': r => { poly([[0.55, -0.62], [-0.15, -0.62], [-0.55, -0.22], [-0.2, 0.02], [0.2, -0.38], [0.55, -0.62]], r, '#d9262c'); poly([[-0.55, 0.62], [0.15, 0.62], [0.55, 0.22], [0.2, -0.02], [-0.2, 0.38], [-0.55, 0.62]], r, '#d9262c'); },
+      'Lexus': r => { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.92, r * 0.62, 0, 0, Math.PI * 2); ctx.lineWidth = r * 0.09; ctx.strokeStyle = SIL; ctx.stroke(); line([[0.22, -0.44], [-0.32, 0.34], [0.62, 0.34]], r, '#6b7280', 0.11); },
+      'Jeep': r => { txt('Jeep', 0, r * 0.05, r * 0.72, '#4b5320', '800'); },
+      'Land Rover': r => { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.95, r * 0.55, 0, 0, Math.PI * 2); ctx.fillStyle = '#0f4d32'; ctx.fill(); ctx.lineWidth = r * 0.06; ctx.strokeStyle = '#c9cfdb'; ctx.stroke(); txt('LAND', 0, -r * 0.14, r * 0.28, '#fff'); txt('ROVER', 0, r * 0.18, r * 0.28, '#fff'); },
+      'Porsche': r => {
+        ctx.beginPath(); ctx.moveTo(-r * 0.62, -r * 0.72); ctx.quadraticCurveTo(0, -r * 0.82, r * 0.62, -r * 0.72); ctx.lineTo(r * 0.62, r * 0.12); ctx.quadraticCurveTo(r * 0.55, r * 0.66, 0, r * 0.88); ctx.quadraticCurveTo(-r * 0.55, r * 0.66, -r * 0.62, r * 0.12); ctx.closePath();
+        ctx.fillStyle = '#e8b400'; ctx.fill(); ctx.save(); ctx.clip();
+        for (const [qx, qy] of [[-1, -1], [1, 1]]) for (let k = 0; k < 3; k++) { ctx.fillStyle = k % 2 ? '#c8102e' : '#1d1d1f'; ctx.fillRect(qx < 0 ? -r * 0.7 : 0, (qy < 0 ? -r * 0.72 : 0) + k * r * 0.27, r * 0.7, r * 0.14); }
+        ctx.restore(); ctx.lineWidth = r * 0.05; ctx.strokeStyle = '#8a6d00'; ctx.stroke();
+        ctx.fillStyle = '#e8b400'; rrect(ctx, -r * 0.24, -r * 0.3, r * 0.48, r * 0.6, r * 0.1); ctx.fill(); ctx.stroke();
+        tintEmoji('🐎', r * 0.42, '#1d1d1f', 0, 0);
+      },
+      'Ferrari': r => {
+        ctx.beginPath(); ctx.moveTo(-r * 0.55, -r * 0.75); ctx.lineTo(r * 0.55, -r * 0.75); ctx.lineTo(r * 0.55, r * 0.3); ctx.quadraticCurveTo(r * 0.5, r * 0.7, 0, r * 0.88); ctx.quadraticCurveTo(-r * 0.5, r * 0.7, -r * 0.55, r * 0.3); ctx.closePath();
+        ctx.fillStyle = '#ffd300'; ctx.fill(); ctx.save(); ctx.clip();
+        ['#009246', '#ffffff', '#ce2b37'].forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(-r * 0.55 + k * r * 0.367, -r * 0.75, r * 0.37, r * 0.16); });
+        ctx.restore(); ctx.lineWidth = r * 0.05; ctx.strokeStyle = '#1d1d1f'; ctx.stroke();
+        tintEmoji('🐎', r * 0.85, '#1d1d1f', 0, r * 0.12);
+      },
+      'Lamborghini': r => {
+        ctx.beginPath(); ctx.moveTo(-r * 0.62, -r * 0.72); ctx.lineTo(r * 0.62, -r * 0.72); ctx.lineTo(r * 0.62, r * 0.2); ctx.quadraticCurveTo(r * 0.55, r * 0.68, 0, r * 0.88); ctx.quadraticCurveTo(-r * 0.55, r * 0.68, -r * 0.62, r * 0.2); ctx.closePath();
+        ctx.fillStyle = '#1d1d1f'; ctx.fill(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#d4a72c'; ctx.stroke();
+        tintEmoji('🐂', r * 0.85, '#d4a72c', 0, r * 0.08);
+      },
+      'Mini': r => {
+        for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { ctx.fillStyle = '#3a3350'; ctx.fillRect(sd < 0 ? -r * (0.95 - k * 0.08) : r * 0.55, -r * 0.2 + k * r * 0.13, r * (0.4 - k * 0.08), r * 0.07); }
+        disc(r * 0.5, '#1d1d1f'); ring(r * 0.42, '#fff', r * 0.05); txt('MINI', 0, r * 0.03, r * 0.3, '#fff');
+      },
+      'Chevrolet': r => { poly([[-0.9, -0.14], [-0.32, -0.14], [-0.26, -0.34], [0.32, -0.34], [0.26, -0.14], [0.9, -0.14], [0.84, 0.14], [0.32, 0.14], [0.26, 0.34], [-0.32, 0.34], [-0.26, 0.14], [-0.9, 0.14]], r, '#d4a72c'); line([[-0.9, -0.14], [-0.32, -0.14], [-0.26, -0.34], [0.32, -0.34], [0.26, -0.14], [0.9, -0.14], [0.84, 0.14], [0.32, 0.14], [0.26, 0.34], [-0.32, 0.34], [-0.26, 0.14], [-0.9, 0.14], [-0.9, -0.14]], r, '#9aa3b5', 0.05); },
+      'Lada': r => { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.92, r * 0.62, 0, 0, Math.PI * 2); ctx.fillStyle = '#1f3a6b'; ctx.fill(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#c9cfdb'; ctx.stroke(); poly([[-0.05, -0.45], [0.3, 0.18], [-0.32, 0.18]], r, '#c9cfdb'); line([[-0.45, 0.28], [-0.3, 0.4], [0.32, 0.4], [0.45, 0.28]], r, '#c9cfdb', 0.07); },
+      'Infiniti': r => { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.92, r * 0.6, 0, 0, Math.PI * 2); ctx.lineWidth = r * 0.09; ctx.strokeStyle = '#6b7280'; ctx.stroke(); poly([[-0.62, 0.42], [0, -0.32], [0.62, 0.42], [0.34, 0.42], [0, 0.02], [-0.34, 0.42]], r, '#6b7280'); },
+      'Polestar': r => { poly([[0, -0.82], [0.48, 0.02], [0, -0.22], [-0.48, 0.02]], r, '#3a3350'); poly([[0, 0.82], [0.48, -0.02], [0, 0.22], [-0.48, -0.02]], r, '#3a3350'); },
+      'BYD': r => { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.95, r * 0.55, 0, 0, Math.PI * 2); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#c9262c'; ctx.stroke(); txt('BYD', 0, r * 0.04, r * 0.55, '#c9262c'); },
+      'MG': r => { const o = []; for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; o.push([Math.cos(a) * 0.9, Math.sin(a) * 0.9]); } poly(o, r, '#c9cfdb'); poly(o.map(([x, y]) => [x * 0.84, y * 0.84]), r, '#a51c30'); txt('MG', 0, r * 0.05, r * 0.66, '#e9edf3'); },
+      'Bentley': r => {
+        for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const y = -r * 0.24 + k * r * 0.12, len = r * (0.55 - k * 0.08); ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.moveTo(sd * r * 0.3, y); ctx.lineTo(sd * (r * 0.3 + len), y - r * 0.05); ctx.lineTo(sd * (r * 0.3 + len * 0.92), y + r * 0.05); ctx.lineTo(sd * r * 0.3, y + r * 0.08); ctx.fill(); }
+        disc(r * 0.34, '#1d1d1f'); ring(r * 0.34, SIL, r * 0.06); txt('B', 0, r * 0.04, r * 0.44, '#fff');
+      },
+      'Rolls-Royce': r => { ctx.fillStyle = '#c9cfdb'; rrect(ctx, -r * 0.55, -r * 0.68, r * 1.1, r * 1.36, r * 0.08); ctx.fill(); ctx.fillStyle = '#1d1d1f'; rrect(ctx, -r * 0.46, -r * 0.58, r * 0.92, r * 1.16, r * 0.05); ctx.fill(); txt('R', -r * 0.12, -r * 0.16, r * 0.62, '#c9cfdb'); txt('R', r * 0.12, r * 0.22, r * 0.62, '#c9cfdb'); },
+      'Maserati': r => {
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.62, r * 0.92, 0, 0, Math.PI * 2); ctx.lineWidth = r * 0.07; ctx.strokeStyle = '#1f3f8a'; ctx.stroke();
+        line([[0, 0.7], [0, -0.55]], r, '#1f3f8a', 0.1); line([[-0.32, -0.3], [-0.3, 0.05], [0.3, 0.05], [0.32, -0.3]], r, '#1f3f8a', 0.09);
+        for (const x of [-0.32, 0, 0.32]) poly([[x, -0.72 + (x ? 0.3 : 0)], [x + 0.1, -0.5 + (x ? 0.3 : 0)], [x - 0.1, -0.5 + (x ? 0.3 : 0)]], r, '#1f3f8a');
+      },
+      'Bugatti': r => {
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.95, r * 0.62, 0, 0, Math.PI * 2); ctx.fillStyle = '#c8102e'; ctx.fill(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.84, Math.sin(a) * r * 0.52, r * 0.025, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
+        txt('EB', 0, r * 0.05, r * 0.55, '#fff', 'italic 800');
+      },
       'Fiat': r => { ctx.fillStyle = '#b8233a'; rrect(ctx, -r * 0.85, -r * 0.6, r * 1.7, r * 1.2, r * 0.45); ctx.fill(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#c9cfdb'; ctx.stroke(); txt('FIAT', 0, r * 0.04, r * 0.5, '#fff'); },
     };
     const BRANDS = [
@@ -3738,7 +3805,12 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       ['Toyota', 'Tojota'], ['Renault', 'Reno'], ['Opel', 'Opel'], ['Citroën', 'Citroen'], ['Volvo', 'Volvo'], ['Mitsubishi', 'Micubiši'],
       ['Honda', 'Honda'], ['Tesla', 'Tesla'], ['Hyundai', 'Hjundaj'], ['Ford', 'Ford'], ['Mazda', 'Mazda'], ['Subaru', 'Subaru'],
       ['Kia', 'Kia'], ['Nissan', 'Nisan'], ['Fiat', 'Fiat'], ['Peugeot', 'Pežo'], ['Dacia', 'Dačija'],
+      ['Seat', 'Seat'], ['Cupra', 'Kupra'], ['Suzuki', 'Suzuki'], ['Lexus', 'Lexus'], ['Jeep', 'Džíp'], ['Land Rover', 'Lend rouvr'],
+      ['Porsche', 'Porše'], ['Ferrari', 'Ferrari'], ['Lamborghini', 'Lamborgini'], ['Mini', 'Mini'], ['Chevrolet', 'Ševrolet'], ['Lada', 'Lada'],
+      ['Infiniti', 'Infiniti'], ['Polestar', 'Poulstár'], ['BYD', 'bé ypsilon dé'], ['MG', 'em dží'], ['Bentley', 'Bentli'], ['Rolls-Royce', 'Rols rojs'],
+      ['Maserati', 'Mazerati'], ['Bugatti', 'Bugati'],
     ].map(([n, sy]) => ({ n, say: sy }));
+    const COMMON = ['Škoda', 'Volkswagen', 'BMW', 'Audi', 'Mercedes', 'Toyota', 'Ford', 'Renault', 'Tesla', 'Hyundai', 'Kia', 'Ferrari'];
     const CARCOL = ['#ff5a4e', '#3d8bff', '#ffc21a', '#3cc46e', '#a066ff', '#ff8a2a', '#f4f1ea', '#2b2340'];
     let cars = [], target = null, wins = 0, stars = 0, pop = 0, lock = false, hint = { x: 0, y: 0, r: 0, j: 0 }, prev = null;
     function badge(b, x, y, w, label) {
@@ -3791,13 +3863,14 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     }
     function ask() { say('Kde je ' + target.b.say + '?', true, 'Kde je ' + target.b.n + '?'); hint.j = 1; }
     function round() {
-      const n = wins >= 8 ? 4 : wins >= 3 ? 3 : 2;
-      const bs = shuffle(BRANDS.filter(b => b !== prev)).slice(0, n), cols = shuffle(CARCOL);
+      const n = small ? 2 : wins >= 8 ? 4 : wins >= 3 ? 3 : 2;
+      const pool = small ? BRANDS.filter(b => COMMON.includes(b.n)) : BRANDS;
+      const bs = shuffle(pool.filter(b => b !== prev)).slice(0, n), cols = shuffle(CARCOL);
       cars = bs.map((b, i) => ({ b, col: cols[i], x: 0, y: 0, w: 0, shake: 0, j: 0, honk: 0, drive: 0 }));
       target = pick(cars); prev = target.b; lock = false; layout();
-      setTimeout(() => { if (current === games.brands) ask(); }, 500);
+      setTimeout(() => { if (current === me) ask(); }, 500);
     }
-    return {
+    me = {
       enter() { wins = 0; stars = 0; prev = null; round(); },
       resize: layout,
       update(dt) {
@@ -3837,15 +3910,18 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           burst(c.x, c.y, '#ffc21a', 24, 300);
           say('Ano! ' + c.b.say + '!', true, 'Ano! ' + c.b.n + '!');
           setTimeout(() => { c.drive = 0.01; tone(150, 0.9, 'sawtooth', 0.05, 380); }, 900);
-          if (stars >= 5) { setTimeout(() => { balloonParty(); reward(); say('Výborně! Znáš všechna auta!', true); }, 1300); setTimeout(() => { if (current === games.brands) { stars = 0; round(); } }, 4600); }
-          else setTimeout(() => { if (current === games.brands) round(); }, 2700);
+          if (stars >= 5) { setTimeout(() => { balloonParty(); reward(); say('Výborně! Znáš všechna auta!', true); }, 1300); setTimeout(() => { if (current === me) { stars = 0; round(); } }, 4600); }
+          else setTimeout(() => { if (current === me) round(); }, 2700);
         } else {
           c.shake = 1; softNo(); say('To je ' + c.b.say + '.', true, 'To je ' + c.b.n + '.');
-          setTimeout(() => { if (current === games.brands && !lock) ask(); }, 1400);
+          setTimeout(() => { if (current === me && !lock) ask(); }, 1400);
         }
       },
     };
-  })();
+    return me;
+  }
+  games.brands = makeBrands(false);
+  games.brandsSmall = makeBrands(true);
 
   // ================= Shell =================
   let current = games.bubbles, inGame = false;
@@ -3903,8 +3979,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 
   const GAME_NAMES = { bubbles: 'Bublinky', animals: 'Zvířátka', peek: 'Kuk!', colors: 'Barvičky', xylo: 'Xylofon', paint: 'Malování',
     feed: 'Krmení', cars: 'Autíčka', memory: 'Pexeso', count: 'Počítání', shadows: 'Stíny', puzzle: 'Skládačka',
-    brands: 'Značky aut', drawlearn: 'Kreslení', bath: 'Koupání', snowman: 'Sněhulák', dress: 'Oblékání', doctor: 'Doktor', wash: 'Myčka', sortColors: 'Uklízení', sortCats: 'Třídění', cake: 'Dort', garden: 'Zahrádka', dots: 'Spoj tečky' };
-  const SPEAKS_ITSELF = ['colors', 'feed', 'count', 'shadows', 'puzzle', 'wash', 'sortColors', 'sortCats', 'cake', 'garden', 'dots', 'drawlearn', 'brands', 'bath', 'snowman', 'dress', 'doctor'];
+    brands: 'Značky aut', brandsSmall: 'Značky aut', drawlearn: 'Kreslení', bath: 'Koupání', snowman: 'Sněhulák', dress: 'Oblékání', doctor: 'Doktor', wash: 'Myčka', sortColors: 'Uklízení', sortCats: 'Třídění', cake: 'Dort', garden: 'Zahrádka', dots: 'Spoj tečky' };
+  const SPEAKS_ITSELF = ['colors', 'feed', 'count', 'shadows', 'puzzle', 'wash', 'sortColors', 'sortCats', 'cake', 'garden', 'dots', 'drawlearn', 'brands', 'brandsSmall', 'bath', 'snowman', 'dress', 'doctor'];
   function startGame(name) {
     started = true; unlockAudio(); loadVoice(); primeSpeech();
     lastFsTry = 0; enterFullscreen(); trapBack(); lockScreen(true);
