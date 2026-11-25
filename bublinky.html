@@ -116,6 +116,21 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   opacity: 0; transition: opacity .2s; pointer-events: none;
 }
 .toast.show { opacity: 1; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .round { width: 60px; height: 60px; }
+  .round svg { width: 28px; height: 28px; }
+}
+@media (min-width: 760px) and (min-height: 700px) {
+  .panel { max-width: 920px; gap: 22px; }
+  #tilesSmall { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tiles { gap: 18px; }
+  .tile { font-size: 1.45rem; padding: 18px 8px 16px; border-radius: 34px; }
+  .tile .ic { font-size: 5.2rem; }
+  h1 { font-size: 4.6rem; }
+  .mascot { width: 116px; }
+  .age, .album-btn { font-size: 1.3rem; padding: 12px 26px; }
+  .note { font-size: 1.05rem; }
+}
 .clear {
   position: fixed;
   left: calc(70px + env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px));
@@ -222,6 +237,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   let W = 0, H = 0, DPR = 1, t = 0;
   const TOP = 76; // room for the corner buttons
+  let U = 1; // UI scale: grows on tablets so controls and characters use the bigger screen
   let SAFE_B = 0; // phone home-indicator strip at the bottom
   const safeProbe = document.createElement('div');
   safeProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden';
@@ -650,21 +666,21 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     const now = performance.now() / 1000, show = now < guide.until && current !== games.paint && !rewardFx;
     guide.k += ((show ? 1 : 0) - guide.k) * Math.min(1, dt * 9); guide.jump = Math.max(0, guide.jump - dt * 1.5);
     if (guide.k < 0.02) return;
-    const R = 28, x = 14 + R - (1 - guide.k) * R * 4, y = TOP + R - 2 - Math.abs(Math.sin(guide.jump * Math.PI * 3)) * 14;
+    const R = 28 * U, x = 14 + R - (1 - guide.k) * R * 4, y = TOP + R - 2 - Math.abs(Math.sin(guide.jump * Math.PI * 3)) * 14;
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 3) * 0.06);
     drawBuddy({ color: '#ff5a4e', dark: '#d63e34' }, 'circle', R, 0.5);
     ctx.fillStyle = '#7a1d2e'; ctx.beginPath(); ctx.ellipse(0, R * 0.3, R * 0.17, R * (0.05 + 0.11 * Math.abs(Math.sin(t * 13))), 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.globalAlpha = guide.k;
-    ctx.font = '700 16px Nunito, system-ui, sans-serif';
+    ctx.font = `700 ${Math.round(16 * U)}px Nunito, system-ui, sans-serif`;
     const maxW = Math.min(W - R * 2 - 70, 320), lines = wrapText(guide.text, maxW);
-    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 26, bh = lines.length * 21 + 16;
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 26, bh = lines.length * 21 * U + 16;
     const bx = x + R + 14, by = y - R * 0.55;
     ctx.fillStyle = 'rgba(43,35,64,.15)'; rrect(ctx, bx, by + 4, bw, bh, 16); ctx.fill();
     ctx.fillStyle = '#fffdf7'; rrect(ctx, bx, by, bw, bh, 16); ctx.fill();
     ctx.beginPath(); ctx.moveTo(bx + 2, by + 10); ctx.lineTo(bx - 10, by + 22); ctx.lineTo(bx + 4, by + 26); ctx.fill();
     ctx.fillStyle = '#2b2340'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    lines.forEach((l, i) => ctx.fillText(l, bx + 13, by + 9 + i * 21));
+    lines.forEach((l, i) => ctx.fillText(l, bx + 13, by + 9 + i * 21 * U));
     ctx.globalAlpha = 1;
   }
   let iris = 0;
@@ -1919,7 +1935,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   const chime = () => [784, 988, 1175].forEach((f, i) => tone(f, 0.22, 'sine', 0.13, 0, i * 0.08));
   // Bottom bar showing the steps of a task as tool icons
   function drawToolbar(icons, cur) {
-    const n = icons.length, cs = 60, gap = 16, total = n * cs + (n - 1) * gap, x0 = (W - total) / 2, y = H - SAFE_B - 48;
+    const n = icons.length, cs = 60 * U, gap = 16 * U, total = n * cs + (n - 1) * gap, x0 = (W - total) / 2, y = H - SAFE_B - 48 * U;
     ctx.fillStyle = 'rgba(255,253,247,.92)'; rrect(ctx, x0 - 16, y - cs / 2 - 10, total + 32, cs + 20, 30); ctx.fill();
     icons.forEach((ic, i) => {
       const x = x0 + i * (cs + gap) + cs / 2, active = i === cur, doneStep = i < cur;
@@ -2209,12 +2225,12 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     let step = 0, base = null, icing = null, decos = [], candles = [], drop = 0, drip = 0, drag = null, celebrate = 0;
     let C = { x: 0, top: 0, w: 0, h: 0 };
     function layout() {
-      const w = Math.min(W * 0.72, 380, (H - TOP - 230 - SAFE_B) * 1.5), h = w * 0.5;
+      const w = Math.min(W * 0.72, 380 * U, (H - TOP - 230 * U - SAFE_B) * 1.5), h = w * 0.5;
       C = { x: W / 2, w, h, top: TOP + 30 + (H - TOP - 200 - SAFE_B - h) * 0.6 };
     }
     function chips() {
       const list = step === 0 ? BASES.map(b => ({ fill: b.c, v: b })) : step === 1 ? ICINGS.map(b => ({ fill: b.c, v: b })) : step === 2 ? DECOS.map(e => ({ e, v: e })) : [];
-      const n = list.length, cs = Math.min(66, (W - 40) / n - 10), gap = 10, total = n * cs + (n - 1) * gap, x0 = (W - total) / 2, y = H - SAFE_B - 52;
+      const n = list.length, cs = Math.min(66 * U, (W - 40) / n - 10), gap = 10, total = n * cs + (n - 1) * gap, x0 = (W - total) / 2, y = H - SAFE_B - 52 * U;
       return list.map((c, i) => ({ ...c, x: x0 + i * (cs + gap) + cs / 2, y, r: cs / 2 }));
     }
     function reset() { step = 0; base = icing = null; decos = []; candles = []; drop = 0; drip = 0; celebrate = 0; layout(); setTimeout(() => { if (current === games.cake) say('Upečeme dort! Jaký bude?', true); }, 500); }
@@ -2352,7 +2368,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     const soilTop = () => H * (W > H ? 0.56 : 0.6);
     function layout() {
       const n = plots.length, top = soilTop();
-      plots.forEach((p, i) => { p.x = W * (i + 0.5) / n; p.y = top + 46; p.w = Math.min(W / n * 0.8, 150); });
+      plots.forEach((p, i) => { p.x = W * (i + 0.5) / n; p.y = top + 46; p.w = Math.min(W / n * 0.8, 150 * U); });
     }
     function reset() {
       const n = W > H ? 5 : 3;
@@ -2573,7 +2589,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       } else { const blink = (t % 3.7) < 0.12; if (blink) { ctx.beginPath(); ctx.moveTo(ex - r, y); ctx.lineTo(ex + r, y); outline(r * 0.45); } else { blob(ex + (look || 0), y, r * 0.75, r, INK); blob(ex + (look || 0) + r * 0.25, y - r * 0.35, r * 0.28, r * 0.28, '#fff'); } }
     }
   }
-  function toolbarPos(n, i) { const cs = 60, gap = 16, total = n * cs + (n - 1) * gap, x0 = (W - total) / 2; return { x: x0 + i * (cs + gap) + cs / 2, y: H - SAFE_B - 48, r: cs / 2 }; }
+  function toolbarPos(n, i) { const cs = 60 * U, gap = 16 * U, total = n * cs + (n - 1) * gap, x0 = (W - total) / 2; return { x: x0 + i * (cs + gap) + cs / 2, y: H - SAFE_B - 48 * U, r: cs / 2 }; }
   function snowfall(arr, dt, n) {
     while (arr.length < n) arr.push({ x: rand(0, W), y: rand(-H, 0), r: rand(2, 5), v: rand(30, 70), ph: rand(0, 6) });
     for (const f of arr) { f.y += f.v * dt; f.x += Math.sin(t + f.ph) * 15 * dt; if (f.y > H + 10) { f.y = -10; f.x = rand(0, W); } }
@@ -2584,7 +2600,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     const FURS = [{ c: '#f2c98a', d: '#d9a25e', e: '#b9824f' }, { c: '#f4f1ea', d: '#d9d4c8', e: '#a7a097' }, { c: '#c98e5d', d: '#a8703f', e: '#7a4f2c' }];
     const TOOLS = ['🧼', '🚿', '🌬️'], NEED = [0.7, 0.8, 0.7];
     let fur = FURS[0], step = 0, dirt = null, foam = null, wet = null, cov = null, ptr = null, path = null, D = {}, shake = 0, happy = 0, lastSnd = 0, rubbing = 0;
-    function geom() { const avail = H - TOP - 115 - SAFE_B, s = Math.min(W * 0.23, avail / 5.2, 110), y = TOP + 30 + s * 1.1 + Math.max(0, (avail - s * 5.2) / 2); D = { x: W / 2, y, s, tubTop: y + s * 1.2 }; }
+    function geom() { const avail = H - TOP - 115 * U - SAFE_B, s = Math.min(W * 0.23, avail / 5.2, 110 * U), y = TOP + 30 + s * 1.1 + Math.max(0, (avail - s * 5.2) / 2); D = { x: W / 2, y, s, tubTop: y + s * 1.2 }; }
     function setup(newFur) {
       if (newFur) fur = pick(FURS.filter(f => f !== fur));
       geom();
@@ -2706,7 +2722,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   games.snowman = (() => {
     const ITEMS = [{ e: '🥕', slot: 'nose', n: 'mrkev' }, { e: '🎩', slot: 'hat', n: 'klobouk' }, { e: '🧣', slot: 'scarf', n: 'šála' }, { e: '🧹', slot: 'arm', n: 'koště' }];
     let balls = 0, roll = [0, 0, 0], placed = {}, alive = 0, flakes = [], drag = null, hop = 0, B = 60, base = { x: 0, y: 0 };
-    function geom() { B = Math.min(W * 0.2, (H - TOP - 130 - SAFE_B) / 3.9, 110); base = { x: W / 2, y: H - SAFE_B - 120 - B }; }
+    function geom() { B = Math.min(W * 0.2, (H - TOP - 130 * U - SAFE_B) / 3.9, 110 * U); base = { x: W / 2, y: H - SAFE_B - 120 * U - B }; }
     const ballPos = i => { const r = [B, B * 0.72, B * 0.52][i]; const y = i === 0 ? base.y : i === 1 ? base.y - B * 0.65 - r * 0.9 : base.y - B * 0.65 - B * 0.72 * 1.65 - r * 0.85; return { x: base.x, y, r }; };
     function slotPos(slot) {
       const h = ballPos(2), m = ballPos(1);
@@ -2799,7 +2815,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       sun: { say: 'Svítí sluníčko a je horko! Co si vezmeme?', items: [{ e: '🕶️', slot: 'eyes', n: 'brýle' }, { e: '👒', slot: 'head', n: 'klobouk' }, { e: '🩳', slot: 'legs', n: 'kraťasy' }] },
     };
     let w = 'rain', prev = null, items = [], worn = {}, drag = null, done = false, joy = 0, shake = 0, drops = [], K = {};
-    function geom() { const s = Math.min(W * 0.13, (H - TOP - 120 - SAFE_B) / 6.4, 64); K = { x: W / 2, top: TOP + Math.max(6, (H - TOP - 110 - SAFE_B - s * 6) / 2), s }; layoutTray(); }
+    function geom() { const s = Math.min(W * 0.13, (H - TOP - 120 * U - SAFE_B) / 6.4, 64 * U); K = { x: W / 2, top: TOP + Math.max(6, (H - TOP - 110 * U - SAFE_B - s * 6) / 2), s }; layoutTray(); }
     function layoutTray() { items.forEach((it, i) => { const p = toolbarPos(items.length, i); it.hx = p.x; it.hy = p.y; it.r = p.r; if (!it.on && !it.drag) { it.x = it.hx; it.y = it.hy; } }); }
     function round() {
       w = pick(Object.keys(WEATHER).filter(k => k !== prev)); prev = w;
@@ -2902,7 +2918,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     const FURS = [{ c: '#b07a4f', l: '#e8c49c' }, { c: '#d9a066', l: '#f6dcb8' }, { c: '#c9b8d9', l: '#efe6f7' }];
     const TOOLS = [{ e: '🌡️', n: 'teploměr', target: 'mouth' }, { e: '🥄', n: 'lék', target: 'mouth' }, { e: '🩹', n: 'náplast', target: 'knee' }, { e: '❤️', n: 'pusinka', target: 'head' }];
     let fur = FURS[0], step = 0, T = {}, drag = null, fly = null, therm = 0, joy = 0, plaster = false, fever = true, shake = 0;
-    function geom() { const avail = H - TOP - 120 - SAFE_B, s = Math.min(W * 0.17, avail / 4.0, 95); T = { x: W / 2, y: TOP + 14 + s * 1.1 + Math.max(0, (avail - s * 4.0) / 2), s }; }
+    function geom() { const avail = H - TOP - 130 * U - SAFE_B, s = Math.min(W * 0.17, avail / 4.0, 95 * U); T = { x: W / 2, y: TOP + 14 + s * 1.1 + Math.max(0, (avail - s * 4.0) / 2), s }; }
     function target(name) { const { x, y, s } = T; return { mouth: { x, y: y + s * 0.5 }, knee: { x: x - s * 0.75, y: y + s * 2.45 }, head: { x, y: y - s * 0.2 } }[name]; }
     function reset(newFur) { if (newFur) fur = pick(FURS.filter(f => f !== fur)); step = 0; therm = 0; joy = 0; plaster = false; fever = true; drag = fly = null; geom(); setTimeout(() => { if (current === games.doctor) say('Medvídkovi není dobře. Změříme mu teplotu!', true); }, 500); }
     function apply() {
@@ -3270,8 +3286,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     function chips() {
       const n = PALETTE.length, land = W > H;
       if (land) { const cs = Math.min(40, (H - TOP - 20 - SAFE_B) / n - 5); return PALETTE.map((c, i) => ({ c, i, x: W - 46, y: TOP + 8 + i * (cs + 5) + cs / 2, r: cs / 2 })); }
-      const cs = Math.min(44, (W - 24) / n - 5), total = n * cs + (n - 1) * 5, x0 = (W - total) / 2;
-      return PALETTE.map((c, i) => ({ c, i, x: x0 + i * (cs + 5) + cs / 2, y: H - SAFE_B - 40, r: cs / 2 }));
+      const cs = Math.min(44 * U, (W - 24) / n - 5), total = n * cs + (n - 1) * 5, x0 = (W - total) / 2;
+      return PALETTE.map((c, i) => ({ c, i, x: x0 + i * (cs + 5) + cs / 2, y: H - SAFE_B - 40 * U, r: cs / 2 }));
     }
     function pathOf(pts, b) { ctx.beginPath(); pts.forEach(([u, v], i) => { const [x, y] = P(b, u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); }
     // Draw a picture. k: 0 = ink only, 1 = in color. user: the child's own colors (coloring mode)
@@ -3567,6 +3583,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight; SAFE_B = safeProbe.offsetHeight || 0;
+    U = Math.max(1, Math.min(1.6, Math.min(W, H) / 430));
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (current && current.resize) current.resize();
