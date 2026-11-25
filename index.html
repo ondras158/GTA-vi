@@ -3178,6 +3178,30 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         { pts: [[0.38, 0.3], [0.33, 0.15]], color: '#f2d3a0', say: 'Růžky.' }, { pts: [[0.62, 0.3], [0.67, 0.15]], color: '#f2d3a0' }],
         ovals: [[0.38, 0.36, 0.06, 0.07, INK, 0.3], [0.62, 0.52, 0.05, 0.05, INK, 0], [0.45, 0.69, 0.018, 0.026, '#c2456b', 0], [0.55, 0.69, 0.018, 0.026, '#c2456b', 0]],
         eyes: [[0.42, 0.48, 0.026], [0.58, 0.48, 0.026]] },
+      { n: 'Beruška', acc: 'berušku', strokes: [
+        { pts: circ(0.5, 0.57, 0.27), fill: '#ff5a4e', say: 'Kulatá beruška.' },
+        { pts: circ(0.5, 0.29, 0.13, 30, Math.PI / 2), fill: '#3a3350', z: 0, say: 'Hlavička.' },
+        { pts: [[0.5, 0.31], [0.5, 0.84]], say: 'Čára uprostřed.' },
+        { pts: [[0.45, 0.18], [0.38, 0.07]], say: 'Tykadla.' }, { pts: [[0.55, 0.18], [0.62, 0.07]] }],
+        ovals: [[0.38, 0.47, 0.05, 0.05, INK, 0], [0.62, 0.47, 0.05, 0.05, INK, 0], [0.34, 0.65, 0.045, 0.045, INK, 0], [0.66, 0.65, 0.045, 0.045, INK, 0], [0.43, 0.76, 0.03, 0.03, INK, 0], [0.57, 0.76, 0.03, 0.03, INK, 0]],
+        dots: [dot(0.45, 0.25, 0.035, '#fff'), dot(0.55, 0.25, 0.035, '#fff'), dot(0.38, 0.07, 0.02, INK), dot(0.62, 0.07, 0.02, INK)], eyes: [[0.455, 0.255, 0.018], [0.555, 0.255, 0.018]] },
+      { n: 'Sova', acc: 'sovu', snd: '🦉', strokes: [
+        { pts: ell(0.5, 0.56, 0.27, 0.33, 44, -Math.PI / 2), fill: '#a0734f', say: 'Tělíčko.' },
+        { pts: [[0.28, 0.33], [0.26, 0.13], [0.42, 0.27]], fill: '#a0734f', z: 0, say: 'Ouška.' },
+        { pts: [[0.58, 0.27], [0.74, 0.13], [0.72, 0.33]], fill: '#a0734f', z: 0 },
+        { pts: circ(0.39, 0.44, 0.1, 30), fill: '#ffffff', z: 2, say: 'Velké oko.' },
+        { pts: circ(0.61, 0.44, 0.1, 30), fill: '#ffffff', z: 2, say: 'Druhé oko.' },
+        { pts: [[0.46, 0.53], [0.5, 0.61], [0.54, 0.53], [0.46, 0.53]], fill: '#ffb020', z: 3, say: 'Zobáček.' }],
+        ovals: [[0.5, 0.73, 0.15, 0.13, '#e8c49c', 0]], eyes: [[0.39, 0.44, 0.05], [0.61, 0.44, 0.05]],
+        smiles: [[0.45, 0.69, 0.03], [0.55, 0.69, 0.03], [0.5, 0.76, 0.03], [0.44, 0.81, 0.025], [0.56, 0.81, 0.025]] },
+      { n: 'Koník', acc: 'koníka', snd: '🐴', strokes: [
+        { pts: ell(0.5, 0.46, 0.17, 0.26, 44, -Math.PI / 2), fill: '#b07a4f', say: 'Dlouhá hlavička.' },
+        { pts: [[0.37, 0.27], [0.35, 0.1], [0.46, 0.22]], fill: '#b07a4f', z: 0, say: 'Ouška.' },
+        { pts: [[0.54, 0.22], [0.65, 0.1], [0.63, 0.27]], fill: '#b07a4f', z: 0 },
+        { pts: ell(0.5, 0.23, 0.09, 0.06, 30, -Math.PI / 2), fill: '#5b3a22', z: 1.5, say: 'Hříva.' },
+        { pts: ell(0.5, 0.68, 0.14, 0.1), fill: '#e8c49c', z: 2, say: 'Čumák.' }],
+        ovals: [[0.45, 0.68, 0.018, 0.026, '#7a4a2c', 0], [0.55, 0.68, 0.018, 0.026, '#7a4a2c', 0], [0.5, 0.36, 0.03, 0.05, '#ffffff', 0]],
+        eyes: [[0.42, 0.44, 0.026], [0.58, 0.44, 0.026]], dots: [dot(0.38, 0.54, 0.028, PINK), dot(0.62, 0.54, 0.028, PINK)], smiles: [[0.5, 0.72, 0.04]] },
     ];
     // Letters: strokes in writing order, a word and a picture for each
     const L = (a, b) => [a, b];
@@ -3219,7 +3243,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       const s = land ? Math.min(W - 160, H - TOP - 24 - SAFE_B) : Math.min(W - 40, H - TOP - 120 - SAFE_B);
       box = { x: land ? (W - 90 - s) / 2 : (W - s) / 2, y: land ? TOP + (H - TOP - SAFE_B - s) / 2 - 4 : TOP + 40 + (H - TOP - 140 - SAFE_B - s) / 2, s };
       tabs = [{ id: 'pic', n: 'Obrázky' }, { id: 'animal', n: 'Zvířátka' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 1) * 114, y: TOP + 70, w: 108, h: 40 }));
-      const items = list(), cols = cat !== 'letter' && items.length <= 12 ? (land ? 6 : 3) : (land ? 8 : 4), rows = Math.ceil(items.length / cols), gap = 12;
+      const items = list(), cols = cat !== 'letter' && items.length <= 12 ? (land ? 6 : 3) : (land ? Math.min(11, Math.ceil(items.length / 2)) : 4), rows = Math.ceil(items.length / cols), gap = 12;
       const top = TOP + 102, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
       const ox = (W - (cols * cs + (cols - 1) * gap)) / 2, oy = top + Math.max(0, (H - top - 16 - SAFE_B - (rows * cs + (rows - 1) * gap)) / 2);
       cards = items.map((p, i) => ({ p, x: ox + (i % cols) * (cs + gap), y: oy + ((i / cols) | 0) * (cs + gap), s: cs }));
