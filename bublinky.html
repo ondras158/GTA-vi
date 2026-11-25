@@ -183,6 +183,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     </div>
     <button class="album-btn" id="albumBtn"><span aria-hidden="true">⭐</span> Moje nálepky <b id="albumBtnCount">0/40</b></button>
     <div class="tiles four" id="tilesSmall">
+      <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
       <button class="tile" data-game="bath" style="--bg:#d9f1ff;--c:#7fb2e8"><span class="ic">🛁</span>Koupání</button>
       <button class="tile" data-game="snowman" style="--bg:#eaf6ff;--c:#a9c9e8"><span class="ic">⛄</span>Sněhulák</button>
       <button class="tile" data-game="wash" style="--bg:#dcefff;--c:#7fb2e8"><span class="ic">🧽</span>Myčka</button>
@@ -199,6 +200,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="tile" data-game="cars" style="--bg:#e0f0ff;--c:#7fb2e8"><span class="ic">🚗</span>Autíčka</button>
     </div>
     <div class="tiles four" id="tilesBig" hidden>
+      <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
       <button class="tile" data-game="dress" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">👕</span>Oblékání</button>
       <button class="tile" data-game="doctor" style="--bg:#dff5ec;--c:#7ccaa8"><span class="ic">🩺</span>Doktor</button>
       <button class="tile" data-game="dots" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">✏️</span>Spoj tečky</button>
@@ -2987,6 +2989,236 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     };
   })();
 
+  // --- Kreslení: pick a picture, watch the pencil draw it step by step, then trace it yourself; it colors itself in at the end ---
+  games.drawlearn = (() => {
+    const TAU = Math.PI * 2;
+    const circ = (cx, cy, r, n = 44, a0 = -Math.PI / 2) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + i / n * TAU; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+    const ell = (cx, cy, rx, ry, n = 44, a0 = Math.PI) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + i / n * TAU; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+    const arc = (cx, cy, rx, ry, a0, a1, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+    const polar = (cx, cy, rf, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + i / n * TAU, r = rf(a); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+    const quad = (p0, c, p1, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n, u = 1 - k; return [u * u * p0[0] + 2 * u * k * c[0] + k * k * p1[0], u * u * p0[1] + 2 * u * k * c[1] + k * k * p1[1]]; });
+    function resample(pts, step) {
+      const out = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        let [ax, ay] = out[out.length - 1]; const [bx, by] = pts[i];
+        let d = Math.hypot(bx - ax, by - ay);
+        while (d >= step) { const k = step / d; ax += (bx - ax) * k; ay += (by - ay) * k; out.push([ax, ay]); d = Math.hypot(bx - ax, by - ay); }
+      }
+      const last = pts[pts.length - 1]; if (Math.hypot(last[0] - out[out.length - 1][0], last[1] - out[out.length - 1][1]) > step * 0.3) out.push(last);
+      return out;
+    }
+    const heart = Array.from({ length: 61 }, (_, i) => { const a = i / 60 * TAU; return [0.5 + 16 * Math.pow(Math.sin(a), 3) / 42, 0.47 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 42]; });
+    const star = (() => { const p = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.17 : 0.38; return [0.5 + Math.cos(a) * r, 0.54 + Math.sin(a) * r]; }); p.push(p[0]); return p; })();
+    const dot = (x, y, r, c) => ({ x, y, r, c });
+    const PICS = [
+      { n: 'Sluníčko', strokes: [
+        { pts: circ(0.5, 0.5, 0.2), fill: '#ffd23f', say: 'Nejdřív nakreslíme kolečko.' },
+        ...[0, 1, 2, 3, 4, 5].map(k => { const a = -Math.PI / 2 + k * TAU / 6; return { pts: [[0.5 + Math.cos(a) * 0.27, 0.5 + Math.sin(a) * 0.27], [0.5 + Math.cos(a) * 0.41, 0.5 + Math.sin(a) * 0.41]], color: '#ff9f1c', say: k === 0 ? 'Teď paprsky.' : null }; }),
+        { pts: arc(0.5, 0.5, 0.1, 0.09, 0.15 * Math.PI, 0.85 * Math.PI), say: 'A úsměv!' }],
+        dots: [dot(0.43, 0.45, 0.022, INK), dot(0.57, 0.45, 0.022, INK), dot(0.39, 0.54, 0.03, 'rgba(255,126,154,.6)'), dot(0.61, 0.54, 0.03, 'rgba(255,126,154,.6)')] },
+      { n: 'Domeček', strokes: [
+        { pts: [[0.22, 0.46], [0.22, 0.88], [0.78, 0.88], [0.78, 0.46], [0.22, 0.46]], fill: '#ffb4a2', say: 'Nejdřív čtverec.' },
+        { pts: [[0.14, 0.48], [0.5, 0.15], [0.86, 0.48], [0.14, 0.48]], fill: '#d94a3f', say: 'Pak střechu.' },
+        { pts: [[0.42, 0.88], [0.42, 0.66], [0.58, 0.66], [0.58, 0.88]], fill: '#8a5a35', say: 'A dveře.' }],
+        dots: [dot(0.55, 0.78, 0.015, '#ffd23f')], rects: [[0.62, 0.54, 0.11, 0.1, '#bfe6ff'], [0.27, 0.54, 0.11, 0.1, '#bfe6ff']] },
+      { n: 'Kytička', strokes: [
+        { pts: polar(0.5, 0.35, a => 0.18 * (0.7 + 0.3 * Math.cos(5 * (a + Math.PI / 2)))), fill: '#ff7eb6', say: 'Nakreslíme kvítek.' },
+        { pts: circ(0.5, 0.35, 0.06, 30), fill: '#ffd23f', say: 'Prostředek.' },
+        { pts: [[0.5, 0.52], [0.5, 0.93]], color: '#3cb46e', say: 'Stonek.' },
+        { pts: [...quad([0.5, 0.78], [0.62, 0.6], [0.78, 0.64]), ...quad([0.78, 0.64], [0.68, 0.8], [0.5, 0.78]).slice(1)], fill: '#58c46a', say: 'A lísteček.' }] },
+      { n: 'Rybička', strokes: [
+        { pts: ell(0.44, 0.5, 0.28, 0.19), fill: '#2bb5c9', say: 'Tělíčko.' },
+        { pts: [[0.71, 0.5], [0.9, 0.32], [0.9, 0.68], [0.71, 0.5]], fill: '#ff8a2a', say: 'Ocásek.' }],
+        dots: [dot(0.3, 0.46, 0.04, '#ffffff'), dot(0.31, 0.46, 0.02, INK)], rings: [[0.14, 0.26, 0.03], [0.2, 0.16, 0.02]] },
+      { n: 'Srdíčko', strokes: [{ pts: heart, fill: '#ff5a4e', say: 'Nakreslíme srdíčko.' }], dots: [dot(0.36, 0.34, 0.035, 'rgba(255,255,255,.6)')] },
+      { n: 'Hvězdička', strokes: [{ pts: star, fill: '#ffc21a', say: 'Nakreslíme hvězdičku. Nahoru, dolů, nahoru, dolů.' }], dots: [dot(0.45, 0.53, 0.02, INK), dot(0.55, 0.53, 0.02, INK)] },
+      { n: 'Strom', strokes: [
+        { pts: polar(0.5, 0.36, a => 0.25 * (1 + 0.1 * Math.cos(7 * a))), fill: '#58b85c', say: 'Korunu stromu.' },
+        { pts: [[0.44, 0.6], [0.44, 0.92], [0.56, 0.92], [0.56, 0.6]], fill: '#8a5a35', say: 'A kmen.' }],
+        dots: [dot(0.4, 0.3, 0.03, '#ff5a4e'), dot(0.58, 0.26, 0.03, '#ff5a4e'), dot(0.6, 0.44, 0.03, '#ff5a4e'), dot(0.38, 0.45, 0.03, '#ff5a4e')] },
+      { n: 'Autíčko', strokes: [
+        { pts: [[0.1, 0.68], [0.1, 0.52], [0.27, 0.49], [0.36, 0.33], [0.64, 0.33], [0.74, 0.49], [0.9, 0.52], [0.9, 0.68], [0.1, 0.68]], fill: '#3d8bff', say: 'Nejdřív auto.' },
+        { pts: circ(0.3, 0.7, 0.085, 30), fill: '#3a3350', say: 'Kolo.' },
+        { pts: circ(0.7, 0.7, 0.085, 30), fill: '#3a3350', say: 'A druhé kolo.' }],
+        dots: [dot(0.3, 0.7, 0.035, '#c9cfdb'), dot(0.7, 0.7, 0.035, '#c9cfdb'), dot(0.87, 0.57, 0.02, '#ffe37a')], rects: [[0.4, 0.38, 0.1, 0.1, '#d7f1ff'], [0.53, 0.38, 0.1, 0.1, '#d7f1ff']] },
+      { n: 'Kočička', strokes: [
+        { pts: circ(0.5, 0.56, 0.25), fill: '#ffb15c', say: 'Hlavička.' },
+        { pts: [[0.3, 0.42], [0.32, 0.17], [0.47, 0.32]], fill: '#ffb15c', z: 0, say: 'Ouško.' },
+        { pts: [[0.53, 0.32], [0.68, 0.17], [0.7, 0.42]], fill: '#ffb15c', z: 0, say: 'Druhé ouško.' },
+        { pts: [[0.12, 0.6], [0.36, 0.63]], say: 'Fousky.' },
+        { pts: [[0.64, 0.63], [0.88, 0.6]], say: null }],
+        dots: [dot(0.41, 0.52, 0.025, INK), dot(0.59, 0.52, 0.025, INK), dot(0.5, 0.61, 0.025, '#ff7e9a')] },
+      { n: 'Balónek', strokes: [
+        { pts: ell(0.5, 0.38, 0.2, 0.25, 44, -Math.PI / 2), fill: '#a066ff', say: 'Velký balónek.' },
+        { pts: Array.from({ length: 25 }, (_, i) => [0.5 + Math.sin(i / 24 * Math.PI * 3) * 0.04, 0.63 + i / 24 * 0.32]), say: 'A provázek.' }],
+        dots: [dot(0.42, 0.28, 0.04, 'rgba(255,255,255,.55)')] },
+      { n: 'Sněhulák', strokes: [
+        { pts: circ(0.5, 0.71, 0.2), fill: '#ffffff', say: 'Velká koule.' },
+        { pts: circ(0.5, 0.35, 0.15), fill: '#ffffff', say: 'Malá koule.' }],
+        dots: [dot(0.45, 0.31, 0.02, INK), dot(0.55, 0.31, 0.02, INK), dot(0.5, 0.64, 0.02, INK), dot(0.5, 0.74, 0.02, INK), dot(0.5, 0.39, 0.025, '#ff8a2a')] },
+      { n: 'Duha', strokes: [
+        { pts: arc(0.5, 0.75, 0.4, 0.4, Math.PI, TAU, 30), color: '#ff5a4e', wide: true, say: 'Červený oblouk.' },
+        { pts: arc(0.5, 0.75, 0.31, 0.31, Math.PI, TAU, 26), color: '#ffc21a', wide: true, say: 'Žlutý oblouk.' },
+        { pts: arc(0.5, 0.75, 0.22, 0.22, Math.PI, TAU, 22), color: '#3d8bff', wide: true, say: 'Modrý oblouk.' }] },
+    ];
+    PICS.forEach(p => p.strokes.forEach(s => { s.rs = resample(s.pts, 0.012); s.len = s.rs.length; }));
+    let phase = 'pick', pic = null, cur = 0, idx = 0, demoK = 0, fillK = 0, ink = null, ptr = null, box = { x: 0, y: 0, s: 0 }, cards = [], waitT = 0, lastNote = 0, hintT = 0, drawn = [];
+    try { drawn = JSON.parse(localStorage.getItem('bublinky-drawn') || '[]'); if (!Array.isArray(drawn)) drawn = []; } catch (e) { drawn = []; }
+    const P = (b, u, v) => [b.x + u * b.s, b.y + v * b.s];
+    function layout() {
+      const s = Math.min(W - 40, H - TOP - 24 - SAFE_B); box = { x: (W - s) / 2, y: TOP + (H - TOP - SAFE_B - s) / 2 - 4, s };
+      const cols = W > H ? 6 : 3, rows = Math.ceil(PICS.length / cols), gap = 12;
+      const top = TOP + 48, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
+      const ox = (W - (cols * cs + (cols - 1) * gap)) / 2, oy = top + Math.max(0, (H - top - 16 - SAFE_B - (rows * cs + (rows - 1) * gap)) / 2);
+      cards = PICS.map((p, i) => ({ p, x: ox + (i % cols) * (cs + gap), y: oy + ((i / cols) | 0) * (cs + gap), s: cs }));
+      const old = ink; ink = makeLayer(); if (old) ink.x.drawImage(old.c, 0, 0, W, H);
+    }
+    function pathOf(pts, b) { ctx.beginPath(); pts.forEach(([u, v], i) => { const [x, y] = P(b, u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); }
+    // Finished picture: fills, colored lines, ink outlines and details
+    function render(p, b, k, upto) {
+      const n = upto == null ? p.strokes.length : upto, lw = Math.max(3, b.s * 0.018);
+      if (k > 0) {
+        ctx.globalAlpha = k;
+        p.strokes.map((s, i) => ({ s, i })).filter(o => o.s.fill && o.i < n).sort((a, c) => (a.s.z ?? 1) - (c.s.z ?? 1)).forEach(({ s }) => { pathOf(s.pts, b); ctx.closePath(); ctx.fillStyle = s.fill; ctx.fill(); });
+        for (const r of p.rects || []) { const [x, y] = P(b, r[0], r[1]); ctx.fillStyle = r[4]; ctx.fillRect(x, y, r[2] * b.s, r[3] * b.s); ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK; ctx.strokeRect(x, y, r[2] * b.s, r[3] * b.s); }
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      p.strokes.forEach((s, i) => {
+        if (i >= n) return;
+        pathOf(s.pts, b);
+        if (s.wide) { ctx.strokeStyle = k > 0 ? s.color : INK; ctx.lineWidth = k > 0 ? b.s * 0.07 : lw; ctx.stroke(); if (k > 0) { ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.5; ctx.stroke(); } return; }
+        ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
+        if (s.color && k > 0) { ctx.globalAlpha = k; ctx.strokeStyle = s.color; ctx.lineWidth = lw * 0.55; ctx.stroke(); ctx.globalAlpha = 1; }
+      });
+      if (k > 0) {
+        ctx.globalAlpha = k;
+        for (const d of p.dots || []) { const [x, y] = P(b, d.x, d.y); ctx.beginPath(); ctx.arc(x, y, d.r * b.s, 0, TAU); ctx.fillStyle = d.c; ctx.fill(); }
+        for (const r of p.rings || []) { const [x, y] = P(b, r[0], r[1]); ctx.beginPath(); ctx.arc(x, y, r[2] * b.s, 0, TAU); ctx.strokeStyle = '#7cc6f0'; ctx.lineWidth = 3; ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      }
+    }
+    function partial(s, b, upto) { if (upto < 2) return; ctx.beginPath(); for (let i = 0; i < upto && i < s.len; i++) { const [x, y] = P(b, s.rs[i][0], s.rs[i][1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, b.s * 0.018); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
+    function choose(p) {
+      pic = p; phase = 'demo'; cur = 0; demoK = 0; fillK = 0; idx = 0; waitT = 0.6; layout(); ink.x.clearRect(0, 0, W, H);
+      say('Nakreslíme ' + { 'Sluníčko': 'sluníčko', 'Domeček': 'domeček', 'Kytička': 'kytičku', 'Rybička': 'rybičku', 'Srdíčko': 'srdíčko', 'Hvězdička': 'hvězdičku', 'Strom': 'strom', 'Autíčko': 'autíčko', 'Kočička': 'kočičku', 'Balónek': 'balónek', 'Sněhulák': 'sněhuláka', 'Duha': 'duhu' }[p.n] + '. Dívej se!', true);
+    }
+    function toPick() { phase = 'pick'; pic = null; ptr = null; layout(); say('Vyber si, co budeme kreslit!', true); }
+    function finishStroke() {
+      chime(); buzz(20);
+      const s = pic.strokes[cur];
+      for (let i = 0; i < s.len; i += 6) { const [x, y] = P(box, s.rs[i][0], s.rs[i][1]); particles.push({ x, y, vx: rand(-40, 40), vy: rand(-80, -20), g: 120, life: 0.7, size: rand(5, 9), color: pick(['#ffc21a', '#ff7eb6', '#7cc6f0']), star: true }); }
+      cur++; idx = 0;
+      if (cur >= pic.strokes.length) {
+        phase = 'done'; fillK = 0; ptr = null;
+        if (!drawn.includes(pic.n)) { drawn.push(pic.n); try { localStorage.setItem('bublinky-drawn', JSON.stringify(drawn)); } catch (e) {} }
+        fanfare(); confetti(4); reward();
+        setTimeout(() => say(pic.n + '! To se ti krásně povedlo!', true), 300);
+        setTimeout(() => { if (current === games.drawlearn && phase === 'done') toPick(); }, 6000);
+      } else {
+        const nx = pic.strokes[cur].say; say(nx || 'Výborně! Ještě jednu čáru.', true);
+      }
+    }
+    return {
+      enter() { phase = 'pick'; pic = null; layout(); setTimeout(() => { if (current === games.drawlearn) say('Vyber si, co budeme kreslit!', true); }, 400); },
+      resize: layout,
+      update(dt) {
+        hintT += dt;
+        if (phase === 'demo') {
+          if (waitT > 0) { waitT -= dt; return; }
+          if (cur < pic.strokes.length) {
+            const s = pic.strokes[cur];
+            if (idx === 0 && s.say && demoK === 0) say(s.say, true);
+            demoK = 1; idx = Math.min(s.len, idx + dt * 75);
+            const now = performance.now(); if (now - lastNote > 120) { lastNote = now; noise(0.08, 0.03, 3000); }
+            if (idx >= s.len) { cur++; idx = 0; demoK = 0; waitT = 0.35; }
+          } else {
+            fillK = Math.min(1, fillK + dt * 1.2);
+            if (fillK >= 1 && waitT <= 0) {
+              say('Takhle to bude vypadat! Teď to zkus ty. Začni u zelené tečky.', true);
+              phase = 'show'; waitT = 2.2;
+            }
+          }
+        } else if (phase === 'show') {
+          waitT -= dt; if (waitT <= 0) { phase = 'trace'; cur = 0; idx = 0; fillK = 0; ink.x.clearRect(0, 0, W, H); }
+        } else if (phase === 'done') fillK = Math.min(1, fillK + dt * 0.8);
+      },
+      draw() {
+        ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = '#e4eefa'; ctx.lineWidth = 1;
+        for (let y = 0; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.strokeStyle = '#ffd0d8'; ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(26, H); ctx.stroke();
+        if (phase === 'pick') {
+          for (const c of cards) {
+            ctx.fillStyle = 'rgba(43,35,64,.1)'; rrect(ctx, c.x, c.y + 5, c.s, c.s, 22); ctx.fill();
+            ctx.fillStyle = '#ffffff'; rrect(ctx, c.x, c.y, c.s, c.s, 22); ctx.fill();
+            const b = { x: c.x + c.s * 0.14, y: c.y + c.s * 0.04, s: c.s * 0.72 };
+            render(c.p, b, 1);
+            ctx.font = `800 ${Math.round(Math.max(13, c.s * 0.12))}px "Baloo 2", Nunito, sans-serif`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(c.p.n, c.x + c.s / 2, c.y + c.s * 0.88);
+            if (drawn.includes(c.p.n)) { starPath(c.x + c.s - 16, c.y + 16, 12); ctx.fillStyle = '#ffc21a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#e09a00'; ctx.stroke(); }
+          }
+          return;
+        }
+        const b = box;
+        if (phase === 'demo' || phase === 'show') {
+          if (fillK > 0) render(pic, b, fillK);
+          else {
+            render(pic, b, 0, cur);
+            if (cur < pic.strokes.length) {
+              const s = pic.strokes[cur]; partial(s, b, Math.floor(idx));
+              const i = Math.min(s.len - 1, Math.floor(idx)), [x, y] = P(b, s.rs[i][0], s.rs[i][1]);
+              emoji('✏️', x + 22, y - 22, 56);
+            }
+          }
+          return;
+        }
+        // trace and done
+        if (phase === 'done') render(pic, b, fillK);
+        ctx.drawImage(ink.c, 0, 0, W, H);
+        if (phase === 'done') { render(pic, b, 0); return; }
+        // guides: dotted lines for everything still to draw
+        ctx.setLineDash([2, 14]); ctx.lineCap = 'round';
+        pic.strokes.forEach((s, i) => {
+          if (i < cur) return;
+          pathOf(s.pts, b); ctx.strokeStyle = i === cur ? '#9aa3b5' : '#d6dbe4'; ctx.lineWidth = i === cur ? Math.max(6, b.s * 0.022) : Math.max(4, b.s * 0.014); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        render(pic, b, 0, cur);
+        const s = pic.strokes[cur]; partial(s, b, idx + 1);
+        // a ghost dot running ahead shows the direction
+        const run = Math.min(s.len - 1, idx + ((hintT * 22) % Math.min(36, s.len - idx)));
+        const [gx, gy] = P(b, s.rs[Math.floor(run)][0], s.rs[Math.floor(run)][1]);
+        ctx.beginPath(); ctx.arc(gx, gy, 7, 0, TAU); ctx.fillStyle = 'rgba(255,126,182,.7)'; ctx.fill();
+        const [sx, sy] = P(b, s.rs[Math.min(idx, s.len - 1)][0], s.rs[Math.min(idx, s.len - 1)][1]);
+        ctx.beginPath(); ctx.arc(sx, sy, 16 + 4 * Math.sin(t * 6), 0, TAU); ctx.fillStyle = 'rgba(60,196,110,.3)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, 10, 0, TAU); ctx.fillStyle = '#3cc46e'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      },
+      down(x, y, id) {
+        if (phase === 'pick') { const c = cards.find(c => x > c.x && x < c.x + c.s && y > c.y && y < c.y + c.s); if (c) { buzz(10); popSound(660); choose(c.p); } return; }
+        if (phase === 'done') { toPick(); return; }
+        if (phase !== 'trace') return;
+        ptr = { x, y, id };
+        this.move(x, y, id, true);
+      },
+      move(x, y, id, first) {
+        if (phase !== 'trace' || !ptr || ptr.id !== id) return;
+        ink.x.strokeStyle = 'rgba(61,139,255,.85)'; ink.x.lineWidth = Math.max(10, box.s * 0.035); ink.x.lineCap = 'round'; ink.x.lineJoin = 'round';
+        ink.x.beginPath(); ink.x.moveTo(first ? x - 0.1 : ptr.x, first ? y : ptr.y); ink.x.lineTo(x, y); ink.x.stroke();
+        ptr.x = x; ptr.y = y;
+        const s = pic.strokes[cur], tol = Math.max(30, box.s * 0.07);
+        let best = -1;
+        for (let j = idx; j < Math.min(s.len, idx + 10); j++) { const [px, py] = P(box, s.rs[j][0], s.rs[j][1]); if (Math.hypot(x - px, y - py) < tol) best = j; }
+        if (best >= idx) {
+          idx = best + 1;
+          const now = performance.now(); if (now - lastNote > 90) { lastNote = now; tone(392 * Math.pow(2, (idx / s.len) * 1.2), 0.12, 'sine', 0.07); }
+          if (idx >= s.len - 1) finishStroke();
+        } else if (first && hintT > 6) { hintT = 0; say('Začni u zelené tečky.', true); }
+      },
+      up(id) { if (ptr && ptr.id === id) ptr = null; },
+    };
+  })();
+
   // ================= Shell =================
   let current = games.bubbles, inGame = false;
   const menu = document.getElementById('menu');
@@ -3041,8 +3273,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 
   const GAME_NAMES = { bubbles: 'Bublinky', animals: 'Zvířátka', peek: 'Kuk!', colors: 'Barvičky', xylo: 'Xylofon', paint: 'Malování',
     feed: 'Krmení', cars: 'Autíčka', memory: 'Pexeso', count: 'Počítání', shadows: 'Stíny', puzzle: 'Skládačka',
-    bath: 'Koupání', snowman: 'Sněhulák', dress: 'Oblékání', doctor: 'Doktor', wash: 'Myčka', sortColors: 'Uklízení', sortCats: 'Třídění', cake: 'Dort', garden: 'Zahrádka', dots: 'Spoj tečky' };
-  const SPEAKS_ITSELF = ['colors', 'feed', 'count', 'shadows', 'puzzle', 'wash', 'sortColors', 'sortCats', 'cake', 'garden', 'dots', 'bath', 'snowman', 'dress', 'doctor'];
+    drawlearn: 'Kreslení', bath: 'Koupání', snowman: 'Sněhulák', dress: 'Oblékání', doctor: 'Doktor', wash: 'Myčka', sortColors: 'Uklízení', sortCats: 'Třídění', cake: 'Dort', garden: 'Zahrádka', dots: 'Spoj tečky' };
+  const SPEAKS_ITSELF = ['colors', 'feed', 'count', 'shadows', 'puzzle', 'wash', 'sortColors', 'sortCats', 'cake', 'garden', 'dots', 'drawlearn', 'bath', 'snowman', 'dress', 'doctor'];
   function startGame(name) {
     started = true; unlockAudio(); loadVoice(); primeSpeech();
     lastFsTry = 0; enterFullscreen(); trapBack(); lockScreen(true);
