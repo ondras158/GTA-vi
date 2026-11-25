@@ -13,7 +13,9 @@
   --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
+html.locked, html.locked body { touch-action: none; }
+img, svg, canvas { -webkit-user-drag: none; user-drag: none; }
 body {
   background: var(--sky-low);
   color: var(--ink);
@@ -71,8 +73,13 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 .round svg { width: 24px; height: 24px; }
 .round .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .round .ring circle { fill: none; stroke: #ff5a4e; stroke-width: 4; stroke-dasharray: 138; stroke-dashoffset: calc(138 * (1 - var(--p, 0))); }
-.hold-hint { position: absolute; left: 54px; top: 13px; white-space: nowrap; font: 700 .8rem var(--font-body); background: var(--card); padding: 3px 9px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-.hold-hint.show { opacity: 1; }
+.toast {
+  position: fixed; left: 50%; top: calc(70px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  white-space: nowrap; font: 700 .9rem var(--font-body); color: var(--ink); background: var(--card);
+  padding: 6px 14px; border-radius: 14px; box-shadow: 0 4px 0 rgba(43,35,64,.12);
+  opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
 .clear {
   position: fixed; width: 64px; height: 64px;
   right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -89,21 +96,25 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.8 11a1 1 0 0 0 .7 1.8H5v7.2c0 .6.4 1 1 1h4v-5.5h4V21h4c.6 0 1-.4 1-1v-7.2h1.5a1 1 0 0 0 .7-1.8L12 3.2z"/></svg>
   </button>
-  <span class="hold-hint" id="holdHint">Podržte pro menu</span>
 </div>
 
 <div class="corner right" id="toggles">
-  <button class="round" id="sndBtn" aria-pressed="true" aria-label="Zvuky" title="Zvuky">
+  <button class="round" id="sndBtn" aria-pressed="true" aria-label="Zvuky (podržte)">
+    <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
   </button>
-  <button class="round" id="voiceBtn" aria-pressed="true" aria-label="Hlas" title="Hlas">
+  <button class="round" id="voiceBtn" aria-pressed="true" aria-label="Hlas (podržte)">
+    <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3"/></svg>
   </button>
 </div>
 
-<button class="round clear" id="clearBtn" aria-label="Nový papír" hidden>
+<button class="round clear" id="clearBtn" aria-label="Nový papír (podržte)" hidden>
+    <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4"/><path d="M12 10v7M8.5 13.5h7"/></svg>
 </button>
+
+<div class="toast" id="toast" aria-live="polite"></div>
 
 <div class="menu" id="menu">
   <div class="panel">
@@ -116,7 +127,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="tile" data-game="xylo" style="--bg:#f0e3ff;--c:#bb94f2"><span class="ic">🎵</span>Xylofon</button>
       <button class="tile" data-game="paint" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖍️</span>Malování</button>
     </div>
-    <p class="note">Pro děti do 3 let. Nedá se prohrát. Do menu se vrátíte <b>podržením domečku</b> vlevo nahoře, aby to dítě neudělalo omylem.</p>
+    <p class="note">Pro děti do 3 let. Nedá se prohrát. Tlačítka pro rodiče (domeček, zvuk, hlas, nový papír) fungují jen <b>po podržení</b>, aby je dítě nezmáčklo omylem.</p>
   </div>
 </div>
 
@@ -724,9 +735,47 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     if (current && current.resize) current.resize();
   }
 
+  // ---------- Keeping the child inside the game ----------
+  const root = document.documentElement;
+  let lastFsTry = 0;
+  function enterFullscreen() {
+    const now = performance.now(); if (now - lastFsTry < 2500) return; lastFsTry = now;
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const r = root.requestFullscreen || root.webkitRequestFullscreen; if (!r) return;
+      const p = r.call(root, { navigationUI: 'hide' });
+      if (p && p.then) p.then(lockOrientation).catch(() => {});
+    } catch (e) {}
+  }
+  function lockOrientation() {
+    try {
+      const o = screen.orientation; if (!o || !o.lock) return;
+      o.lock(o.type.startsWith('portrait') ? 'portrait' : 'landscape').catch(() => {});
+    } catch (e) {}
+  }
+  // Back button / back gesture: stay in the game (only the hold-to-exit home button leaves)
+  let trapped = false;
+  function trapBack() {
+    if (trapped) return;
+    try { history.pushState({ bublinky: 1 }, ''); trapped = true; } catch (e) {}
+  }
+  window.addEventListener('popstate', () => {
+    trapped = false;
+    if (inGame) { trapBack(); showToast('Do menu: podržte domeček'); }
+  });
+  // Closing or reloading the tab asks first while a game is running
+  window.addEventListener('beforeunload', e => { if (inGame) { e.preventDefault(); e.returnValue = ''; } });
+  function lockScreen(on) { root.classList.toggle('locked', on); }
+
+  const toast = document.getElementById('toast'); let toastTimer = 0;
+  function showToast(text) {
+    toast.textContent = text; toast.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
   function startGame(name) {
     started = true; unlockAudio(); loadVoice(); primeSpeech();
-    try { const el = document.documentElement; const r = (el.requestFullscreen || el.webkitRequestFullscreen); if (r && !document.fullscreenElement) { const p = r.call(el); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+    lastFsTry = 0; enterFullscreen(); trapBack(); lockScreen(true);
     keepAwake();
     particles.length = 0; ripples.length = 0;
     current = games[name]; current.enter(false);
@@ -735,47 +784,54 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   }
   function goHome() {
     inGame = false; menu.hidden = false; homeWrap.hidden = true; clearBtn.hidden = true;
+    lockScreen(false);
     particles.length = 0; ripples.length = 0;
     try { speechSynthesis.cancel(); } catch (e) {}
     current = games.bubbles; current.enter(true);
     tone(783.99, 0.2, 'triangle', 0.15); tone(523.25, 0.3, 'triangle', 0.15, 0, 0.12);
   }
   document.querySelectorAll('.tile').forEach(b => b.addEventListener('click', () => startGame(b.dataset.game)));
-  clearBtn.addEventListener('click', () => games.paint.clear());
 
-  // Home: hold for 0.8 s so a toddler doesn't leave by accident
-  const homeBtn = document.getElementById('homeBtn'), holdHint = document.getElementById('holdHint');
-  let holdStart = 0, holdRaf = 0, hintTimer = 0;
-  function holdTick() {
-    const p = Math.min(1, (performance.now() - holdStart) / 800);
-    homeBtn.style.setProperty('--p', p);
-    if (p >= 1) { holdEnd(); goHome(); return; }
-    holdRaf = requestAnimationFrame(holdTick);
+  // Parent buttons act only after a 0.8 s hold, so a toddler can't press them by accident
+  function holdButton(btn, label, action) {
+    let start = 0, raf = 0;
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - start) / 800);
+      btn.style.setProperty('--p', p);
+      if (p >= 1) { end(); action(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    const end = () => { cancelAnimationFrame(raf); start = 0; btn.style.setProperty('--p', 0); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); start = performance.now(); raf = requestAnimationFrame(tick); showToast(label); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, end));
+    btn.addEventListener('click', e => { if (e.detail === 0) action(); }); // keyboard activates directly
   }
-  function holdEnd() { cancelAnimationFrame(holdRaf); holdStart = 0; homeBtn.style.setProperty('--p', 0); }
-  homeBtn.addEventListener('pointerdown', e => {
-    e.preventDefault(); holdStart = performance.now(); holdRaf = requestAnimationFrame(holdTick);
-    holdHint.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(() => holdHint.classList.remove('show'), 1800);
-  });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => homeBtn.addEventListener(ev, holdEnd));
-  homeBtn.addEventListener('click', e => { if (e.detail === 0) goHome(); }); // keyboard
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && inGame) goHome(); });
-
-  function bindToggle(id, get, set) {
+  holdButton(document.getElementById('homeBtn'), 'Podržte pro menu', goHome);
+  holdButton(clearBtn, 'Podržte pro nový papír', () => games.paint.clear());
+  function holdToggle(id, label, get, set) {
     const b = document.getElementById(id);
-    b.addEventListener('click', () => { set(!get()); b.setAttribute('aria-pressed', String(get())); });
+    holdButton(b, label, () => { set(!get()); b.setAttribute('aria-pressed', String(get())); showToast(label.replace('Podržte: ', '') + (get() ? ' zapnuto' : ' vypnuto')); });
   }
-  bindToggle('sndBtn', () => soundOn, v => soundOn = v);
-  bindToggle('voiceBtn', () => voiceOn, v => { voiceOn = v; if (!v) try { speechSynthesis.cancel(); } catch (e) {} });
+  holdToggle('sndBtn', 'Podržte: zvuky', () => soundOn, v => soundOn = v);
+  holdToggle('voiceBtn', 'Podržte: hlas', () => voiceOn, v => { voiceOn = v; if (!v) try { speechSynthesis.cancel(); } catch (e) {} });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && inGame) goHome(); });
 
   async function keepAwake() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (inGame && document.visibilityState === 'visible') keepAwake(); });
 
-  // Canvas input, multi-touch friendly
-  cv.addEventListener('pointerdown', e => { if (!inGame) return; e.preventDefault(); current.down(e.clientX, e.clientY, e.pointerId); }, { passive: false });
+  // Canvas input, multi-touch friendly. Every tap also restores fullscreen and the back trap if they were lost.
+  cv.addEventListener('pointerdown', e => {
+    if (!inGame) return;
+    e.preventDefault();
+    enterFullscreen(); trapBack();
+    current.down(e.clientX, e.clientY, e.pointerId);
+  }, { passive: false });
   cv.addEventListener('pointermove', e => { if (inGame && current.move) current.move(e.clientX, e.clientY, e.pointerId); });
   ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, e => { if (inGame && current.up) current.up(e.pointerId); }));
-  ['contextmenu', 'gesturestart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+  // No long-press menu ("open in new tab", "save image"), no dragging, no selection, no zoom or pull-to-refresh
+  ['contextmenu', 'gesturestart', 'dblclick', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+  cv.addEventListener('touchstart', e => { if (inGame) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (inGame) e.preventDefault(); }, { passive: false });
 
   let last = performance.now();
   function frame(now) {
