@@ -161,7 +161,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 <canvas id="c" aria-label="Hrací plocha"></canvas>
 
 <div class="corner left" id="homeWrap" hidden>
-  <button class="round" id="homeBtn" aria-label="Zpět do menu (podržte)">
+  <button class="round" id="homeBtn" aria-label="Zpět do menu">
     <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.8 11a1 1 0 0 0 .7 1.8H5v7.2c0 .6.4 1 1 1h4v-5.5h4V21h4c.6 0 1-.4 1-1v-7.2h1.5a1 1 0 0 0 .7-1.8L12 3.2z"/></svg>
   </button>
@@ -247,7 +247,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="tile" data-game="shadows" style="--bg:#e3e6ef;--c:#9aa3b5"><span class="ic">👤</span>Stíny</button>
       <button class="tile" data-game="puzzle" style="--bg:#dcf5e9;--c:#6fcca0"><span class="ic">🧩</span>Skládačka</button>
     </div>
-    <p class="note">Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Tlačítka pro rodiče (domeček, zvuk, hlas, nový papír) fungují jen <b>po podržení</b>.</p>
+    <p class="note">Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Domečkem vlevo nahoře se vrátíte do menu. Zvuk, hudba, hlas a nový papír fungují jen <b>po podržení</b>.</p>
   </div>
 </div>
 
@@ -3996,7 +3996,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   }
   window.addEventListener('popstate', () => {
     trapped = false;
-    if (inGame) { trapBack(); showToast('Do menu: podržte domeček'); }
+    if (inGame) { trapBack(); showToast('Do menu: ťukněte na domeček'); }
   });
   // Closing or reloading the tab asks first while a game is running
   window.addEventListener('beforeunload', e => { if (inGame) { e.preventDefault(); e.returnValue = ''; } });
@@ -4072,7 +4072,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, end));
     btn.addEventListener('click', e => { if (e.detail === 0) action(); }); // keyboard activates directly
   }
-  holdButton(document.getElementById('homeBtn'), 'Podržte pro menu', goHome);
+  // Home is a plain tap; the other parent buttons still need a hold
+  document.getElementById('homeBtn').addEventListener('click', () => { if (inGame) goHome(); });
   holdButton(clearBtn, 'Podržte pro nový papír', () => games.paint.clear());
   function holdToggle(id, label, get, set) {
     const b = document.getElementById(id);
