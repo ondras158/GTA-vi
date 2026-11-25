@@ -94,6 +94,11 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 @media (prefers-reduced-motion: reduce) { .tile .ic { animation: none; } }
 .note { font-size: .95rem; line-height: 1.45; margin: 0; color: var(--muted); max-width: 46ch; text-align: center; background: rgba(255,253,247,.85); padding: 10px 14px; border-radius: 18px; }
 .note b { color: var(--ink); }
+.voice-test { border: 0; cursor: pointer; padding: 8px 16px; border-radius: 999px; background: rgba(255,253,247,.9); color: var(--ink); font: 700 .95rem var(--font-body); }
+.voice-test:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.note.voice-status { text-align: left; background: #ffffff; border: 2px solid #cfd6e4; }
+.note.voice-status.ok { border-color: #3cc46e; }
+.note.voice-status.bad { border-color: #ff5a4e; }
 .note.voice-hint { background: #fff3c4; border: 2px solid #f2c14e; color: var(--ink); text-align: left; }
 
 .corner { position: fixed; display: flex; gap: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); }
@@ -197,6 +202,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="age" role="tab" id="ageBig" data-age="big" aria-selected="false">3–5 let</button>
     </div>
     <button class="album-btn" id="albumBtn"><span aria-hidden="true">⭐</span> Moje nálepky <b id="albumBtnCount">0/40</b></button>
+    <button class="voice-test" id="voiceTest">🔊 Vyzkoušet hlas</button>
+    <p class="note voice-status" id="voiceStatus" hidden></p>
     <p class="note voice-hint" id="voiceHint" hidden><b>Telefon nemá český hlas</b>, proto hra nemluví. Android: Nastavení → Usnadnění → Převod textu na řeč → Google → Nainstalovat hlasová data → Čeština. iPhone: Nastavení → Usnadnění → Předčítání → Hlasy → Čeština.</p>
     <div class="tiles four" id="tilesSmall">
       <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
@@ -4081,6 +4088,32 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       albumGrid.appendChild(b);
     }
   }
+  document.getElementById('voiceTest').addEventListener('click', () => {
+    const el = document.getElementById('voiceStatus');
+    const show = (ok, html) => { el.hidden = false; el.className = 'note voice-status ' + (ok ? 'ok' : 'bad'); el.innerHTML = html; };
+    started = true; unlockAudio(); chime();
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      show(false, '<b>Tento prohlížeč neumí mluvit.</b> Otevřete hru v Google Chrome (Android) nebo v Safari (iPhone) a přidejte ji na plochu odtud.');
+      return;
+    }
+    loadVoice();
+    const vs = speechSynthesis.getVoices(), cs = vs.filter(v => /^(cs|sk)/i.test(v.lang));
+    let done = false;
+    const u = new SpeechSynthesisUtterance('Ahoj, já jsem Bublinka. Hlas funguje.');
+    u.lang = 'cs-CZ'; u.rate = 0.9; u.pitch = 1.2;
+    try { if (csVoice) { u.voice = csVoice; u.lang = csVoice.lang; } } catch (e) {}
+    const info = `Hlasů v zařízení: ${vs.length}, z toho českých nebo slovenských: ${cs.length}` + (csVoice ? ` (používám: ${csVoice.name})` : '') + '.';
+    u.onstart = () => { done = true; show(true, '<b>Hlas funguje ✓</b> ' + info + (voiceOn ? '' : ' Pozor: hlas ve hře je vypnutý, zapnete ho podržením tlačítka s bublinou vpravo nahoře.')); };
+    u.onerror = e => { done = true; show(false, `<b>Hlas se nespustil (${e.error || 'chyba'}).</b> ${info} Zkontrolujte hlasitost a v nastavení telefonu převod textu na řeč.`); };
+    spoken.push(u);
+    try { speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { show(false, '<b>Hlas se nespustil.</b> ' + info); return; }
+    setTimeout(() => {
+      if (done) return;
+      if (!vs.length) show(false, '<b>V zařízení není žádný hlas pro předčítání.</b> Android: Nastavení → Usnadnění → Převod textu na řeč → vyberte Google a nainstalujte češtinu. Pak hru zavřete a znovu otevřete.');
+      else if (!cs.length) show(false, '<b>Chybí český hlas.</b> ' + info + ' Android: Nastavení → Usnadnění → Převod textu na řeč → Google → Nainstalovat hlasová data → Čeština. iPhone: Nastavení → Usnadnění → Předčítání → Hlasy → Čeština.');
+      else show(false, '<b>Hlas se nespustil.</b> ' + info + ' Zkuste zvýšit hlasitost médií, vypnout tichý režim a hru zavřít a znovu otevřít.');
+    }, 2500);
+  });
   document.getElementById('albumBtn').addEventListener('click', () => { started = true; unlockAudio(); renderAlbum(); albumEl.hidden = false; chime(); });
   document.getElementById('albumClose').addEventListener('click', () => { albumEl.hidden = true; });
   updateAlbumBtn();
