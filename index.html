@@ -3009,14 +3009,17 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     };
   })();
 
-  // --- Kreslení: pick a picture or a letter, watch the pencil draw it, trace it yourself, then color it in with your own colors ---
+  // --- Kreslení: pick a picture, an animal or a letter, watch the pencil draw it, trace it yourself, then color it in ---
   games.drawlearn = (() => {
     const TAU = Math.PI * 2;
     const circ = (cx, cy, r, n = 44, a0 = -Math.PI / 2) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + i / n * TAU; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
     const ell = (cx, cy, rx, ry, n = 44, a0 = Math.PI) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + i / n * TAU; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+    const rell = (cx, cy, rx, ry, rot, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + i / n * TAU, x = Math.cos(a) * rx, y = Math.sin(a) * ry; return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]; });
     const arc = (cx, cy, rx, ry, a0, a1, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
     const polar = (cx, cy, rf, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + i / n * TAU, r = rf(a); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
     const quad = (p0, c, p1, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n, u = 1 - k; return [u * u * p0[0] + 2 * u * k * c[0] + k * k * p1[0], u * u * p0[1] + 2 * u * k * c[1] + k * k * p1[1]]; });
+    const chain = (...parts) => parts.reduce((acc, p) => acc.concat(acc.length ? p.slice(1) : p), []);
+    const mirror = pts => pts.map(([x, y]) => [1 - x, y]);
     function resample(pts, step) {
       const out = [pts[0]];
       for (let i = 1; i < pts.length; i++) {
@@ -3030,56 +3033,124 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     const heart = Array.from({ length: 61 }, (_, i) => { const a = i / 60 * TAU; return [0.5 + 16 * Math.pow(Math.sin(a), 3) / 42, 0.47 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 42]; });
     const star = (() => { const p = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.17 : 0.38; return [0.5 + Math.cos(a) * r, 0.54 + Math.sin(a) * r]; }); p.push(p[0]); return p; })();
     const dot = (x, y, r, c) => ({ x, y, r, c });
+    const PINK = 'rgba(255,126,154,.55)';
     const PICS = [
-      { n: 'Sluníčko', strokes: [
+      { n: 'Sluníčko', acc: 'sluníčko', strokes: [
         { pts: circ(0.5, 0.5, 0.2), fill: '#ffd23f', say: 'Nejdřív nakreslíme kolečko.' },
         ...[0, 1, 2, 3, 4, 5].map(k => { const a = -Math.PI / 2 + k * TAU / 6; return { pts: [[0.5 + Math.cos(a) * 0.27, 0.5 + Math.sin(a) * 0.27], [0.5 + Math.cos(a) * 0.41, 0.5 + Math.sin(a) * 0.41]], color: '#ff9f1c', say: k === 0 ? 'Teď paprsky.' : null }; }),
         { pts: arc(0.5, 0.5, 0.1, 0.09, 0.15 * Math.PI, 0.85 * Math.PI), say: 'A úsměv!' }],
-        dots: [dot(0.43, 0.45, 0.022, INK), dot(0.57, 0.45, 0.022, INK), dot(0.39, 0.54, 0.03, 'rgba(255,126,154,.6)'), dot(0.61, 0.54, 0.03, 'rgba(255,126,154,.6)')] },
-      { n: 'Domeček', strokes: [
+        eyes: [[0.43, 0.44, 0.025], [0.57, 0.44, 0.025]], dots: [dot(0.38, 0.54, 0.03, PINK), dot(0.62, 0.54, 0.03, PINK)] },
+      { n: 'Domeček', acc: 'domeček', strokes: [
         { pts: [[0.22, 0.46], [0.22, 0.88], [0.78, 0.88], [0.78, 0.46], [0.22, 0.46]], fill: '#ffb4a2', say: 'Nejdřív čtverec.' },
         { pts: [[0.14, 0.48], [0.5, 0.15], [0.86, 0.48], [0.14, 0.48]], fill: '#d94a3f', say: 'Pak střechu.' },
         { pts: [[0.42, 0.88], [0.42, 0.66], [0.58, 0.66], [0.58, 0.88]], fill: '#8a5a35', say: 'A dveře.' }],
         dots: [dot(0.55, 0.78, 0.015, '#ffd23f')], rects: [[0.62, 0.54, 0.11, 0.1, '#bfe6ff'], [0.27, 0.54, 0.11, 0.1, '#bfe6ff']] },
-      { n: 'Kytička', strokes: [
+      { n: 'Kytička', acc: 'kytičku', strokes: [
         { pts: polar(0.5, 0.35, a => 0.18 * (0.7 + 0.3 * Math.cos(5 * (a + Math.PI / 2)))), fill: '#ff7eb6', say: 'Nakreslíme kvítek.' },
         { pts: circ(0.5, 0.35, 0.06, 30), fill: '#ffd23f', say: 'Prostředek.' },
         { pts: [[0.5, 0.52], [0.5, 0.93]], color: '#3cb46e', say: 'Stonek.' },
-        { pts: [...quad([0.5, 0.78], [0.62, 0.6], [0.78, 0.64]), ...quad([0.78, 0.64], [0.68, 0.8], [0.5, 0.78]).slice(1)], fill: '#58c46a', say: 'A lísteček.' }] },
-      { n: 'Rybička', strokes: [
-        { pts: ell(0.44, 0.5, 0.28, 0.19), fill: '#2bb5c9', say: 'Tělíčko.' },
-        { pts: [[0.71, 0.5], [0.9, 0.32], [0.9, 0.68], [0.71, 0.5]], fill: '#ff8a2a', say: 'Ocásek.' }],
-        dots: [dot(0.3, 0.46, 0.04, '#ffffff'), dot(0.31, 0.46, 0.02, INK)], rings: [[0.14, 0.26, 0.03], [0.2, 0.16, 0.02]] },
-      { n: 'Srdíčko', strokes: [{ pts: heart, fill: '#ff5a4e', say: 'Nakreslíme srdíčko.' }], dots: [dot(0.36, 0.34, 0.035, 'rgba(255,255,255,.6)')] },
-      { n: 'Hvězdička', strokes: [{ pts: star, fill: '#ffc21a', say: 'Nakreslíme hvězdičku. Nahoru, dolů, nahoru, dolů.' }], dots: [dot(0.45, 0.53, 0.02, INK), dot(0.55, 0.53, 0.02, INK)] },
-      { n: 'Strom', strokes: [
+        { pts: chain(quad([0.5, 0.78], [0.62, 0.6], [0.78, 0.64]), quad([0.78, 0.64], [0.68, 0.8], [0.5, 0.78])), fill: '#58c46a', say: 'A lísteček.' }] },
+      { n: 'Srdíčko', acc: 'srdíčko', strokes: [{ pts: heart, fill: '#ff5a4e', say: 'Nakreslíme srdíčko.' }], ovals: [[0.36, 0.33, 0.05, 0.03, 'rgba(255,255,255,.6)', -0.6]] },
+      { n: 'Hvězdička', acc: 'hvězdičku', strokes: [{ pts: star, fill: '#ffc21a', say: 'Nakreslíme hvězdičku. Nahoru, dolů, nahoru, dolů.' }], eyes: [[0.45, 0.52, 0.022], [0.55, 0.52, 0.022]], smiles: [[0.5, 0.57, 0.04]] },
+      { n: 'Strom', acc: 'strom', strokes: [
         { pts: polar(0.5, 0.36, a => 0.25 * (1 + 0.1 * Math.cos(7 * a))), fill: '#58b85c', say: 'Korunu stromu.' },
         { pts: [[0.44, 0.6], [0.44, 0.92], [0.56, 0.92], [0.56, 0.6]], fill: '#8a5a35', say: 'A kmen.' }],
-        dots: [dot(0.4, 0.3, 0.03, '#ff5a4e'), dot(0.58, 0.26, 0.03, '#ff5a4e'), dot(0.6, 0.44, 0.03, '#ff5a4e'), dot(0.38, 0.45, 0.03, '#ff5a4e')] },
-      { n: 'Autíčko', strokes: [
+        dots: [dot(0.4, 0.3, 0.032, '#ff5a4e'), dot(0.58, 0.26, 0.032, '#ff5a4e'), dot(0.6, 0.44, 0.032, '#ff5a4e'), dot(0.38, 0.45, 0.032, '#ff5a4e')] },
+      { n: 'Autíčko', acc: 'autíčko', strokes: [
         { pts: [[0.1, 0.68], [0.1, 0.52], [0.27, 0.49], [0.36, 0.33], [0.64, 0.33], [0.74, 0.49], [0.9, 0.52], [0.9, 0.68], [0.1, 0.68]], fill: '#3d8bff', say: 'Nejdřív auto.' },
         { pts: circ(0.3, 0.7, 0.085, 30), fill: '#3a3350', say: 'Kolo.' },
         { pts: circ(0.7, 0.7, 0.085, 30), fill: '#3a3350', say: 'A druhé kolo.' }],
         dots: [dot(0.3, 0.7, 0.035, '#c9cfdb'), dot(0.7, 0.7, 0.035, '#c9cfdb'), dot(0.87, 0.57, 0.02, '#ffe37a')], rects: [[0.4, 0.38, 0.1, 0.1, '#d7f1ff'], [0.53, 0.38, 0.1, 0.1, '#d7f1ff']] },
-      { n: 'Kočička', strokes: [
-        { pts: circ(0.5, 0.56, 0.25), fill: '#ffb15c', say: 'Hlavička.' },
-        { pts: [[0.3, 0.42], [0.32, 0.17], [0.47, 0.32]], fill: '#ffb15c', z: 0, say: 'Ouško.' },
-        { pts: [[0.53, 0.32], [0.68, 0.17], [0.7, 0.42]], fill: '#ffb15c', z: 0, say: 'Druhé ouško.' },
-        { pts: [[0.12, 0.6], [0.36, 0.63]], say: 'Fousky.' },
-        { pts: [[0.64, 0.63], [0.88, 0.6]], say: null }],
-        dots: [dot(0.41, 0.52, 0.025, INK), dot(0.59, 0.52, 0.025, INK), dot(0.5, 0.61, 0.025, '#ff7e9a')] },
-      { n: 'Balónek', strokes: [
+      { n: 'Balónek', acc: 'balónek', strokes: [
         { pts: ell(0.5, 0.38, 0.2, 0.25, 44, -Math.PI / 2), fill: '#a066ff', say: 'Velký balónek.' },
         { pts: Array.from({ length: 25 }, (_, i) => [0.5 + Math.sin(i / 24 * Math.PI * 3) * 0.04, 0.63 + i / 24 * 0.32]), say: 'A provázek.' }],
-        dots: [dot(0.42, 0.28, 0.04, 'rgba(255,255,255,.55)')] },
-      { n: 'Sněhulák', strokes: [
+        ovals: [[0.42, 0.28, 0.05, 0.03, 'rgba(255,255,255,.55)', -0.6]] },
+      { n: 'Sněhulák', acc: 'sněhuláka', strokes: [
         { pts: circ(0.5, 0.71, 0.2), fill: '#ffffff', say: 'Velká koule.' },
         { pts: circ(0.5, 0.35, 0.15), fill: '#ffffff', say: 'Malá koule.' }],
-        dots: [dot(0.45, 0.31, 0.02, INK), dot(0.55, 0.31, 0.02, INK), dot(0.5, 0.64, 0.02, INK), dot(0.5, 0.74, 0.02, INK), dot(0.5, 0.39, 0.025, '#ff8a2a')] },
-      { n: 'Duha', strokes: [
+        eyes: [[0.45, 0.31, 0.02], [0.55, 0.31, 0.02]], dots: [dot(0.5, 0.64, 0.02, INK), dot(0.5, 0.74, 0.02, INK), dot(0.5, 0.38, 0.025, '#ff8a2a')], smiles: [[0.5, 0.39, 0.05]] },
+      { n: 'Duha', acc: 'duhu', strokes: [
         { pts: arc(0.5, 0.75, 0.4, 0.4, Math.PI, TAU, 30), color: '#ff5a4e', wide: true, say: 'Červený oblouk.' },
         { pts: arc(0.5, 0.75, 0.31, 0.31, Math.PI, TAU, 26), color: '#ffc21a', wide: true, say: 'Žlutý oblouk.' },
         { pts: arc(0.5, 0.75, 0.22, 0.22, Math.PI, TAU, 22), color: '#3d8bff', wide: true, say: 'Modrý oblouk.' }] },
+      { n: 'Raketa', acc: 'raketu', strokes: [
+        { pts: [[0.5, 0.1], [0.62, 0.3], [0.62, 0.72], [0.38, 0.72], [0.38, 0.3], [0.5, 0.1]], fill: '#e8eef7', say: 'Nejdřív raketu.' },
+        { pts: [[0.38, 0.52], [0.25, 0.76], [0.38, 0.72]], fill: '#ff5a4e', z: 0, say: 'Křidélko.' },
+        { pts: [[0.62, 0.52], [0.75, 0.76], [0.62, 0.72]], fill: '#ff5a4e', z: 0, say: 'Druhé křidélko.' },
+        { pts: [[0.43, 0.72], [0.5, 0.93], [0.57, 0.72]], fill: '#ffb020', z: 0, say: 'A oheň!' }],
+        dots: [dot(0.5, 0.42, 0.065, INK), dot(0.5, 0.42, 0.05, '#7cc6f0')] },
+      { n: 'Hříbek', acc: 'hříbek', strokes: [
+        { pts: chain(arc(0.5, 0.52, 0.34, 0.3, Math.PI, TAU, 30), [[0.84, 0.52], [0.16, 0.52]]), fill: '#ff5a4e', say: 'Klobouček.' },
+        { pts: [[0.4, 0.52], [0.38, 0.86], [0.62, 0.86], [0.6, 0.52]], fill: '#fff1dc', z: 0, say: 'Nožička.' }],
+        dots: [dot(0.38, 0.38, 0.04, '#fff'), dot(0.58, 0.32, 0.05, '#fff'), dot(0.7, 0.44, 0.03, '#fff'), dot(0.28, 0.47, 0.025, '#fff')], eyes: [[0.45, 0.66, 0.02], [0.55, 0.66, 0.02]], smiles: [[0.5, 0.71, 0.04]] },
+    ];
+    const ANIMAL_PICS = [
+      { n: 'Motýlek', acc: 'motýlka', snd: '🦋', strokes: [
+        { pts: chain(quad([0.47, 0.42], [0.08, 0.02], [0.13, 0.46]), quad([0.13, 0.46], [0.3, 0.52], [0.47, 0.5]), quad([0.47, 0.5], [0.1, 0.62], [0.22, 0.82]), quad([0.22, 0.82], [0.4, 0.84], [0.47, 0.56]), [[0.47, 0.56], [0.47, 0.42]]), fill: '#ff7eb6', say: 'Levé křídlo.' },
+        { pts: mirror(chain(quad([0.47, 0.42], [0.08, 0.02], [0.13, 0.46]), quad([0.13, 0.46], [0.3, 0.52], [0.47, 0.5]), quad([0.47, 0.5], [0.1, 0.62], [0.22, 0.82]), quad([0.22, 0.82], [0.4, 0.84], [0.47, 0.56]), [[0.47, 0.56], [0.47, 0.42]])), fill: '#ff7eb6', say: 'Pravé křídlo.' },
+        { pts: ell(0.5, 0.52, 0.05, 0.25, 40, -Math.PI / 2), fill: '#6b4f9e', z: 2, say: 'Tělíčko.' },
+        { pts: [[0.48, 0.29], [0.4, 0.13]], say: 'Tykadla.' }, { pts: [[0.52, 0.29], [0.6, 0.13]] }],
+        dots: [dot(0.27, 0.3, 0.05, '#ffd23f'), dot(0.73, 0.3, 0.05, '#ffd23f'), dot(0.31, 0.68, 0.035, '#7cc6f0'), dot(0.69, 0.68, 0.035, '#7cc6f0'), dot(0.4, 0.13, 0.02, INK), dot(0.6, 0.13, 0.02, INK)],
+        eyes: [[0.485, 0.33, 0.012], [0.515, 0.33, 0.012]] },
+      { n: 'Pejsek', acc: 'pejska', snd: '🐶', strokes: [
+        { pts: circ(0.5, 0.52, 0.25), fill: '#e0b07a', say: 'Hlavička.' },
+        { pts: rell(0.26, 0.5, 0.09, 0.2, 0.25), fill: '#8a5a35', z: 2, say: 'Ouško.' },
+        { pts: rell(0.74, 0.5, 0.09, 0.2, -0.25), fill: '#8a5a35', z: 2, say: 'Druhé ouško.' },
+        { pts: ell(0.5, 0.64, 0.13, 0.09), fill: '#fff1dc', z: 2, say: 'Čumáček.' }],
+        eyes: [[0.41, 0.45, 0.03], [0.59, 0.45, 0.03]], ovals: [[0.5, 0.59, 0.04, 0.028, INK, 0], [0.5, 0.72, 0.025, 0.03, '#ff7e9a', 0]], smiles: [[0.5, 0.65, 0.05]] },
+      { n: 'Kočička', acc: 'kočičku', snd: '🐱', strokes: [
+        { pts: circ(0.5, 0.56, 0.25), fill: '#ffb15c', say: 'Hlavička.' },
+        { pts: [[0.3, 0.42], [0.32, 0.17], [0.47, 0.32]], fill: '#ffb15c', z: 0, say: 'Ouško.' },
+        { pts: [[0.53, 0.32], [0.68, 0.17], [0.7, 0.42]], fill: '#ffb15c', z: 0, say: 'Druhé ouško.' },
+        { pts: [[0.12, 0.6], [0.36, 0.63]], say: 'Fousky.' }, { pts: [[0.64, 0.63], [0.88, 0.6]] }],
+        eyes: [[0.41, 0.52, 0.03], [0.59, 0.52, 0.03]], dots: [dot(0.5, 0.61, 0.025, '#ff7e9a'), dot(0.36, 0.6, 0.03, PINK), dot(0.64, 0.6, 0.03, PINK)], smiles: [[0.47, 0.63, 0.03], [0.53, 0.63, 0.03]] },
+      { n: 'Zajíček', acc: 'zajíčka', snd: '🐰', strokes: [
+        { pts: circ(0.5, 0.63, 0.22), fill: '#f4f1ea', say: 'Hlavička.' },
+        { pts: rell(0.4, 0.27, 0.07, 0.19, -0.15), fill: '#f4f1ea', z: 0, say: 'Dlouhé ouško.' },
+        { pts: rell(0.6, 0.27, 0.07, 0.19, 0.15), fill: '#f4f1ea', z: 0, say: 'Druhé ouško.' }],
+        ovals: [[0.4, 0.28, 0.035, 0.13, '#ffc2d1', -0.15], [0.6, 0.28, 0.035, 0.13, '#ffc2d1', 0.15], [0.5, 0.67, 0.03, 0.022, '#ff7e9a', 0]],
+        eyes: [[0.42, 0.58, 0.028], [0.58, 0.58, 0.028]], dots: [dot(0.37, 0.68, 0.03, PINK), dot(0.63, 0.68, 0.03, PINK)], smiles: [[0.47, 0.69, 0.03], [0.53, 0.69, 0.03]] },
+      { n: 'Prasátko', acc: 'prasátko', snd: '🐷', strokes: [
+        { pts: circ(0.5, 0.55, 0.26), fill: '#ffb6c9', say: 'Hlavička.' },
+        { pts: [[0.3, 0.38], [0.26, 0.17], [0.44, 0.3]], fill: '#ff9ab5', z: 0, say: 'Ouško.' },
+        { pts: [[0.56, 0.3], [0.74, 0.17], [0.7, 0.38]], fill: '#ff9ab5', z: 0, say: 'Druhé ouško.' },
+        { pts: ell(0.5, 0.63, 0.11, 0.08), fill: '#ff9ab5', z: 2, say: 'Rypáček.' }],
+        ovals: [[0.465, 0.63, 0.016, 0.024, '#c2456b', 0], [0.535, 0.63, 0.016, 0.024, '#c2456b', 0]], eyes: [[0.41, 0.47, 0.028], [0.59, 0.47, 0.028]] },
+      { n: 'Medvídek', acc: 'medvídka', snd: '🐻', strokes: [
+        { pts: circ(0.5, 0.56, 0.25), fill: '#b07a4f', say: 'Hlavička.' },
+        { pts: circ(0.3, 0.34, 0.09, 30), fill: '#b07a4f', z: 0, say: 'Ouško.' },
+        { pts: circ(0.7, 0.34, 0.09, 30), fill: '#b07a4f', z: 0, say: 'Druhé ouško.' },
+        { pts: ell(0.5, 0.65, 0.12, 0.09), fill: '#e8c49c', z: 2, say: 'Čumáček.' }],
+        dots: [dot(0.3, 0.34, 0.045, '#e8c49c'), dot(0.7, 0.34, 0.045, '#e8c49c')], ovals: [[0.5, 0.61, 0.04, 0.028, INK, 0]], eyes: [[0.41, 0.49, 0.028], [0.59, 0.49, 0.028]], smiles: [[0.5, 0.65, 0.045]] },
+      { n: 'Ptáček', acc: 'ptáčka', snd: 'bird', strokes: [
+        { pts: circ(0.48, 0.55, 0.24), fill: '#7cc6f0', say: 'Kulaté tělíčko.' },
+        { pts: [[0.7, 0.45], [0.87, 0.5], [0.7, 0.56]], fill: '#ffb020', z: 2, say: 'Zobáček.' },
+        { pts: chain(quad([0.3, 0.56], [0.42, 0.78], [0.6, 0.62]), quad([0.6, 0.62], [0.46, 0.5], [0.3, 0.56])), fill: '#4aa6dc', z: 2, say: 'Křidélko.' },
+        { pts: [[0.42, 0.78], [0.4, 0.92]], color: '#ffb020', say: 'Nožičky.' }, { pts: [[0.54, 0.78], [0.56, 0.92]], color: '#ffb020' }],
+        eyes: [[0.6, 0.47, 0.03]], dots: [dot(0.62, 0.56, 0.028, PINK)] },
+      { n: 'Rybička', acc: 'rybičku', snd: '🐟', strokes: [
+        { pts: ell(0.44, 0.5, 0.28, 0.19), fill: '#2bb5c9', say: 'Tělíčko.' },
+        { pts: [[0.71, 0.5], [0.9, 0.32], [0.9, 0.68], [0.71, 0.5]], fill: '#ff8a2a', say: 'Ocásek.' }],
+        dots: [dot(0.3, 0.46, 0.045, '#ffffff')], eyes: [[0.31, 0.46, 0.025]], smiles: [[0.24, 0.53, 0.035]], rings: [[0.14, 0.26, 0.03], [0.2, 0.16, 0.02]] },
+      { n: 'Želva', acc: 'želvu', snd: '🐢', strokes: [
+        { pts: chain(arc(0.48, 0.64, 0.3, 0.3, Math.PI, TAU, 30), [[0.78, 0.64], [0.18, 0.64]]), fill: '#3cb46e', say: 'Krunýř.' },
+        { pts: circ(0.84, 0.56, 0.08, 30), fill: '#9ed47a', z: 0, say: 'Hlavička.' },
+        { pts: circ(0.3, 0.68, 0.06, 26), fill: '#9ed47a', z: 0, say: 'Nožičky.' }, { pts: circ(0.66, 0.68, 0.06, 26), fill: '#9ed47a', z: 0 }],
+        ovals: [[0.48, 0.5, 0.07, 0.06, '#2a8f55', 0], [0.33, 0.56, 0.05, 0.04, '#2a8f55', 0], [0.63, 0.56, 0.05, 0.04, '#2a8f55', 0]], eyes: [[0.87, 0.54, 0.018]], smiles: [[0.85, 0.58, 0.025]] },
+      { n: 'Žabka', acc: 'žabku', snd: '🐸', strokes: [
+        { pts: ell(0.5, 0.6, 0.31, 0.21), fill: '#58c46a', say: 'Široká hlava.' },
+        { pts: circ(0.36, 0.41, 0.09, 30), fill: '#58c46a', z: 0, say: 'Očička.' }, { pts: circ(0.64, 0.41, 0.09, 30), fill: '#58c46a', z: 0 }],
+        dots: [dot(0.36, 0.41, 0.06, '#fff'), dot(0.64, 0.41, 0.06, '#fff'), dot(0.3, 0.64, 0.035, PINK), dot(0.7, 0.64, 0.035, PINK)], eyes: [[0.37, 0.42, 0.03], [0.65, 0.42, 0.03]], smiles: [[0.5, 0.58, 0.14]] },
+      { n: 'Myška', acc: 'myšku', snd: '🐭', strokes: [
+        { pts: circ(0.5, 0.6, 0.21), fill: '#c9cfdb', say: 'Hlavička.' },
+        { pts: circ(0.32, 0.37, 0.11, 30), fill: '#c9cfdb', z: 0, say: 'Kulaté ouško.' }, { pts: circ(0.68, 0.37, 0.11, 30), fill: '#c9cfdb', z: 0, say: 'Druhé ouško.' }],
+        dots: [dot(0.32, 0.37, 0.06, '#ffc2d1'), dot(0.68, 0.37, 0.06, '#ffc2d1'), dot(0.5, 0.67, 0.025, '#ff7e9a')], eyes: [[0.43, 0.56, 0.026], [0.57, 0.56, 0.026]],
+        lines: [[0.34, 0.66, 0.18, 0.63], [0.34, 0.7, 0.19, 0.73], [0.66, 0.66, 0.82, 0.63], [0.66, 0.7, 0.81, 0.73]] },
+      { n: 'Kuřátko', acc: 'kuřátko', snd: 'chick', strokes: [
+        { pts: circ(0.5, 0.58, 0.26), fill: '#ffd23f', say: 'Kulaté kuřátko.' },
+        { pts: [[0.44, 0.55], [0.5, 0.64], [0.56, 0.55], [0.44, 0.55]], fill: '#ff8a2a', z: 2, say: 'Zobáček.' },
+        { pts: [[0.42, 0.83], [0.4, 0.94]], color: '#ff8a2a', say: 'Nožičky.' }, { pts: [[0.58, 0.83], [0.6, 0.94]], color: '#ff8a2a' }],
+        eyes: [[0.42, 0.48, 0.028], [0.58, 0.48, 0.028]], dots: [dot(0.34, 0.58, 0.03, PINK), dot(0.66, 0.58, 0.03, PINK)], ovals: [[0.27, 0.66, 0.05, 0.09, '#f2b900', 0.5], [0.73, 0.66, 0.05, 0.09, '#f2b900', -0.5]], lines: [[0.5, 0.32, 0.47, 0.25], [0.5, 0.32, 0.54, 0.24]] },
     ];
     // Letters: strokes in writing order, a word and a picture for each
     const L = (a, b) => [a, b];
@@ -3108,41 +3179,45 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       ['V', 'vlak', '🚂', [[[0.2, 0.12], [0.5, 0.88], [0.8, 0.12]]]],
       ['Z', 'zebra', '🦓', [[[0.25, 0.12], [0.75, 0.12], [0.25, 0.88], [0.75, 0.88]]]],
     ].map(([ch, word, e, strokes]) => ({ n: ch, letter: true, word, e, strokes: strokes.map((pts, i) => ({ pts, wide: true, color: '#3d8bff', say: i === 0 ? null : 'Další čára.' })) }));
-    [...PICS, ...LETTERS].forEach(p => p.strokes.forEach(s => { s.rs = resample(s.pts, 0.012); s.len = s.rs.length; }));
+    [...PICS, ...ANIMAL_PICS, ...LETTERS].forEach(p => p.strokes.forEach(s => { s.rs = resample(s.pts, 0.012); s.len = s.rs.length; }));
     const PALETTE = [['#ff5a4e', 'červená'], ['#ff8a2a', 'oranžová'], ['#ffc21a', 'žlutá'], ['#3cc46e', 'zelená'], ['#3d8bff', 'modrá'], ['#a066ff', 'fialová'], ['#ff7eb6', 'růžová'], ['#8a5a35', 'hnědá'], [null, 'kouzlo']];
-    const ACC = { 'Sluníčko': 'sluníčko', 'Domeček': 'domeček', 'Kytička': 'kytičku', 'Rybička': 'rybičku', 'Srdíčko': 'srdíčko', 'Hvězdička': 'hvězdičku', 'Strom': 'strom', 'Autíčko': 'autíčko', 'Kočička': 'kočičku', 'Balónek': 'balónek', 'Sněhulák': 'sněhuláka', 'Duha': 'duhu' };
     let cat = 'pic', phase = 'pick', pic = null, cur = 0, idx = 0, demoK = 0, fillK = 0, ink = null, ptr = null, box = { x: 0, y: 0, s: 0 }, cards = [], tabs = [], waitT = 0, lastNote = 0, hintT = 0, drawn = [];
-    let colors = [], flash = [], sel = 0, finished = false, nextBtn = null, wordK = 0;
+    let colors = [], flash = [], sel = 0, finished = false, nextBtn = null, wordK = 0, celeb = 0;
     try { drawn = JSON.parse(localStorage.getItem('bublinky-drawn') || '[]'); if (!Array.isArray(drawn)) drawn = []; } catch (e) { drawn = []; }
     const P = (b, u, v) => [b.x + u * b.s, b.y + v * b.s];
-    const list = () => (cat === 'pic' ? PICS : LETTERS);
+    const list = () => (cat === 'pic' ? PICS : cat === 'animal' ? ANIMAL_PICS : LETTERS);
     const colorable = p => p.strokes.map((s, i) => (s.fill || s.wide ? i : -1)).filter(i => i >= 0);
     function layout() {
       const land = W > H;
-      const s = land ? Math.min(W - 200, H - TOP - 24 - SAFE_B) : Math.min(W - 40, H - TOP - 120 - SAFE_B);
-      box = { x: land ? (W - 130 - s) / 2 : (W - s) / 2, y: land ? TOP + (H - TOP - SAFE_B - s) / 2 - 4 : TOP + 40 + (H - TOP - 140 - SAFE_B - s) / 2, s };
-      tabs = [{ id: 'pic', n: 'Obrázky' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 0.5) * 132, y: TOP + 26, w: 124, h: 40 }));
-      const items = list(), cols = cat === 'pic' ? (land ? 6 : 3) : (land ? 8 : 4), rows = Math.ceil(items.length / cols), gap = 12;
-      const top = TOP + 60, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
+      const s = land ? Math.min(W - 160, H - TOP - 24 - SAFE_B) : Math.min(W - 40, H - TOP - 120 - SAFE_B);
+      box = { x: land ? (W - 90 - s) / 2 : (W - s) / 2, y: land ? TOP + (H - TOP - SAFE_B - s) / 2 - 4 : TOP + 40 + (H - TOP - 140 - SAFE_B - s) / 2, s };
+      tabs = [{ id: 'pic', n: 'Obrázky' }, { id: 'animal', n: 'Zvířátka' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 1) * 114, y: TOP + 70, w: 108, h: 40 }));
+      const items = list(), cols = cat !== 'letter' ? (land ? 6 : 3) : (land ? 8 : 4), rows = Math.ceil(items.length / cols), gap = 12;
+      const top = TOP + 102, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
       const ox = (W - (cols * cs + (cols - 1) * gap)) / 2, oy = top + Math.max(0, (H - top - 16 - SAFE_B - (rows * cs + (rows - 1) * gap)) / 2);
       cards = items.map((p, i) => ({ p, x: ox + (i % cols) * (cs + gap), y: oy + ((i / cols) | 0) * (cs + gap), s: cs }));
       const old = ink; ink = makeLayer(); if (old) ink.x.drawImage(old.c, 0, 0, W, H);
     }
     function chips() {
       const n = PALETTE.length, land = W > H;
-      if (land) { const cs = Math.min(44, (H - TOP - 20 - SAFE_B) / 5 - 6); return PALETTE.map((c, i) => ({ c, i, x: W - 34 - (i % 2) * (cs + 8), y: TOP + 6 + ((i / 2) | 0) * (cs + 6) + cs / 2, r: cs / 2 })); }
+      if (land) { const cs = Math.min(40, (H - TOP - 20 - SAFE_B) / n - 5); return PALETTE.map((c, i) => ({ c, i, x: W - 46, y: TOP + 8 + i * (cs + 5) + cs / 2, r: cs / 2 })); }
       const cs = Math.min(44, (W - 24) / n - 5), total = n * cs + (n - 1) * 5, x0 = (W - total) / 2;
       return PALETTE.map((c, i) => ({ c, i, x: x0 + i * (cs + 5) + cs / 2, y: H - SAFE_B - 40, r: cs / 2 }));
     }
     function pathOf(pts, b) { ctx.beginPath(); pts.forEach(([u, v], i) => { const [x, y] = P(b, u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); }
     // Draw a picture. k: 0 = ink only, 1 = in color. user: the child's own colors (coloring mode)
     function render(p, b, k, upto, user) {
-      const n = upto == null ? p.strokes.length : upto, lw = Math.max(3, b.s * 0.018);
+      const n = upto == null ? p.strokes.length : upto, lw = Math.max(3, b.s * 0.022);
       const fillOf = i => (user ? (user[i] || '#ffffff') : p.strokes[i].fill);
       if (k > 0) {
         ctx.globalAlpha = k;
         p.strokes.map((s, i) => ({ s, i })).filter(o => o.s.fill && o.i < n).sort((a, c) => (a.s.z ?? 1) - (c.s.z ?? 1)).forEach(({ s, i }) => {
           pathOf(s.pts, b); ctx.closePath(); ctx.fillStyle = fillOf(i); ctx.fill();
+          // soft shading: light from the top left, a little shade at the bottom
+          ctx.save(); ctx.clip();
+          const sh = ctx.createLinearGradient(b.x, b.y, b.x + b.s * 0.4, b.y + b.s);
+          sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(43,35,64,.12)');
+          ctx.fillStyle = sh; ctx.fillRect(b.x, b.y, b.s, b.s); ctx.restore();
           if (user && flash[i] > 0) { ctx.fillStyle = `rgba(255,255,255,${flash[i] * 0.6})`; ctx.fill(); }
         });
         for (const r of p.rects || []) { const [x, y] = P(b, r[0], r[1]); ctx.fillStyle = r[4]; ctx.fillRect(x, y, r[2] * b.s, r[3] * b.s); ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK; ctx.strokeRect(x, y, r[2] * b.s, r[3] * b.s); }
@@ -3165,6 +3240,17 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       if (k > 0) {
         ctx.globalAlpha = k;
         for (const d of p.dots || []) { const [x, y] = P(b, d.x, d.y); ctx.beginPath(); ctx.arc(x, y, d.r * b.s, 0, TAU); ctx.fillStyle = d.c; ctx.fill(); }
+        for (const o of p.ovals || []) { const [x, y] = P(b, o[0], o[1]); ctx.beginPath(); ctx.ellipse(x, y, o[2] * b.s, o[3] * b.s, o[5], 0, TAU); ctx.fillStyle = o[4]; ctx.fill(); }
+        ctx.strokeStyle = INK; ctx.lineCap = 'round';
+        for (const l of p.lines || []) { const [x0, y0] = P(b, l[0], l[1]), [x1, y1] = P(b, l[2], l[3]); ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+        for (const m of p.smiles || []) { const [x, y] = P(b, m[0], m[1]); ctx.lineWidth = lw * 0.75; ctx.beginPath(); ctx.arc(x, y - m[2] * b.s * 0.3, m[2] * b.s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+        const blink = ((t + p.n.length * 0.37) % 3.6) < 0.13;
+        for (const e of p.eyes || []) {
+          const [x, y] = P(b, e[0], e[1]), r = e[2] * b.s;
+          if (blink && user) { ctx.lineWidth = lw * 0.7; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); continue; }
+          ctx.beginPath(); ctx.ellipse(x, y, r * 0.85, r * 1.1, 0, 0, TAU); ctx.fillStyle = INK; ctx.fill();
+          ctx.beginPath(); ctx.arc(x + r * 0.3, y - r * 0.4, r * 0.35, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+        }
         for (const r of p.rings || []) { const [x, y] = P(b, r[0], r[1]); ctx.beginPath(); ctx.arc(x, y, r[2] * b.s, 0, TAU); ctx.strokeStyle = '#7cc6f0'; ctx.lineWidth = 3; ctx.stroke(); }
         ctx.globalAlpha = 1;
       }
@@ -3177,9 +3263,9 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     function choose(p) {
       pic = p; phase = 'demo'; cur = 0; demoK = 0; fillK = 0; idx = 0; waitT = 0.6; colors = []; flash = []; finished = false; nextBtn = null; wordK = 0;
       layout(); ink.x.clearRect(0, 0, W, H);
-      say(p.letter ? 'Písmenko ' + p.n + '. Dívej se, jak se píše!' : 'Nakreslíme ' + ACC[p.n] + '. Dívej se!', true);
+      say(p.letter ? 'Písmenko ' + p.n + '. Dívej se, jak se píše!' : 'Nakreslíme ' + p.acc + '. Dívej se!', true);
     }
-    function toPick() { phase = 'pick'; pic = null; ptr = null; layout(); say(cat === 'pic' ? 'Vyber si, co budeme kreslit!' : 'Vyber si písmenko!', true); }
+    function toPick() { phase = 'pick'; pic = null; ptr = null; layout(); say(cat === 'letter' ? 'Vyber si písmenko!' : cat === 'animal' ? 'Vyber si zvířátko!' : 'Vyber si, co budeme kreslit!', true); }
     function finishStroke() {
       chime(); buzz(20);
       const s = pic.strokes[cur];
@@ -3221,15 +3307,33 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       if (!finished && colorable(pic).every(i => colors[i])) {
         finished = true;
         if (!drawn.includes(pic.n)) { drawn.push(pic.n); try { localStorage.setItem('bublinky-drawn', JSON.stringify(drawn)); } catch (e) {} }
-        setTimeout(() => { fanfare(); confetti(4); reward(); say(pic.letter ? 'Krásné písmenko ' + pic.n + '!' : 'To je krásně vybarvené!', true); }, 300);
+        setTimeout(() => {
+          fanfare(); confetti(4); reward(); celeb = 1;
+          const a = pic.snd && ANIMALS.find(x => x.e === pic.snd);
+          if (a) { setTimeout(() => animalSound(a), 600); setTimeout(() => say(pic.n + '. ' + a.s + ' Děkuju, jsem krásně barevný!', true), 1100); }
+          else if (pic.snd) { [1800, 2200, 1900, 2400].forEach((f, i) => tone(f, 0.08, 'sine', 0.1, f * 1.2, 0.6 + i * 0.12)); setTimeout(() => say(pic.n + '. Píp píp! Děkuju!', true), 1100); }
+          else say(pic.letter ? 'Krásné písmenko ' + pic.n + '!' : 'To je krásně vybarvené!', true);
+        }, 300);
       }
       return true;
+    }
+    function drawPencil(x, y) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.75);
+      const L = 70, Wd = 16;
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7, -4); ctx.lineTo(7, 4); ctx.fill();
+      ctx.fillStyle = '#f2d3a0'; ctx.beginPath(); ctx.moveTo(6, -3.5); ctx.lineTo(20, -Wd / 2); ctx.lineTo(20, Wd / 2); ctx.lineTo(6, 3.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffc21a'; ctx.fillRect(20, -Wd / 2, L - 20, Wd);
+      ctx.fillStyle = '#f2a900'; ctx.fillRect(20, Wd / 6, L - 20, Wd / 3);
+      ctx.fillStyle = '#c9cfdb'; ctx.fillRect(L, -Wd / 2, 9, Wd);
+      ctx.fillStyle = '#ff7e9a'; rrect(ctx, L + 9, -Wd / 2, 12, Wd, 4); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, -Wd / 2); ctx.lineTo(L + 21, -Wd / 2); ctx.lineTo(L + 21, Wd / 2); ctx.lineTo(20, Wd / 2); ctx.closePath(); ctx.stroke();
+      ctx.restore();
     }
     return {
       enter() { phase = 'pick'; pic = null; layout(); setTimeout(() => { if (current === games.drawlearn) say('Vyber si, co budeme kreslit!', true); }, 400); },
       resize: layout,
       update(dt) {
-        hintT += dt; wordK = Math.min(1, wordK + dt * 1.5);
+        hintT += dt; wordK = Math.min(1, wordK + dt * 1.5); celeb = Math.max(0, celeb - dt * 0.5);
         for (const i in flash) flash[i] = Math.max(0, flash[i] - dt * 2);
         if (phase === 'demo') {
           if (waitT > 0) { waitT -= dt; return; }
@@ -3248,10 +3352,27 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         }
       },
       draw() {
-        ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = '#e4eefa'; ctx.lineWidth = 1;
-        for (let y = 0; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-        ctx.strokeStyle = '#ffd0d8'; ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(26, H); ctx.stroke();
+        let g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ffe3ec'); g.addColorStop(1, '#dcefff');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255,255,255,.35)';
+        for (let i = 0; i < 26; i++) { const x = (i * 157) % W, y = (i * 97 + 40) % H; ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3) * 2, 0, TAU); ctx.fill(); }
+        if (phase !== 'pick') {
+          // a sheet of paper taped to the desk
+          const m = 16, px = box.x - m, py = box.y - m, pw = box.s + m * 2;
+          ctx.save(); ctx.translate(px + pw / 2, py + pw / 2); ctx.rotate(-0.012);
+          ctx.fillStyle = 'rgba(43,35,64,.12)'; rrect(ctx, -pw / 2 + 4, -pw / 2 + 8, pw, pw, 10); ctx.fill();
+          ctx.fillStyle = '#fffdf7'; rrect(ctx, -pw / 2, -pw / 2, pw, pw, 10); ctx.fill();
+          ctx.strokeStyle = '#e8eef7'; ctx.lineWidth = 1;
+          for (let y = -pw / 2 + 28; y < pw / 2; y += 28) { ctx.beginPath(); ctx.moveTo(-pw / 2 + 10, y); ctx.lineTo(pw / 2 - 10, y); ctx.stroke(); }
+          ctx.fillStyle = 'rgba(255,214,120,.75)';
+          for (const [tx, ty, r] of [[-pw / 2 + 18, -pw / 2 + 4, -0.6], [pw / 2 - 18, -pw / 2 + 4, 0.6]]) { ctx.save(); ctx.translate(tx, ty); ctx.rotate(r); ctx.fillRect(-26, -9, 52, 18); ctx.restore(); }
+          ctx.restore();
+        }
+        if (celeb > 0) { const k = 1 + Math.sin(celeb * Math.PI * 4) * celeb * 0.05; ctx.save(); ctx.translate(box.x + box.s / 2, box.y + box.s / 2); ctx.scale(k, k); ctx.translate(-box.x - box.s / 2, -box.y - box.s / 2); }
+        this.drawScene();
+        if (celeb > 0) ctx.restore();
+      },
+      drawScene() {
         if (phase === 'pick') {
           for (const tb of tabs) {
             const on = tb.id === cat;
@@ -3261,6 +3382,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           for (const c of cards) {
             ctx.fillStyle = 'rgba(43,35,64,.1)'; rrect(ctx, c.x, c.y + 5, c.s, c.s, 20); ctx.fill();
             ctx.fillStyle = '#ffffff'; rrect(ctx, c.x, c.y, c.s, c.s, 20); ctx.fill();
+            ctx.fillStyle = ['#fff4c9', '#ffe3ec', '#dff4ff', '#e3f7dc', '#f0e6ff', '#ffe9d6'][cards.indexOf(c) % 6]; rrect(ctx, c.x + 5, c.y + 5, c.s - 10, c.s - 10, 16); ctx.fill();
             if (c.p.letter) {
               ctx.font = `800 ${Math.round(c.s * 0.58)}px "Baloo 2", Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
               ctx.fillStyle = PALETTE[cards.indexOf(c) % 8][0]; ctx.fillText(c.p.n, c.x + c.s * 0.42, c.y + c.s * 0.52);
@@ -3282,7 +3404,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
             if (cur < pic.strokes.length) {
               const s = pic.strokes[cur]; partial(s, b, Math.floor(idx));
               const i = Math.min(s.len - 1, Math.floor(idx)), [x, y] = P(b, s.rs[i][0], s.rs[i][1]);
-              emoji('✏️', x + 22, y - 22, 56);
+              drawPencil(x, y);
             }
           }
           return;
@@ -3333,7 +3455,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       down(x, y, id) {
         if (phase === 'pick') {
           const tb = tabs.find(tb => Math.abs(x - tb.x) < tb.w / 2 && Math.abs(y - tb.y) < tb.h / 2 + 4);
-          if (tb) { if (tb.id !== cat) { cat = tb.id; layout(); tone(660, 0.12, 'triangle', 0.12, 880); say(cat === 'pic' ? 'Obrázky' : 'Písmenka', true); } return; }
+          if (tb) { if (tb.id !== cat) { cat = tb.id; layout(); tone(660, 0.12, 'triangle', 0.12, 880); say(tb.n, true); } return; }
           const c = cards.find(c => x > c.x && x < c.x + c.s && y > c.y && y < c.y + c.s); if (c) { buzz(10); popSound(660); choose(c.p); }
           return;
         }
