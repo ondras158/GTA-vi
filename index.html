@@ -3668,6 +3668,13 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   })();
 
   // --- Značky aut (3–5): "Kde je Škoda?" find the car with the same badge. Badges are simple name plates, not real logos ---
+  // Real car logos live in logos.json next to the page; the drawn emblems are the fallback
+  const LOGO_IMG = {};
+  try {
+    fetch('logos.json').then(r => r.ok ? r.json() : {}).then(m => {
+      for (const [n, src] of Object.entries(m || {})) { const im = new Image(); im.src = src; LOGO_IMG[n] = im; }
+    }).catch(() => {});
+  } catch (e) {}
   function makeBrands(small) {
     let me = null;
     // Simplified hand-drawn emblems, drawn at the origin inside a circle of radius r
@@ -3837,7 +3844,11 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       const r = w / 2;
       ctx.save(); ctx.translate(x, y);
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = Math.max(1.5, r * 0.06); ctx.strokeStyle = INK; ctx.stroke();
-      EMBLEMS[b.n](r * 0.82);
+      const im = LOGO_IMG[b.n];
+      if (im && im.complete && im.naturalWidth) {
+        const k = Math.min(r * 1.56 / im.naturalWidth, r * 1.56 / im.naturalHeight);
+        ctx.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+      } else EMBLEMS[b.n](r * 0.82);
       ctx.restore();
       if (label) {
         ctx.font = `800 ${Math.round(r * 0.34)}px "Baloo 2", Nunito, sans-serif`; const tw = ctx.measureText(b.n).width;
@@ -3870,7 +3881,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         ctx.fillStyle = '#c9cfdb'; ctx.beginPath(); ctx.arc(w * wx, h * 0.37, r * 0.5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#8f97a8'; ctx.lineWidth = 2; for (let s = 0; s < 3; s++) { const a = rot + s * 2.09; ctx.beginPath(); ctx.moveTo(w * wx, h * 0.37); ctx.lineTo(w * wx + Math.cos(a) * r * 0.45, h * 0.37 + Math.sin(a) * r * 0.45); ctx.stroke(); }
       }
-      badge(c.b, w * 0.02, h * 0.15, h * 0.46);
+      badge(c.b, w * 0.02, h * 0.15, h * 0.56);
       ctx.restore();
     }
     function layout() {
