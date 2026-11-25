@@ -215,6 +215,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="tile" data-game="cars" style="--bg:#e0f0ff;--c:#7fb2e8"><span class="ic">🚗</span>Autíčka</button>
     </div>
     <div class="tiles four" id="tilesBig" hidden>
+      <button class="tile" data-game="brands" style="--bg:#e3e9f5;--c:#8f9bb0"><span class="ic">🚘</span>Značky aut</button>
       <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
       <button class="tile" data-game="dress" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">👕</span>Oblékání</button>
       <button class="tile" data-game="doctor" style="--bg:#dff5ec;--c:#7ccaa8"><span class="ic">🩺</span>Doktor</button>
@@ -3283,7 +3284,17 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     [...PICS, ...ANIMAL_PICS, ...LETTERS].forEach(p => p.strokes.forEach(s => { s.rs = resample(s.pts, 0.012); s.len = s.rs.length; }));
     const PALETTE = [['#ff5a4e', 'červená'], ['#ff8a2a', 'oranžová'], ['#ffc21a', 'žlutá'], ['#3cc46e', 'zelená'], ['#3d8bff', 'modrá'], ['#a066ff', 'fialová'], ['#ff7eb6', 'růžová'], ['#8a5a35', 'hnědá'], [null, 'kouzlo']];
     let cat = 'pic', phase = 'pick', pic = null, cur = 0, idx = 0, demoK = 0, fillK = 0, ink = null, ptr = null, box = { x: 0, y: 0, s: 0 }, cards = [], tabs = [], waitT = 0, lastNote = 0, hintT = 0, drawn = [];
-    let colors = [], flash = [], sel = 0, finished = false, nextBtn = null, wordK = 0, celeb = 0;
+    let colors = [], flash = [], sel = 0, finished = false, nextBtn = null, wordK = 0, celeb = 0, lastColorT = 0, saved = {};
+    try { saved = JSON.parse(localStorage.getItem('bublinky-colors') || '{}') || {}; } catch (e) { saved = {}; }
+    function saveColors() { saved[pic.n] = colors.slice(); try { localStorage.setItem('bublinky-colors', JSON.stringify(saved)); } catch (e) {} }
+    // A fat arrow pointing in direction ang (radians), tip at (x, y)
+    function arrow(x, y, ang, size) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size * 0.6, -size * 0.5); ctx.lineTo(-size * 0.6, -size * 0.2); ctx.lineTo(-size * 1.2, -size * 0.2);
+      ctx.lineTo(-size * 1.2, size * 0.2); ctx.lineTo(-size * 0.6, size * 0.2); ctx.lineTo(-size * 0.6, size * 0.5); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#ff4f8b'; ctx.fill();
+      ctx.restore();
+    }
     try { drawn = JSON.parse(localStorage.getItem('bublinky-drawn') || '[]'); if (!Array.isArray(drawn)) drawn = []; } catch (e) { drawn = []; }
     const P = (b, u, v) => [b.x + u * b.s, b.y + v * b.s];
     const list = () => (cat === 'pic' ? PICS : cat === 'animal' ? ANIMAL_PICS : LETTERS);
@@ -3402,7 +3413,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       }
       if (hit < 0) return false;
       const [col, name] = PALETTE[sel];
-      colors[hit] = col || pic.strokes[hit].fill || pic.strokes[hit].color; flash[hit] = 1;
+      colors[hit] = col || pic.strokes[hit].fill || pic.strokes[hit].color; flash[hit] = 1; lastColorT = t; saveColors();
       popSound(440 + sel * 70); buzz(12); burst(x, y, colors[hit], 14, 220);
       if (name !== 'kouzlo') say(name.charAt(0).toUpperCase() + name.slice(1) + '!');
       if (!finished && colorable(pic).every(i => colors[i])) {
@@ -3454,7 +3465,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         }
       },
       draw() {
-        if (phase === 'pick') { cachedLayer('drawPick', 'pick|' + cat + '|' + drawn.join(','), () => { this.desk(); this.drawScene(); }); return; }
+        if (phase === 'pick') { cachedLayer('drawPick', 'pick|' + cat + '|' + drawn.join(',') + '|' + JSON.stringify(saved).length, () => { this.desk(); this.drawScene(); }); return; }
         cachedLayer('drawDesk', 'desk|' + box.x + '|' + box.y + '|' + box.s, () => { this.desk(); this.paper(); });
         if (celeb > 0) { const k = 1 + Math.sin(celeb * Math.PI * 4) * celeb * 0.05; ctx.save(); ctx.translate(box.x + box.s / 2, box.y + box.s / 2); ctx.scale(k, k); ctx.translate(-box.x - box.s / 2, -box.y - box.s / 2); }
         this.drawScene();
@@ -3496,7 +3507,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
               ctx.fillStyle = PALETTE[cards.indexOf(c) % 8][0]; ctx.fillText(c.p.n, c.x + c.s * 0.42, c.y + c.s * 0.52);
               emoji(c.p.e, c.x + c.s * 0.76, c.y + c.s * 0.74, c.s * 0.3);
             } else {
-              render(c.p, { x: c.x + c.s * 0.14, y: c.y + c.s * 0.04, s: c.s * 0.72 }, 1);
+              render(c.p, { x: c.x + c.s * 0.14, y: c.y + c.s * 0.04, s: c.s * 0.72 }, 1, null, saved[c.p.n]);
               ctx.font = `800 ${Math.round(Math.max(13, c.s * 0.12))}px "Baloo 2", Nunito, sans-serif`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
               ctx.fillText(c.p.n, c.x + c.s / 2, c.y + c.s * 0.88);
             }
@@ -3533,8 +3544,17 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
               if (!c.c[0]) emoji('🪄', c.x, c.y, r * 1.3);
               if (on) { ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(c.x, c.y, r + 4, 0, TAU); ctx.stroke(); }
             }
+            if (!finished && t - lastColorT > 2.5) {
+              const i = colorable(pic).find(j => !colors[j]);
+              if (i != null) {
+                const pts = pic.strokes[i].pts; let ux = 0, uy = 0; for (const [u, v] of pts) { ux += u; uy += v; }
+                const [ax, ay] = P(b, ux / pts.length, uy / pts.length), bob = Math.abs(Math.sin(t * 4)) * 14;
+                arrow(ax, ay - 8 - bob, Math.PI / 2, 26 * U);
+              }
+            }
             if (finished) {
               nextBtn = { x: W / 2, y: TOP + 22, w: 150, h: 44 };
+              arrow(nextBtn.x - 86 - Math.abs(Math.sin(t * 4)) * 12, nextBtn.y, 0, 24);
               const pulse = 1 + 0.05 * Math.sin(t * 5);
               ctx.save(); ctx.translate(nextBtn.x, nextBtn.y); ctx.scale(pulse, pulse);
               ctx.fillStyle = '#2b9a5a'; rrect(ctx, -75, -18, 150, 44, 22); ctx.fill();
@@ -3548,6 +3568,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         // trace
         ctx.drawImage(ink.c, 0, 0, W, H);
         cachedLayer('drawGuides', 'tr|' + pic.n + '|' + cur + '|' + b.x + '|' + b.y + '|' + b.s, () => {
+          ctx.globalAlpha = 0.25; cachedLayer('drawModel', 'model|' + pic.n + '|' + b.x + '|' + b.y + '|' + b.s, () => render(pic, b, 1)); ctx.globalAlpha = 1;
           ctx.setLineDash([2, 14]); ctx.lineCap = 'round';
           pic.strokes.forEach((s, i) => {
             if (i < cur) return;
@@ -3557,9 +3578,12 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           render(pic, b, 0, cur);
         });
         const s = pic.strokes[cur]; partial(s, b, idx + 1);
-        const run = Math.min(s.len - 1, idx + ((hintT * 22) % Math.max(1, Math.min(36, s.len - idx))));
+        // arrow gliding ahead along the line shows where to go
+        const span = Math.max(2, Math.min(30, s.len - 1 - idx));
+        const run = Math.min(s.len - 2, idx + 3 + ((hintT * 14) % span));
+        const a0 = s.rs[Math.max(0, Math.floor(run) - 2)], a1 = s.rs[Math.min(s.len - 1, Math.floor(run) + 2)];
         const [gx, gy] = P(b, s.rs[Math.floor(run)][0], s.rs[Math.floor(run)][1]);
-        ctx.beginPath(); ctx.arc(gx, gy, 7, 0, TAU); ctx.fillStyle = 'rgba(255,126,182,.7)'; ctx.fill();
+        arrow(gx, gy, Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), 20 * U);
         const [sx, sy] = P(b, s.rs[Math.min(idx, s.len - 1)][0], s.rs[Math.min(idx, s.len - 1)][1]);
         ctx.beginPath(); ctx.arc(sx, sy, 16 + 4 * Math.sin(t * 6), 0, TAU); ctx.fillStyle = 'rgba(60,196,110,.3)'; ctx.fill();
         ctx.beginPath(); ctx.arc(sx, sy, 10, 0, TAU); ctx.fillStyle = '#3cc46e'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -3597,6 +3621,138 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         } else if (first && hintT > 6) { hintT = 0; say('Začni u zelené tečky.', true); }
       },
       up(id) { if (ptr && ptr.id === id) ptr = null; },
+    };
+  })();
+
+  // --- Značky aut (3–5): "Kde je Škoda?" find the car with the same badge. Badges are simple name plates, not real logos ---
+  games.brands = (() => {
+    const BRANDS = [
+      { n: 'Škoda', say: 'Škoda', shape: 'circle', c: '#2e9b48', t: '#fff' },
+      { n: 'Tatra', say: 'Tatra', shape: 'shield', c: '#d93a32', t: '#fff' },
+      { n: 'BMW', say: 'bé em vé', shape: 'circle', c: '#2f6fd1', t: '#fff' },
+      { n: 'Audi', say: 'Audi', shape: 'oval', c: '#9aa3b5', t: '#2b2340' },
+      { n: 'Ford', say: 'Ford', shape: 'oval', c: '#1f4fa8', t: '#fff' },
+      { n: 'Fiat', say: 'Fiat', shape: 'square', c: '#b8233a', t: '#fff' },
+      { n: 'Toyota', say: 'Tojota', shape: 'oval', c: '#e03a3a', t: '#fff' },
+      { n: 'VW', say: 'Folksvágn', shape: 'square', c: '#14388a', t: '#fff' },
+      { n: 'Renault', say: 'Reno', shape: 'diamond', c: '#ffcc1a', t: '#2b2340' },
+      { n: 'Peugeot', say: 'Pežo', shape: 'shield', c: '#2b2340', t: '#fff' },
+      { n: 'Mercedes', say: 'Mercedes', shape: 'circle', c: '#c9cfdb', t: '#2b2340' },
+      { n: 'Kia', say: 'Kia', shape: 'oval', c: '#ff5a4e', t: '#fff' },
+      { n: 'Hyundai', say: 'Hjundaj', shape: 'oval', c: '#2bb5c9', t: '#fff' },
+      { n: 'Tesla', say: 'Tesla', shape: 'shield', c: '#8f97a8', t: '#fff' },
+      { n: 'Dacia', say: 'Dačija', shape: 'square', c: '#1f8a8a', t: '#fff' },
+      { n: 'Opel', say: 'Opel', shape: 'circle', c: '#ffc21a', t: '#2b2340' },
+      { n: 'Volvo', say: 'Volvo', shape: 'circle', c: '#3f6c94', t: '#fff' },
+    ];
+    const CARCOL = ['#ff5a4e', '#3d8bff', '#ffc21a', '#3cc46e', '#a066ff', '#ff8a2a', '#f4f1ea', '#2b2340'];
+    let cars = [], target = null, wins = 0, stars = 0, pop = 0, lock = false, hint = { x: 0, y: 0, r: 0, j: 0 }, prev = null;
+    function badge(b, x, y, w) {
+      const h = b.shape === 'oval' ? w * 0.62 : w;
+      ctx.save(); ctx.translate(x, y);
+      ctx.beginPath();
+      if (b.shape === 'circle') ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+      else if (b.shape === 'oval') ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+      else if (b.shape === 'square') { rrect(ctx, -w / 2, -w / 2, w, w, w * 0.22); }
+      else if (b.shape === 'diamond') { ctx.moveTo(0, -w / 2); ctx.lineTo(w / 2, 0); ctx.lineTo(0, w / 2); ctx.lineTo(-w / 2, 0); ctx.closePath(); }
+      else { ctx.moveTo(-w * 0.42, -w * 0.45); ctx.lineTo(w * 0.42, -w * 0.45); ctx.lineTo(w * 0.42, w * 0.05); ctx.quadraticCurveTo(w * 0.4, w * 0.38, 0, w * 0.5); ctx.quadraticCurveTo(-w * 0.4, w * 0.38, -w * 0.42, w * 0.05); ctx.closePath(); }
+      ctx.fillStyle = b.c; ctx.fill(); ctx.lineWidth = Math.max(2, w * 0.06); ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.lineWidth = Math.max(1.5, w * 0.03); ctx.strokeStyle = INK; ctx.stroke();
+      const fs = Math.min(w * 0.36, w * 1.5 / Math.max(2.4, b.n.length));
+      ctx.font = `800 ${Math.round(fs)}px "Baloo 2", Nunito, sans-serif`; ctx.fillStyle = b.t; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.n, 0, b.shape === 'shield' ? -w * 0.04 : w * 0.03);
+      ctx.restore();
+    }
+    function drawCar(c) {
+      const w = c.w, h = w * 0.5, lw = Math.max(3, w * 0.012), shx = Math.sin(t * 35) * c.shake * 8;
+      const x = c.x + shx + c.drive * c.drive * W, y = c.y - Math.abs(Math.sin(c.j * Math.PI * 3)) * h * 0.15;
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(43,35,64,.18)'; ctx.beginPath(); ctx.ellipse(0, h * 0.56, w * 0.5, h * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+      const p = new Path2D(); rrectPath(p, -w / 2, -h * 0.05, w, h * 0.42, h * 0.16); rrectPath(p, -w * 0.3, -h * 0.5, w * 0.56, h * 0.55, h * 0.2);
+      ctx.fillStyle = c.col; ctx.fill(p); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(p);
+      ctx.save(); ctx.clip(p); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-w / 2, -h * 0.02, w, h * 0.06); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(-w / 2, h * 0.24, w, h * 0.2); ctx.restore();
+      ctx.fillStyle = '#d7f1ff';
+      rrect(ctx, -w * 0.26, -h * 0.42, w * 0.21, h * 0.33, h * 0.1); ctx.fill(); ctx.stroke();
+      rrect(ctx, w * 0.0, -h * 0.42, w * 0.21, h * 0.33, h * 0.1); ctx.fill(); ctx.stroke();
+      const blink = (t % 3.3) < 0.12;
+      for (const ex of [0.06, 0.15]) {
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(w * ex, -h * 0.26, h * 0.07, blink ? h * 0.012 : h * 0.085, 0, 0, Math.PI * 2); ctx.fill();
+        if (!blink) { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(w * ex + h * 0.025, -h * 0.25, h * 0.04, 0, Math.PI * 2); ctx.fill(); }
+      }
+      const lightOn = c.honk > 0 && Math.sin(t * 30) > 0;
+      if (lightOn) { ctx.fillStyle = 'rgba(255,230,120,.5)'; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.08, h * 0.22, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = lightOn ? '#fff3a8' : '#ffe37a'; ctx.beginPath(); ctx.arc(w * 0.47, h * 0.08, h * 0.06, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = lw * 0.6; ctx.stroke();
+      for (const wx of [-0.29, 0.29]) {
+        const r = h * 0.19, rot = c.drive * 40 + t * 0;
+        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(w * wx, h * 0.37, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c9cfdb'; ctx.beginPath(); ctx.arc(w * wx, h * 0.37, r * 0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#8f97a8'; ctx.lineWidth = 2; for (let s = 0; s < 3; s++) { const a = rot + s * 2.09; ctx.beginPath(); ctx.moveTo(w * wx, h * 0.37); ctx.lineTo(w * wx + Math.cos(a) * r * 0.45, h * 0.37 + Math.sin(a) * r * 0.45); ctx.stroke(); }
+      }
+      badge(c.b, w * 0.02, h * 0.15, h * 0.42);
+      ctx.restore();
+    }
+    function layout() {
+      hint.r = Math.min(W, H) * (W > H ? 0.1 : 0.09); hint.x = W > H ? W / 2 : W * 0.62; hint.y = TOP + (W > H ? hint.r * 0.45 : 40 * U + hint.r);
+      const top = hint.y + hint.r * 1.6, bottom = H - 70 - SAFE_B, n = cars.length;
+      cars.forEach((c, i) => {
+        if (W > H) { c.w = Math.min(W / n * 0.82, (bottom - top) * 1.3); c.x = W * (i + 0.5) / n; c.y = (top + bottom) / 2; }
+        else { c.w = Math.min(W * 0.78, (bottom - top) / n * 1.4); c.x = W / 2; c.y = top + (bottom - top) * (i + 0.5) / n; }
+      });
+    }
+    function ask() { say('Kde je ' + target.b.say + '?', true); hint.j = 1; }
+    function round() {
+      const n = wins >= 8 ? 4 : wins >= 3 ? 3 : 2;
+      const bs = shuffle(BRANDS.filter(b => b !== prev)).slice(0, n), cols = shuffle(CARCOL);
+      cars = bs.map((b, i) => ({ b, col: cols[i], x: 0, y: 0, w: 0, shake: 0, j: 0, honk: 0, drive: 0 }));
+      target = pick(cars); prev = target.b; lock = false; layout();
+      setTimeout(() => { if (current === games.brands) ask(); }, 500);
+    }
+    return {
+      enter() { wins = 0; stars = 0; prev = null; round(); },
+      resize: layout,
+      update(dt) {
+        hint.j = Math.max(0, hint.j - dt * 2); pop = Math.max(0, pop - dt * 2);
+        for (const c of cars) { c.shake = Math.max(0, c.shake - dt * 2.5); c.j = Math.max(0, c.j - dt * 1.6); c.honk = Math.max(0, c.honk - dt); if (c.drive > 0) c.drive = Math.min(1.5, c.drive + dt * 0.9); }
+      },
+      draw() {
+        ctx.fillStyle = '#8f9bb0'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#9aa6ba';
+        for (let y = 0; y < H; y += 40) for (let x = (y / 40) % 2 ? 20 : 0; x < W; x += 40) ctx.fillRect(x, y, 20, 20);
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5; ctx.setLineDash([22, 16]);
+        for (let i = 0; i <= cars.length; i++) {
+          ctx.beginPath();
+          if (W > H) { const x = W * i / cars.length; ctx.moveTo(x, hint.y + hint.r * 1.5); ctx.lineTo(x, H); }
+          else { const y = hint.y + hint.r * 1.6 + (H - 70 - SAFE_B - hint.y - hint.r * 1.6) * i / cars.length; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        const sc = 1 + Math.sin(hint.j * Math.PI * 2) * hint.j * 0.12;
+        ctx.save(); ctx.translate(hint.x, hint.y); ctx.scale(sc, sc);
+        ctx.fillStyle = '#fffdf7'; ctx.beginPath(); ctx.arc(0, 0, hint.r * 1.15, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-hint.r * 0.3, hint.r * 1.0); ctx.lineTo(0, hint.r * 1.5); ctx.lineTo(hint.r * 0.3, hint.r * 1.0); ctx.fill();
+        if (target) badge(target.b, 0, 0, hint.r * 1.55);
+        ctx.restore();
+        for (const c of cars) drawCar(c);
+        drawStarMeter(stars, pop);
+      },
+      down(x, y) {
+        if (Math.hypot(x - hint.x, y - hint.y) < hint.r * 1.3) { if (target) ask(); return; }
+        if (lock) return;
+        const c = cars.find(c => Math.abs(x - c.x) < c.w * 0.52 && Math.abs(y - c.y) < c.w * 0.3);
+        if (!c) return;
+        buzz(15);
+        if (c === target) {
+          lock = true; wins++; stars++; pop = 1; c.honk = 1.2; c.j = 1;
+          for (let i = 0; i < 2; i++) { tone(440, 0.2, 'square', 0.06, 0, i * 0.28); tone(554, 0.2, 'square', 0.06, 0, i * 0.28); }
+          burst(c.x, c.y, '#ffc21a', 24, 300);
+          say('Ano! ' + c.b.say + '!', true);
+          setTimeout(() => { c.drive = 0.01; tone(150, 0.9, 'sawtooth', 0.05, 380); }, 900);
+          if (stars >= 5) { setTimeout(() => { balloonParty(); reward(); say('Výborně! Znáš všechna auta!', true); }, 1300); setTimeout(() => { if (current === games.brands) { stars = 0; round(); } }, 4600); }
+          else setTimeout(() => { if (current === games.brands) round(); }, 2700);
+        } else {
+          c.shake = 1; softNo(); say('To je ' + c.b.say + '.', true);
+          setTimeout(() => { if (current === games.brands && !lock) ask(); }, 1400);
+        }
+      },
     };
   })();
 
@@ -3656,8 +3812,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 
   const GAME_NAMES = { bubbles: 'Bublinky', animals: 'Zvířátka', peek: 'Kuk!', colors: 'Barvičky', xylo: 'Xylofon', paint: 'Malování',
     feed: 'Krmení', cars: 'Autíčka', memory: 'Pexeso', count: 'Počítání', shadows: 'Stíny', puzzle: 'Skládačka',
-    drawlearn: 'Kreslení', bath: 'Koupání', snowman: 'Sněhulák', dress: 'Oblékání', doctor: 'Doktor', wash: 'Myčka', sortColors: 'Uklízení', sortCats: 'Třídění', cake: 'Dort', garden: 'Zahrádka', dots: 'Spoj tečky' };
-  const SPEAKS_ITSELF = ['colors', 'feed', 'count', 'shadows', 'puzzle', 'wash', 'sortColors', 'sortCats', 'cake', 'garden', 'dots', 'drawlearn', 'bath', 'snowman', 'dress', 'doctor'];
+    brands: 'Značky aut', drawlearn: 'Kreslení', bath: 'Koupání', snowman: 'Sněhulák', dress: 'Oblékání', doctor: 'Doktor', wash: 'Myčka', sortColors: 'Uklízení', sortCats: 'Třídění', cake: 'Dort', garden: 'Zahrádka', dots: 'Spoj tečky' };
+  const SPEAKS_ITSELF = ['colors', 'feed', 'count', 'shadows', 'puzzle', 'wash', 'sortColors', 'sortCats', 'cake', 'garden', 'dots', 'drawlearn', 'brands', 'bath', 'snowman', 'dress', 'doctor'];
   function startGame(name) {
     started = true; unlockAudio(); loadVoice(); primeSpeech();
     lastFsTry = 0; enterFullscreen(); trapBack(); lockScreen(true);
