@@ -3816,6 +3816,13 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       ['Porsche', 'Porše'], ['Ferrari', 'Ferrari'], ['Lamborghini', 'Lamborgini'], ['Mini', 'Mini'], ['Chevrolet', 'Ševrolet'], ['Lada', 'Lada'],
       ['Infiniti', 'Infiniti'], ['Polestar', 'Poulstár'], ['BYD', 'bé ypsilon dé'], ['MG', 'em dží'], ['Bentley', 'Bentli'], ['Rolls-Royce', 'Rols rojs'],
       ['Maserati', 'Mazerati'], ['Bugatti', 'Bugati'],
+      ['Alfa Romeo', 'Alfa Romeo'], ['Jaguar', 'Jaguár'], ['Aston Martin', 'Eston Martin'], ['Smart', 'Smart'], ['DS', 'dé es'], ['Alpine', 'Alpín'],
+      ['Abarth', 'Abart'], ['Lancia', 'Lančija'], ['Saab', 'Sáb'], ['McLaren', 'Meklaren'], ['Lotus', 'Lotus'], ['Koenigsegg', 'Kénigsek'],
+      ['Pagani', 'Pagani'], ['Chrysler', 'Krajsler'], ['Dodge', 'Dodž'], ['Cadillac', 'Kadilak'], ['Lincoln', 'Linkoln'], ['GMC', 'dží em sí'],
+      ['Buick', 'Bjuik'], ['RAM', 'Rem'], ['Hummer', 'Hamr'], ['Rivian', 'Rivien'], ['Genesis', 'Dženesis'], ['SsangYong', 'Sangjong'],
+      ['Isuzu', 'Isuzu'], ['Daihatsu', 'Dajhacu'], ['Geely', 'Džílí'], ['Chery', 'Čeri'], ['Lynk & Co', 'Link end ko'], ['NIO', 'Nió'],
+      ['XPeng', 'Ikspeng'], ['Great Wall', 'Grejt vól'], ['Mahindra', 'Mahindra'], ['Tata', 'Tata'], ['Scania', 'Skánija'], ['MAN', 'Man'],
+      ['DAF', 'Daf'], ['Iveco', 'Iveko'], ['Rover', 'Rouvr'],
     ].map(([n, sy]) => ({ n, say: sy }));
     const COMMON = ['Škoda', 'Volkswagen', 'BMW', 'Audi', 'Mercedes', 'Toyota', 'Ford', 'Renault', 'Tesla', 'Hyundai', 'Kia', 'Ferrari'];
     const CARCOL = ['#ff5a4e', '#3d8bff', '#ffc21a', '#3cc46e', '#a066ff', '#ff8a2a', '#f4f1ea', '#2b2340'];
@@ -3828,7 +3835,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       if (im && im.complete && im.naturalWidth) {
         const k = Math.min(r * 1.56 / im.naturalWidth, r * 1.56 / im.naturalHeight);
         ctx.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
-      } else EMBLEMS[b.n](r * 0.82);
+      } else if (EMBLEMS[b.n]) EMBLEMS[b.n](r * 0.82);
+      else { ctx.font = `800 ${Math.round(Math.min(r * 0.5, r * 2.6 / Math.max(3, b.n.length)))}px "Baloo 2", Nunito, sans-serif`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.n, 0, r * 0.04); }
       ctx.restore();
       if (label) {
         ctx.font = `800 ${Math.round(r * 0.34)}px "Baloo 2", Nunito, sans-serif`; const tw = ctx.measureText(b.n).width;
