@@ -112,6 +112,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 @media (prefers-reduced-motion: reduce) { .tile .ic { animation: none; } }
 .note { font-size: .95rem; line-height: 1.45; margin: 0; color: var(--muted); max-width: 46ch; text-align: center; background: rgba(255,253,247,.85); padding: 10px 14px; border-radius: 18px; }
 .note b { color: var(--ink); }
+.note.voice-hint { background: #fff3c4; border: 2px solid #f2c14e; color: var(--ink); text-align: left; }
 
 .corner { position: fixed; display: flex; gap: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); }
 .corner.left { left: calc(12px + env(safe-area-inset-left, 0px)); }
@@ -216,6 +217,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="age" role="tab" id="ageBig" data-age="big" aria-selected="false">3–5 let</button>
     </div>
     <button class="album-btn" id="albumBtn"><span aria-hidden="true">⭐</span> Moje nálepky <b id="albumBtnCount">0/40</b></button>
+    <p class="note voice-hint" id="voiceHint" hidden><b>Telefon nemá český hlas</b>, proto hra nemluví. Android: Nastavení → Usnadnění → Převod textu na řeč → Google → Nainstalovat hlasová data → Čeština. iPhone: Nastavení → Usnadnění → Předčítání → Hlasy → Čeština.</p>
     <div class="tiles four" id="tilesSmall">
       <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
       <button class="tile" data-game="bath" style="--bg:#d9f1ff;--c:#7fb2e8"><span class="ic">🛁</span>Koupání</button>
@@ -329,9 +331,23 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 
   // Czech voice
   let csVoice = null, lastSpeak = 0;
-  function loadVoice() { try { csVoice = speechSynthesis.getVoices().find(v => /^cs/i.test(v.lang)) || null; } catch (e) {} }
+  let voicesKnown = false;
+  function loadVoice() {
+    try {
+      const vs = speechSynthesis.getVoices();
+      if (vs.length) voicesKnown = true;
+      const cs = vs.filter(v => /^cs/i.test(v.lang)), sk = vs.filter(v => /^sk/i.test(v.lang));
+      // prefer an on-device Czech voice (works offline and starts faster), then any Czech, then Slovak
+      csVoice = cs.find(v => v.localService) || cs[0] || sk.find(v => v.localService) || sk[0] || null;
+      updateVoiceHint();
+    } catch (e) {}
+  }
+  function updateVoiceHint() {
+    const el = document.getElementById('voiceHint');
+    if (el) el.hidden = !(voicesKnown && !csVoice);
+  }
   try { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; } catch (e) {}
-  let speakTimer = 0;
+  let speakTimer = 0; const spoken = [];
   function say(text, force, shown) {
     const now = performance.now();
     if (!force && now - lastSpeak < 650) return;
@@ -341,17 +357,20 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     try {
       if (!csVoice) loadVoice();
       const u = new SpeechSynthesisUtterance(text);
-      if (csVoice) u.voice = csVoice;
-      u.lang = csVoice ? csVoice.lang : 'cs-CZ'; u.rate = 0.85; u.pitch = 1.25;
+      u.lang = 'cs-CZ'; u.rate = 0.85; u.pitch = 1.25;
+      try { if (csVoice) { u.voice = csVoice; u.lang = csVoice.lang; } } catch (e) {}
+      spoken.push(u); if (spoken.length > 6) spoken.shift(); // keep a reference: Chrome drops utterances that get garbage-collected
       const busy = speechSynthesis.speaking || speechSynthesis.pending;
+      const inTap = !!(navigator.userActivation && navigator.userActivation.isActive);
       if (busy) speechSynthesis.cancel();
       clearTimeout(speakTimer);
-      speakTimer = setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, busy ? 90 : 16);
+      const go = () => { try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) {} };
+      if (inTap || !busy) go(); else speakTimer = setTimeout(go, 80);
     } catch (e) {}
   }
   function primeSpeech() {
     // the first utterance must start inside a tap, or iOS keeps speech blocked
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'cs-CZ'; speechSynthesis.speak(u); } catch (e) {}
+    try { if (!csVoice) loadVoice(); const u = new SpeechSynthesisUtterance('ahoj'); u.volume = 0.01; u.rate = 2; u.lang = 'cs-CZ'; try { if (csVoice) { u.voice = csVoice; u.lang = csVoice.lang; } } catch (e) {} speechSynthesis.resume(); speechSynthesis.speak(u); spoken.push(u); } catch (e) {}
   }
   const buzz = ms => { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
 
@@ -4055,7 +4074,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     particles.length = 0; ripples.length = 0;
     current = games[name]; inGame = true; iris = 0.001; guide.until = 0;
     current.enter(false);
-    if (!SPEAKS_ITSELF.includes(name)) say(GAME_NAMES[name], true);
+    say(GAME_NAMES[name], true);
     menu.hidden = true; homeWrap.hidden = false; clearBtn.hidden = name !== 'paint';
     tone(523.25, 0.2, 'triangle', 0.18); tone(783.99, 0.3, 'triangle', 0.18, 0, 0.12);
   }
