@@ -232,10 +232,26 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 <script>
 (() => {
   const cv = document.getElementById('c');
-  const ctx = cv.getContext('2d');
+  // opaque canvas (every game paints its own background) with low-latency input where supported
+  let ctx = cv.getContext('2d', { alpha: false, desynchronized: true }) || cv.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   let W = 0, H = 0, DPR = 1, t = 0;
+  // Draw something that rarely changes once into an offscreen layer, then just copy it each frame
+  const layerCache = new Map();
+  function cachedLayer(name, key, paint) {
+    const full = key + '|' + W + 'x' + H + '|' + DPR;
+    let c = layerCache.get(name);
+    if (!c || c.key !== full) {
+      const pw = Math.round(W * DPR), ph = Math.round(H * DPR);
+      if (!c || c.cv.width !== pw || c.cv.height !== ph) { const k = document.createElement('canvas'); k.width = pw; k.height = ph; c = { cv: k, x: k.getContext('2d') }; layerCache.set(name, c); }
+      c.x.setTransform(1, 0, 0, 1, 0, 0); c.x.clearRect(0, 0, c.cv.width, c.cv.height); c.x.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const main = ctx; ctx = c.x;
+      try { paint(); } finally { ctx = main; }
+      c.key = full;
+    }
+    ctx.drawImage(c.cv, 0, 0, W, H);
+  }
   const TOP = 76; // room for the corner buttons
   let U = 1; // UI scale: grows on tablets so controls and characters use the bigger screen
   let SAFE_B = 0; // phone home-indicator strip at the bottom
@@ -3276,9 +3292,9 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       const land = W > H;
       const s = land ? Math.min(W - 160, H - TOP - 24 - SAFE_B) : Math.min(W - 40, H - TOP - 120 - SAFE_B);
       box = { x: land ? (W - 90 - s) / 2 : (W - s) / 2, y: land ? TOP + (H - TOP - SAFE_B - s) / 2 - 4 : TOP + 40 + (H - TOP - 140 - SAFE_B - s) / 2, s };
-      tabs = [{ id: 'pic', n: 'Obrázky' }, { id: 'animal', n: 'Zvířátka' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 1) * 114, y: TOP + 70, w: 108, h: 40 }));
+      tabs = [{ id: 'pic', n: 'Obrázky' }, { id: 'animal', n: 'Zvířátka' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 1) * 114 * U, y: TOP + 70 * U, w: 108 * U, h: 40 * U }));
       const items = list(), cols = cat !== 'letter' && items.length <= 12 ? (land ? 6 : 3) : (land ? Math.min(11, Math.ceil(items.length / 2)) : 4), rows = Math.ceil(items.length / cols), gap = 12;
-      const top = TOP + 102, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
+      const top = TOP + 102 * U, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
       const ox = (W - (cols * cs + (cols - 1) * gap)) / 2, oy = top + Math.max(0, (H - top - 16 - SAFE_B - (rows * cs + (rows - 1) * gap)) / 2);
       cards = items.map((p, i) => ({ p, x: ox + (i % cols) * (cs + gap), y: oy + ((i / cols) | 0) * (cs + gap), s: cs }));
       const old = ink; ink = makeLayer(); if (old) ink.x.drawImage(old.c, 0, 0, W, H);
@@ -3438,11 +3454,20 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         }
       },
       draw() {
-        let g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ffe3ec'); g.addColorStop(1, '#dcefff');
+        if (phase === 'pick') { cachedLayer('drawPick', 'pick|' + cat + '|' + drawn.join(','), () => { this.desk(); this.drawScene(); }); return; }
+        cachedLayer('drawDesk', 'desk|' + box.x + '|' + box.y + '|' + box.s, () => { this.desk(); this.paper(); });
+        if (celeb > 0) { const k = 1 + Math.sin(celeb * Math.PI * 4) * celeb * 0.05; ctx.save(); ctx.translate(box.x + box.s / 2, box.y + box.s / 2); ctx.scale(k, k); ctx.translate(-box.x - box.s / 2, -box.y - box.s / 2); }
+        this.drawScene();
+        if (celeb > 0) ctx.restore();
+      },
+      desk() {
+        const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ffe3ec'); g.addColorStop(1, '#dcefff');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = 'rgba(255,255,255,.35)';
         for (let i = 0; i < 26; i++) { const x = (i * 157) % W, y = (i * 97 + 40) % H; ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3) * 2, 0, TAU); ctx.fill(); }
-        if (phase !== 'pick') {
+      },
+      paper() {
+        {
           // a sheet of paper taped to the desk
           const m = 16, px = box.x - m, py = box.y - m, pw = box.s + m * 2;
           ctx.save(); ctx.translate(px + pw / 2, py + pw / 2); ctx.rotate(-0.012);
@@ -3454,16 +3479,13 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           for (const [tx, ty, r] of [[-pw / 2 + 18, -pw / 2 + 4, -0.6], [pw / 2 - 18, -pw / 2 + 4, 0.6]]) { ctx.save(); ctx.translate(tx, ty); ctx.rotate(r); ctx.fillRect(-26, -9, 52, 18); ctx.restore(); }
           ctx.restore();
         }
-        if (celeb > 0) { const k = 1 + Math.sin(celeb * Math.PI * 4) * celeb * 0.05; ctx.save(); ctx.translate(box.x + box.s / 2, box.y + box.s / 2); ctx.scale(k, k); ctx.translate(-box.x - box.s / 2, -box.y - box.s / 2); }
-        this.drawScene();
-        if (celeb > 0) ctx.restore();
       },
       drawScene() {
         if (phase === 'pick') {
           for (const tb of tabs) {
             const on = tb.id === cat;
             ctx.fillStyle = on ? INK : 'rgba(43,35,64,.08)'; rrect(ctx, tb.x - tb.w / 2, tb.y - tb.h / 2, tb.w, tb.h, tb.h / 2); ctx.fill();
-            ctx.font = '800 17px "Baloo 2", Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#fff' : INK; ctx.fillText(tb.n, tb.x, tb.y + 1);
+            ctx.font = `800 ${Math.round(17 * U)}px "Baloo 2", Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#fff' : INK; ctx.fillText(tb.n, tb.x, tb.y + 1);
           }
           for (const c of cards) {
             ctx.fillStyle = 'rgba(43,35,64,.1)'; rrect(ctx, c.x, c.y + 5, c.s, c.s, 20); ctx.fill();
@@ -3496,7 +3518,9 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           return;
         }
         if (phase === 'word' || phase === 'color') {
-          render(pic, b, 1, null, colors);
+          const blinkNow = ((t + pic.n.length * 0.37) % 3.6) < 0.13;
+          if (flash.some(f => f > 0)) render(pic, b, 1, null, colors);
+          else cachedLayer('drawPic', 'pic|' + pic.n + '|' + colors.join(',') + '|' + blinkNow + '|' + b.x + '|' + b.y + '|' + b.s, () => render(pic, b, 1, null, colors));
           if (pic.letter) {
             const k = easeBack(Math.min(1, wordK)), ex = W > H ? b.x + b.s + 10 : b.x + b.s * 0.86, ey = W > H ? b.y + b.s * 0.75 : b.y + b.s * 0.92;
             ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); emoji(pic.e, 0, 0, b.s * 0.3); ctx.restore();
@@ -3523,13 +3547,15 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         }
         // trace
         ctx.drawImage(ink.c, 0, 0, W, H);
-        ctx.setLineDash([2, 14]); ctx.lineCap = 'round';
-        pic.strokes.forEach((s, i) => {
-          if (i < cur) return;
-          pathOf(s.pts, b); ctx.strokeStyle = i === cur ? '#9aa3b5' : '#d6dbe4'; ctx.lineWidth = i === cur ? Math.max(6, b.s * 0.022) : Math.max(4, b.s * 0.014); ctx.stroke();
+        cachedLayer('drawGuides', 'tr|' + pic.n + '|' + cur + '|' + b.x + '|' + b.y + '|' + b.s, () => {
+          ctx.setLineDash([2, 14]); ctx.lineCap = 'round';
+          pic.strokes.forEach((s, i) => {
+            if (i < cur) return;
+            pathOf(s.pts, b); ctx.strokeStyle = i === cur ? '#9aa3b5' : '#d6dbe4'; ctx.lineWidth = i === cur ? Math.max(6, b.s * 0.022) : Math.max(4, b.s * 0.014); ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          render(pic, b, 0, cur);
         });
-        ctx.setLineDash([]);
-        render(pic, b, 0, cur);
         const s = pic.strokes[cur]; partial(s, b, idx + 1);
         const run = Math.min(s.len - 1, idx + ((hintT * 22) % Math.max(1, Math.min(36, s.len - idx))));
         const [gx, gy] = P(b, s.rs[Math.floor(run)][0], s.rs[Math.floor(run)][1]);
@@ -3581,7 +3607,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   const clearBtn = document.getElementById('clearBtn');
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    // sharp but affordable: at most about 2.4 million canvas pixels (big tablets get a slightly lower ratio)
+    DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2400000 / (window.innerWidth * window.innerHeight))));
     W = window.innerWidth; H = window.innerHeight; SAFE_B = safeProbe.offsetHeight || 0;
     U = Math.max(1, Math.min(1.6, Math.min(W, H) / 430));
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
