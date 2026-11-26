@@ -2068,7 +2068,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       { t: 'c', c: '#3d8bff', n: 'modrá' }, { t: 'c', c: '#a066ff', n: 'fialová' },
       { t: 'stamp' }, { t: 'pic' },
     ];
-    const STAMPS = ['⭐', '❤️', '🌸', '🐶', '🐱', '🐟', '🚗', '☀️'];
+    const STAMPS = ['🐶', '🐱', '🐟', '⭐', '❤️', '🌸', '🚗', '☀️'];
     const PICS = [null, 'Sluníčko', 'Rybička', 'Kytička', 'Domeček'];
     const barTop = () => H - 78 - SAFE_B;
     function makeLayer() {
@@ -4062,7 +4062,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     ].map(([ch, word, e, strokes]) => ({ n: ch, letter: true, word, e, strokes: strokes.map((pts, i) => ({ pts, wide: true, color: '#3d8bff', say: i === 0 ? null : 'Další čára.' })) }));
     [...PICS, ...ANIMAL_PICS, ...LETTERS].forEach(p => p.strokes.forEach(s => { s.rs = resample(s.pts, 0.012); s.len = s.rs.length; }));
     const PALETTE = [['#ff5a4e', 'červená'], ['#ff8a2a', 'oranžová'], ['#ffc21a', 'žlutá'], ['#3cc46e', 'zelená'], ['#3d8bff', 'modrá'], ['#a066ff', 'fialová'], ['#ff7eb6', 'růžová'], ['#8a5a35', 'hnědá'], [null, 'kouzlo']];
-    let cat = 'pic', phase = 'pick', pic = null, cur = 0, idx = 0, demoK = 0, fillK = 0, ink = null, ptr = null, box = { x: 0, y: 0, s: 0 }, cards = [], tabs = [], waitT = 0, lastNote = 0, hintT = 0, drawn = [];
+    let cat = 'animal', phase = 'pick', pic = null, cur = 0, idx = 0, demoK = 0, fillK = 0, ink = null, ptr = null, box = { x: 0, y: 0, s: 0 }, cards = [], tabs = [], waitT = 0, lastNote = 0, hintT = 0, drawn = [];
     let colors = [], flash = [], sel = 0, finished = false, nextBtn = null, wordK = 0, celeb = 0, lastColorT = 0, saved = {};
     try { saved = JSON.parse(localStorage.getItem('bublinky-colors') || '{}') || {}; } catch (e) { saved = {}; }
     function contBtn() { const w = 210 * U, h = 54 * U; return W > H ? { x: W - w / 2 - 16, y: H - SAFE_B - h / 2 - 20, w, h } : { x: W / 2 + 18 * U, y: Math.min(H - SAFE_B - h / 2 - 16, box.y + box.s + 26 + h / 2), w, h }; }
@@ -4083,7 +4083,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       const land = W > H;
       const s = land ? Math.min(W - 200, H - TOP - 24 - SAFE_B) : Math.min(W - 40, H - TOP - 120 - SAFE_B);
       box = { x: land ? (W - 130 - s) / 2 : (W - s) / 2, y: land ? TOP + (H - TOP - SAFE_B - s) / 2 - 4 : TOP + 40 + (H - TOP - 140 - SAFE_B - s) / 2, s };
-      tabs = [{ id: 'pic', n: 'Obrázky' }, { id: 'animal', n: 'Zvířátka' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 1) * 114 * U, y: TOP + 70 * U, w: 108 * U, h: 40 * U }));
+      tabs = [{ id: 'animal', n: 'Zvířátka' }, { id: 'pic', n: 'Obrázky' }, { id: 'letter', n: 'Písmenka' }].map((tb, i) => ({ ...tb, x: W / 2 + (i - 1) * 114 * U, y: TOP + 70 * U, w: 108 * U, h: 40 * U }));
       const items = list(), cols = cat !== 'letter' && items.length <= 12 ? (land ? 6 : 3) : (land ? Math.min(11, Math.ceil(items.length / 2)) : 4), rows = Math.ceil(items.length / cols), gap = 12;
       const top = TOP + 102 * U, cw = (W - 32 - gap * (cols - 1)) / cols, ch = (H - top - 16 - SAFE_B - gap * (rows - 1)) / rows, cs = Math.min(cw, ch);
       const ox = (W - (cols * cs + (cols - 1) * gap)) / 2, oy = top + Math.max(0, (H - top - 16 - SAFE_B - (rows * cs + (rows - 1) * gap)) / 2);
