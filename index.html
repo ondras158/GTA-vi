@@ -450,6 +450,35 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     return play;
   })();
 
+
+  // ---------- Real recorded vehicle sounds (sounds.json next to the page); the synth above is the fallback ----------
+  const REAL = { clips: null, buf: new Map(), busy: new Set(), playing: null };
+  try { fetch('sounds.json').then(r => r.ok ? r.json() : null).then(m => { if (m) REAL.clips = m; }).catch(() => {}); } catch (e) {}
+  function realBuffer(name) {
+    const a = audio(); if (!a || !REAL.clips || !REAL.clips[name]) return null;
+    const have = REAL.buf.get(name); if (have) return have;
+    if (!REAL.busy.has(name)) {
+      REAL.busy.add(name);
+      try {
+        const bin = atob(REAL.clips[name]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        const done = b => { REAL.buf.set(name, b); }, fail = () => {};
+        const pr = a.decodeAudioData(u.buffer, done, fail); if (pr && pr.then) pr.then(done, fail);
+      } catch (e) {}
+    }
+    return null;
+  }
+  // decode every clip once audio is unlocked, so the first tap already plays the recording
+  function warmReal() { if (REAL.clips) for (const k of Object.keys(REAL.clips)) realBuffer(k); }
+  function playReal(name, vol) {
+    const a = soundOn && audio(); if (!a) return false;
+    const b = realBuffer(name); if (!b) return false;
+    try { if (REAL.playing) { const [ps, pg] = REAL.playing; pg.gain.setTargetAtTime(0.0001, a.currentTime, 0.08); ps.stop(a.currentTime + 0.4); } } catch (e) {}
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol || 0.9;
+    s.connect(g); g.connect(a.destination); s.start(); REAL.playing = [s, g]; s.onended = () => { if (REAL.playing && REAL.playing[0] === s) REAL.playing = null; };
+    return true;
+  }
+  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { if (started) warmReal(); }, { passive: true }));
+
   // Czech voice
   let csVoice = null, lastSpeak = 0;
   let voicesKnown = false;
@@ -1649,7 +1678,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       cars.push({ k: kind, air, lane, L, col: kind.col || pick(CARCOLS), x: x == null ? W + L : x, v: rand(70, 120), boost: 0, j: 0, bub: 0, light: 0, rot: 0, seed: rand(0, 3), smoke: 0,
         ly: air ? TOP + H * 0.2 + rand(0, H * 0.06) : r.y + r.h * (lane ? 0.9 : 0.48) });
     }
-    function sound(snd) { if (VX[snd]) VX[snd](); }
+    function sound(snd) { if (!playReal(snd) && VX[snd]) VX[snd](); }
     function street() {
       const r = road(), s = size(), side = r.y - s * 0.32;
       // houses with windows, doors and roofs, trees in between, a traffic light
@@ -4723,10 +4752,10 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         buzz(15);
         if (c === target) {
           lock = true; wins++; stars++; pop = 1; c.honk = 1.2; c.j = 1;
-          VX.honk();
+          if (!playReal('horn')) VX.honk();
           burst(c.x, c.y, '#ffc21a', 24, 300);
           say('Ano! ' + c.b.say + '!', true, 'Ano! ' + c.b.n + '!');
-          setTimeout(() => { c.drive = 0.01; VX.driveOff(); }, 900);
+          setTimeout(() => { c.drive = 0.01; if (!playReal('drive')) VX.driveOff(); }, 900);
           if (stars >= 5) { setTimeout(() => { balloonParty(); reward(); say('Výborně! Znáš všechna auta!', true); }, 1300); setTimeout(() => { if (current === me) { stars = 0; round(); } }, 4600); }
           else setTimeout(() => { if (current === me) round(); }, 2700);
         } else {
