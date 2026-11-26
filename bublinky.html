@@ -1540,7 +1540,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
             const hop = Math.sin(b.hop * Math.PI * 3) * b.hop * r * 0.25;
             ctx.save();
             ctx.beginPath(); ctx.rect(b.x - r * 2, 0, r * 4, b.y + r * 0.1); ctx.clip();
-            emoji(b.a.e, b.x, b.y + r * 0.2 - b.p * r * 1.25 - Math.abs(hop), r * 1.35);
+            animalArt(b.a.e, b.x, b.y + r * 0.15 - b.p * r * 1.25 - Math.abs(hop), r * 1.55);
             ctx.restore();
           }
           const sway = Math.sin(t * 1.5 + b.seed) * 0.02;
@@ -1563,7 +1563,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         const fs = Math.max(44, baseR() * 0.85);
         for (const f of flies) {
           ctx.save(); ctx.translate(f.x, f.y); ctx.scale((f.sp > 0 ? -1 : 1) * (0.55 + 0.45 * Math.abs(Math.sin(t * 11 + f.ph))), 1);
-          emoji('🦋', 0, 0, fs); ctx.restore();
+          animalArt('🦋', 0, 0, fs * 1.15); ctx.restore();
         }
       },
       down(x, y) {
@@ -1966,7 +1966,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           if (faceUp) {
             ctx.fillStyle = c.matched ? '#fff4c9' : '#fffdf7'; rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.fill();
             if (c.matched) { ctx.lineWidth = 4; ctx.strokeStyle = '#ffc21a'; ctx.stroke(); }
-            emoji(c.a.e, 0, s * 0.02, s * 0.62);
+            animalArt(c.a.e, 0, s * 0.02, s * 0.8);
           } else {
             ctx.fillStyle = '#7c6bff'; rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.fill();
             ctx.save(); rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.clip();
