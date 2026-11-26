@@ -3822,12 +3822,57 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     }
     function pathOf(pts, b) { ctx.beginPath(); pts.forEach(([u, v], i) => { const [x, y] = P(b, u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); }
     // Draw a picture. k: 0 = ink only, 1 = in color. user: the child's own colors (coloring mode)
-    function render(p, b, k, upto, user) {
+    // Moving parts for a finished animal: everything sticking out of the main body (ears, horns, tails, legs,
+    // whiskers, antennae) swings around the point where it joins the body; butterfly wings flap
+    function hinges(p) {
+      if (p._hinge) return p._hinge;
+      const cen = pts => { let x = 0, y = 0; for (const [a, c] of pts) { x += a; y += c; } return [x / pts.length, y / pts.length]; };
+      const area = pts => { let a = 0; for (let k = 0; k < pts.length - 1; k++) a += pts[k][0] * pts[k + 1][1] - pts[k + 1][0] * pts[k][1]; return Math.abs(a / 2); };
+      const fly = p.n === 'Motýlek';
+      let main = -1, best = 0;
+      p.strokes.forEach((st, i) => { if (st.fill) { const A = area(st.pts); if (A > best) { best = A; main = i; } } });
+      if (fly) main = 2;
+      const mp = main >= 0 ? p.strokes[main].pts : null, mc = mp ? cen(mp) : [0.5, 0.5];
+      const inside = (x, y) => { let c = false; for (let a = 0, z = mp.length - 1; a < mp.length; z = a++) { const [xi, yi] = mp[a], [xj, yj] = mp[z]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+      p._hinge = p.strokes.map((st, i) => {
+        if (fly && i < 2) return { flap: true };
+        if (i === main || !mp) return null;
+        const c = cen(st.pts);
+        if (inside(c[0], c[1])) return null;
+        let h = st.pts[0], d = 1e9;
+        for (const q of st.pts) { const dd = (q[0] - mc[0]) ** 2 + (q[1] - mc[1]) ** 2; if (dd < d) { d = dd; h = q; } }
+        return { x: h[0], y: h[1], amp: st.fill ? 0.2 : 0.32, ph: i * 1.7 };
+      });
+      return p._hinge;
+    }
+    function ownerOf(p, u, v) {
+      p._own = p._own || {};
+      const key = u + ',' + v;
+      if (key in p._own) return p._own[key];
+      const hs = hinges(p); let own = -1;
+      p.strokes.forEach((st, i) => {
+        if (own >= 0 || !hs[i] || !st.fill) return;
+        let c = false; const q = st.pts;
+        for (let a = 0, z = q.length - 1; a < q.length; z = a++) { const [xi, yi] = q[a], [xj, yj] = q[z]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) c = !c; }
+        if (c) own = i;
+      });
+      // dots at the tip of a moving line (antenna knobs) belong to that line
+      if (own < 0) p.strokes.forEach((st, i) => { if (own < 0 && hs[i] && !st.fill && st.pts.some(([x, y]) => Math.hypot(x - u, y - v) < 0.035)) own = i; });
+      return (p._own[key] = own);
+    }
+    function partMove(p, i, b) {
+      const h = hinges(p)[i]; if (!h) return;
+      if (h.flap) { const cx = b.x + 0.5 * b.s; ctx.translate(cx, 0); ctx.scale(0.4 + 0.6 * Math.abs(Math.cos(t * 7)), 1); ctx.translate(-cx, 0); return; }
+      const x = b.x + h.x * b.s, y = b.y + h.y * b.s;
+      ctx.translate(x, y); ctx.rotate(Math.sin(t * 6 + h.ph) * h.amp); ctx.translate(-x, -y);
+    }
+    function render(p, b, k, upto, user, alive) {
       const n = upto == null ? p.strokes.length : upto, lw = Math.max(3, b.s * 0.022);
       const fillOf = i => (user ? (user[i] || '#ffffff') : p.strokes[i].fill);
       if (k > 0) {
         ctx.globalAlpha = k;
         p.strokes.map((s, i) => ({ s, i })).filter(o => o.s.fill && o.i < n).sort((a, c) => (a.s.z ?? 1) - (c.s.z ?? 1)).forEach(({ s, i }) => {
+          if (alive) { ctx.save(); partMove(p, i, b); }
           pathOf(s.pts, b); ctx.closePath(); ctx.fillStyle = fillOf(i); ctx.fill();
           // soft shading: light from the top left, a little shade at the bottom
           ctx.save(); ctx.clip();
@@ -3835,6 +3880,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
           sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(43,35,64,.12)');
           ctx.fillStyle = sh; ctx.fillRect(b.x, b.y, b.s, b.s); ctx.restore();
           if (user && flash[i] > 0) { ctx.fillStyle = `rgba(255,255,255,${flash[i] * 0.6})`; ctx.fill(); }
+          if (alive) ctx.restore();
         });
         for (const r of p.rects || []) { const [x, y] = P(b, r[0], r[1]); ctx.fillStyle = r[4]; ctx.fillRect(x, y, r[2] * b.s, r[3] * b.s); ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK; ctx.strokeRect(x, y, r[2] * b.s, r[3] * b.s); }
         ctx.globalAlpha = 1;
@@ -3842,6 +3888,10 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       p.strokes.forEach((s, i) => {
         if (i >= n) return;
+        if (alive) { ctx.save(); partMove(p, i, b); }
+        try { outlineStroke(s, i); } finally { if (alive) ctx.restore(); }
+      });
+      function outlineStroke(s, i) {
         pathOf(s.pts, b);
         if (s.wide && k > 0) {
           const wdt = b.s * (p.letter ? 0.1 : 0.07);
@@ -3852,11 +3902,13 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         }
         ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke();
         if (s.color && k > 0) { ctx.globalAlpha = k; ctx.strokeStyle = s.color; ctx.lineWidth = lw * 0.55; ctx.stroke(); ctx.globalAlpha = 1; }
-      });
+      }
       if (k > 0) {
         ctx.globalAlpha = k;
-        for (const d of p.dots || []) { const [x, y] = P(b, d.x, d.y); ctx.beginPath(); ctx.arc(x, y, d.r * b.s, 0, TAU); ctx.fillStyle = d.c; ctx.fill(); }
-        for (const o of p.ovals || []) { const [x, y] = P(b, o[0], o[1]); ctx.beginPath(); ctx.ellipse(x, y, o[2] * b.s, o[3] * b.s, o[5], 0, TAU); ctx.fillStyle = o[4]; ctx.fill(); }
+        // a decoration that sits on a moving part (wing spots, inner ears) moves with it
+        const onPart = (u, v, fn) => { const own = alive ? ownerOf(p, u, v) : -1; if (own >= 0) { ctx.save(); partMove(p, own, b); } fn(); if (own >= 0) ctx.restore(); };
+        for (const d of p.dots || []) onPart(d.x, d.y, () => { const [x, y] = P(b, d.x, d.y); ctx.beginPath(); ctx.arc(x, y, d.r * b.s, 0, TAU); ctx.fillStyle = d.c; ctx.fill(); });
+        for (const o of p.ovals || []) onPart(o[0], o[1], () => { const [x, y] = P(b, o[0], o[1]); ctx.beginPath(); ctx.ellipse(x, y, o[2] * b.s, o[3] * b.s, o[5], 0, TAU); ctx.fillStyle = o[4]; ctx.fill(); });
         ctx.strokeStyle = INK; ctx.lineCap = 'round';
         for (const l of p.lines || []) { const [x0, y0] = P(b, l[0], l[1]), [x1, y1] = P(b, l[2], l[3]); ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
         for (const m of p.smiles || []) { const [x, y] = P(b, m[0], m[1]); ctx.lineWidth = lw * 0.75; ctx.beginPath(); ctx.arc(x, y - m[2] * b.s * 0.3, m[2] * b.s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
@@ -4047,7 +4099,14 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         }
         if (phase === 'word' || phase === 'color') {
           const blinkNow = ((t + pic.n.length * 0.37) % 3.6) < 0.13;
-          if (flash.some(f => f > 0)) render(pic, b, 1, null, colors);
+          if (finished && ANIMAL_PICS.includes(pic)) {
+            const hop = Math.abs(Math.sin(t * 3.2)) * b.s * 0.06, sway = Math.sin(t * 1.4) * b.s * 0.05, sq = Math.cos(t * 6.4) * 0.035;
+            const fx = b.x + b.s / 2, fy = b.y + b.s * 0.92;
+            ctx.fillStyle = 'rgba(43,35,64,.12)'; ctx.beginPath(); ctx.ellipse(fx + sway, fy, b.s * (0.28 - hop / b.s), b.s * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.save(); ctx.translate(fx + sway, fy - hop); ctx.rotate(Math.sin(t * 2.2) * 0.05); ctx.scale(1 + sq, 1 - sq); ctx.translate(-fx, -fy);
+            render(pic, b, 1, null, colors, true);
+            ctx.restore();
+          } else if (flash.some(f => f > 0)) render(pic, b, 1, null, colors);
           else cachedLayer('drawPic', 'pic|' + pic.n + '|' + colors.join(',') + '|' + blinkNow + '|' + b.x + '|' + b.y + '|' + b.s, () => render(pic, b, 1, null, colors));
           if (pic.letter) {
             const k = easeBack(Math.min(1, wordK)), ex = W > H ? b.x + b.s + 10 : b.x + b.s * 0.86, ey = W > H ? b.y + b.s * 0.75 : b.y + b.s * 0.92;
