@@ -182,7 +182,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 17.5a3 3 0 1 1-2-2.83V5.5l11-2.5v11a3 3 0 1 1-2-2.83V6.6L9 8.2v9.3z"/></svg>
   </button>
-  <button class="round" id="voiceBtn" aria-pressed="true" aria-label="Hlas (podržte)">
+  <button class="round" id="voiceBtn" aria-pressed="true" aria-label="Hlas (podržte)" hidden>
     <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3"/></svg>
   </button>
@@ -223,7 +223,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="age" role="tab" id="ageBig" data-age="big" aria-selected="false">3–5 let</button>
     </div>
     <button class="album-btn" id="albumBtn"><span aria-hidden="true">⭐</span> Moje nálepky <b id="albumBtnCount">0/40</b></button>
-    <div class="voice-row"><button class="voice-test" id="voiceTest">🔊 Vyzkoušet hlas</button><button class="voice-test" id="voicePick">🎙️ Hlas: <b id="voiceName">Bublinka</b></button></div>
+    <div class="voice-row" hidden><button class="voice-test" id="voiceTest">🔊 Vyzkoušet hlas</button><button class="voice-test" id="voicePick">🎙️ Hlas: <b id="voiceName">Bublinka</b></button></div>
     <p class="note voice-status" id="voiceStatus" hidden></p>
     <p class="note voice-hint" id="voiceHint" hidden><b>Telefon nemá český hlas</b>, proto hra nemluví. Android: Nastavení → Usnadnění → Převod textu na řeč → Google → Nainstalovat hlasová data → Čeština. iPhone: Nastavení → Usnadnění → Předčítání → Hlasy → Čeština.</p>
     <div class="tiles four" id="tilesSmall">
@@ -296,7 +296,9 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   const baseR = () => Math.max(42, Math.min(W, H) * 0.11);
 
   // ================= Sound =================
-  let soundOn = true, voiceOn = true, ac = null;
+  // Spoken voice is switched off: the guide's speech bubbles show the text instead. Set VOICE_ENABLED to true to bring it back.
+  const VOICE_ENABLED = false;
+  let soundOn = true, voiceOn = VOICE_ENABLED, ac = null;
   function audio() {
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
     // iOS uses 'interrupted' after a call or app switch, not only 'suspended'
@@ -353,7 +355,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   function updateVoiceHint() {
     const el = document.getElementById('voiceHint');
     let rec = false; try { rec = !!VOICE.clips; } catch (e) {}
-    if (el) el.hidden = !(voicesKnown && !csVoice) || rec;
+    if (el) el.hidden = !VOICE_ENABLED || !(voicesKnown && !csVoice) || rec;
   }
   try { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; } catch (e) {}
   // ---------- Recorded Czech voice (voice.json next to the page), played like the other sounds ----------
@@ -366,7 +368,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     try { localStorage.setItem('bublinky-voice', name); } catch (e) {}
     try { fetch(VOICES[name].file).then(r => r.ok ? r.json() : null).then(m => { if (m && voiceName === name) { VOICE.clips = m; updateVoiceHint(); if (then) then(); } }).catch(() => {}); } catch (e) {}
   }
-  loadVoicePack(voiceName);
+  if (VOICE_ENABLED) loadVoicePack(voiceName);
   const vwords = t => t.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
   // Cover the sentence with the longest recorded pieces; null when too much is missing
   function voicePieces(text) {
@@ -429,6 +431,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     } catch (e) {}
   }
   function primeSpeech() {
+    if (!VOICE_ENABLED) return;
     // the first utterance must start inside a tap, or iOS keeps speech blocked
     try { if (!csVoice) loadVoice(); const u = new SpeechSynthesisUtterance('ahoj'); u.volume = 0.01; u.rate = 2; u.lang = 'cs-CZ'; try { if (csVoice) { u.voice = csVoice; u.lang = csVoice.lang; } } catch (e) {} speechSynthesis.resume(); speechSynthesis.speak(u); spoken.push(u); } catch (e) {}
   }
