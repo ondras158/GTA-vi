@@ -331,14 +331,58 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   }
   function updateVoiceHint() {
     const el = document.getElementById('voiceHint');
-    if (el) el.hidden = !(voicesKnown && !csVoice);
+    let rec = false; try { rec = !!VOICE.clips; } catch (e) {}
+    if (el) el.hidden = !(voicesKnown && !csVoice) || rec;
   }
   try { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; } catch (e) {}
+  // ---------- Recorded Czech voice (voice.json next to the page), played like the other sounds ----------
+  const VOICE = { clips: null, buffers: new Map(), playing: [], until: 0 };
+  try { fetch('voice.json').then(r => r.ok ? r.json() : null).then(m => { if (m) { VOICE.clips = m; updateVoiceHint(); } }).catch(() => {}); } catch (e) {}
+  const vwords = t => t.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  // Cover the sentence with the longest recorded pieces; null when too much is missing
+  function voicePieces(text) {
+    if (!VOICE.clips) return null;
+    const w = vwords(text), out = []; let missing = 0;
+    for (let i = 0; i < w.length;) {
+      let j = Math.min(w.length, i + 16), hit = null;
+      for (; j > i; j--) { const k = w.slice(i, j).join(' '); if (VOICE.clips[k]) { hit = k; break; } }
+      if (hit) { out.push(hit); i = j; } else { missing++; i++; }
+    }
+    return out.length && missing <= w.length * 0.25 ? out : null;
+  }
+  function clipBuffer(key) {
+    let b = VOICE.buffers.get(key);
+    if (!b) {
+      const bin = atob(VOICE.clips[key]), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      b = new Promise((res, rej) => { try { const pr = ac.decodeAudioData(u8.buffer, res, rej); if (pr && pr.then) pr.then(res, rej); } catch (e) { rej(e); } });
+      VOICE.buffers.set(key, b);
+      if (VOICE.buffers.size > 120) VOICE.buffers.delete(VOICE.buffers.keys().next().value);
+    }
+    return b;
+  }
+  function stopRecorded() { for (const n of VOICE.playing) { try { n.stop(); } catch (e) {} } VOICE.playing = []; VOICE.until = 0; }
+  function playRecorded(text) {
+    const pieces = voicePieces(text), A = audio();
+    if (!pieces || !A) return false;
+    stopRecorded();
+    const token = {}; VOICE.token = token;
+    Promise.all(pieces.map(clipBuffer)).then(bufs => {
+      if (VOICE.token !== token) return;
+      let at = A.currentTime + 0.03;
+      const g = A.createGain(); g.gain.value = 1.0; g.connect(A.destination);
+      for (const b of bufs) { const src = A.createBufferSource(); src.buffer = b; src.connect(g); src.start(at); VOICE.playing.push(src); at += b.duration + 0.06; }
+      VOICE.until = performance.now() + (at - A.currentTime) * 1000;
+    }).catch(() => {});
+    return true;
+  }
+
   let speakTimer = 0; const spoken = [];
   function say(text, force, shown) {
     const now = performance.now();
     if (!force && now - lastSpeak < 650) return;
     guideSay(shown || text);
+    if (voiceOn && playRecorded(text)) { lastSpeak = now; try { if (speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; }
     if (!voiceOn || !('speechSynthesis' in window)) { lastSpeak = now; return; }
     lastSpeak = now;
     try {
@@ -767,6 +811,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   setInterval(() => {
     const A = ac;
     if (!A || A.state !== 'running' || !soundOn || !musicOn || !inGame || document.hidden || NO_MUSIC()) { musicAt = 0; return; }
+    if (performance.now() < VOICE.until) { musicAt = 0; return; }
     if (!musicAt || musicAt < A.currentTime) musicAt = A.currentTime + 0.1;
     while (musicAt < A.currentTime + 0.3) {
       const bar = ((musicStep / 8) | 0) % 4, ch = CHORDS[bar], dl = musicAt - A.currentTime;
@@ -4469,6 +4514,10 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
     const el = document.getElementById('voiceStatus');
     const show = (ok, html) => { el.hidden = false; el.className = 'note voice-status ' + (ok ? 'ok' : 'bad'); el.innerHTML = html; };
     started = true; unlockAudio(); chime();
+    if (VOICE.clips && playRecorded('Ahoj, já jsem Bublinka. Hlas funguje.')) {
+      show(true, '<b>Hlas funguje ✓</b> Hra mluví vlastním nahraným hlasem, nepotřebuje hlas telefonu.' + (voiceOn ? '' : ' Pozor: hlas ve hře je vypnutý, zapnete ho podržením tlačítka s bublinou vpravo nahoře.'));
+      return;
+    }
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
       show(false, '<b>Tento prohlížeč neumí mluvit.</b> Otevřete hru v Google Chrome (Android) nebo v Safari (iPhone) a přidejte ji na plochu odtud.');
       return;
@@ -4526,7 +4575,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   }
   holdToggle('sndBtn', 'Podržte: zvuky', () => soundOn, v => soundOn = v);
   holdToggle('musicBtn', 'Podržte: hudba', () => musicOn, v => musicOn = v);
-  holdToggle('voiceBtn', 'Podržte: hlas', () => voiceOn, v => { voiceOn = v; if (!v) try { speechSynthesis.cancel(); } catch (e) {} });
+  holdToggle('voiceBtn', 'Podržte: hlas', () => voiceOn, v => { voiceOn = v; if (!v) { stopRecorded(); try { speechSynthesis.cancel(); } catch (e) {} } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && inGame) goHome(); });
 
   async function keepAwake() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
