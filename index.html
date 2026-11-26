@@ -112,6 +112,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 @media (prefers-reduced-motion: reduce) { .tile .ic { animation: none; } }
 .note { font-size: .95rem; line-height: 1.45; margin: 0; color: var(--muted); max-width: 46ch; text-align: center; background: rgba(255,253,247,.85); padding: 10px 14px; border-radius: 18px; }
 .note b { color: var(--ink); }
+.voice-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .voice-test { border: 0; cursor: pointer; padding: 8px 16px; border-radius: 999px; background: rgba(255,253,247,.9); color: var(--ink); font: 700 .95rem var(--font-body); }
 .voice-test:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .note.voice-status { text-align: left; background: #ffffff; border: 2px solid #cfd6e4; }
@@ -222,7 +223,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       <button class="age" role="tab" id="ageBig" data-age="big" aria-selected="false">3–5 let</button>
     </div>
     <button class="album-btn" id="albumBtn"><span aria-hidden="true">⭐</span> Moje nálepky <b id="albumBtnCount">0/40</b></button>
-    <button class="voice-test" id="voiceTest">🔊 Vyzkoušet hlas</button>
+    <div class="voice-row"><button class="voice-test" id="voiceTest">🔊 Vyzkoušet hlas</button><button class="voice-test" id="voicePick">🎙️ Hlas: <b id="voiceName">Bublinka</b></button></div>
     <p class="note voice-status" id="voiceStatus" hidden></p>
     <p class="note voice-hint" id="voiceHint" hidden><b>Telefon nemá český hlas</b>, proto hra nemluví. Android: Nastavení → Usnadnění → Převod textu na řeč → Google → Nainstalovat hlasová data → Čeština. iPhone: Nastavení → Usnadnění → Předčítání → Hlasy → Čeština.</p>
     <div class="tiles four" id="tilesSmall">
@@ -357,7 +358,15 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   try { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; } catch (e) {}
   // ---------- Recorded Czech voice (voice.json next to the page), played like the other sounds ----------
   const VOICE = { clips: null, buffers: new Map(), playing: [], until: 0 };
-  try { fetch('voice.json').then(r => r.ok ? r.json() : null).then(m => { if (m) { VOICE.clips = m; updateVoiceHint(); } }).catch(() => {}); } catch (e) {}
+  const VOICES = { bublinka: { file: 'voice-bublinka.json', n: 'Bublinka' }, jirka: { file: 'voice.json', n: 'Jirka' } };
+  let voiceName = 'bublinka';
+  try { const v = localStorage.getItem('bublinky-voice'); if (VOICES[v]) voiceName = v; } catch (e) {}
+  function loadVoicePack(name, then) {
+    voiceName = name; VOICE.buffers.clear();
+    try { localStorage.setItem('bublinky-voice', name); } catch (e) {}
+    try { fetch(VOICES[name].file).then(r => r.ok ? r.json() : null).then(m => { if (m && voiceName === name) { VOICE.clips = m; updateVoiceHint(); if (then) then(); } }).catch(() => {}); } catch (e) {}
+  }
+  loadVoicePack(voiceName);
   const vwords = t => t.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
   // Cover the sentence with the longest recorded pieces; null when too much is missing
   function voicePieces(text) {
@@ -4530,6 +4539,14 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       albumGrid.appendChild(b);
     }
   }
+  document.getElementById('voiceName').textContent = VOICES[voiceName].n;
+  document.getElementById('voicePick').addEventListener('click', () => {
+    started = true; unlockAudio();
+    const next = voiceName === 'bublinka' ? 'jirka' : 'bublinka';
+    document.getElementById('voiceName').textContent = VOICES[next].n;
+    stopRecorded();
+    loadVoicePack(next, () => playRecorded('Ahoj, já jsem Bublinka. Hlas funguje.'));
+  });
   document.getElementById('voiceTest').addEventListener('click', () => {
     const el = document.getElementById('voiceStatus');
     const show = (ok, html) => { el.hidden = false; el.className = 'note voice-status ' + (ok ? 'ok' : 'bad'); el.innerHTML = html; };
