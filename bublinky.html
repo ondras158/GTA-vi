@@ -66,10 +66,6 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 .sticker.pop { animation: spop .5s; }
 @keyframes spop { 40% { transform: scale(1.25) rotate(-8deg); } }
 @media (prefers-reduced-motion: reduce) { .mascot, .mascot .arm, .sticker.pop { animation: none; } }
-.ages { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(255,253,247,.9); }
-.age { border: 0; cursor: pointer; padding: 10px 20px; border-radius: 999px; background: transparent; color: var(--ink); font: 800 1.1rem/1 var(--font-display); }
-.age[aria-selected="true"] { background: var(--ink); color: #fff; }
-.age:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (min-width: 600px) { .tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tiles { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (min-width: 600px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -130,13 +126,13 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
 }
 @media (min-width: 760px) and (min-height: 700px) {
   .panel { max-width: 920px; gap: 22px; }
-  #tilesSmall { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .tiles { gap: 18px; }
   .tile { font-size: 1.45rem; padding: 18px 8px 16px; border-radius: 34px; }
   .tile .ic { font-size: 5.2rem; }
   h1 { font-size: 4.6rem; }
   .mascot { width: 116px; }
-  .age, .album-btn { font-size: 1.3rem; padding: 12px 26px; }
+  .album-btn { font-size: 1.3rem; padding: 12px 26px; }
   .note { font-size: 1.05rem; }
 }
 .clear {
@@ -200,43 +196,36 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       </svg>
     <h1 aria-label="Bublinky"><span>B</span><span>u</span><span>b</span><span>l</span><span>i</span><span>n</span><span>k</span><span>y</span></h1>
     </div>
-    <div class="ages" role="tablist" aria-label="Věk">
-      <button class="age" role="tab" id="ageSmall" data-age="small" aria-selected="true">Do 3 let</button>
-      <button class="age" role="tab" id="ageBig" data-age="big" aria-selected="false">3–5 let</button>
-    </div>
     <button class="album-btn" id="albumBtn"><span aria-hidden="true">⭐</span> Moje nálepky <b id="albumBtnCount">0/40</b></button>
     <div class="voice-row" hidden><button class="voice-test" id="voiceTest">🔊 Vyzkoušet hlas</button><button class="voice-test" id="voicePick">🎙️ Hlas: <b id="voiceName">Bublinka</b></button></div>
     <p class="note voice-status" id="voiceStatus" hidden></p>
     <p class="note voice-hint" id="voiceHint" hidden><b>Telefon nemá český hlas</b>, proto hra nemluví. Android: Nastavení → Usnadnění → Převod textu na řeč → Google → Nainstalovat hlasová data → Čeština. iPhone: Nastavení → Usnadnění → Předčítání → Hlasy → Čeština.</p>
-    <div class="tiles four" id="tilesSmall">
+    <div class="tiles four" id="tiles">
       <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
+      <button class="tile" data-game="paint" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖍️</span>Malování</button>
+      <button class="tile" data-game="cars" style="--bg:#e0f0ff;--c:#7fb2e8"><span class="ic">🚗</span>Autíčka</button>
+      <button class="tile" data-game="brands" style="--bg:#e3e9f5;--c:#8f9bb0"><span class="ic">🚘</span>Značky aut</button>
+      <button class="tile" data-game="brandsSmall" style="--bg:#e3e9f5;--c:#8f9bb0"><span class="ic">🚘</span>Lehké značky</button>
+      <button class="tile" data-game="animals" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">🐮</span>Zvířátka</button>
+      <button class="tile" data-game="feed" style="--bg:#ffe9d6;--c:#f5a66b"><span class="ic">🥕</span>Krmení</button>
+      <button class="tile" data-game="memory" style="--bg:#ece3ff;--c:#a98be8"><span class="ic">🃏</span>Pexeso</button>
+      <button class="tile" data-game="peek" style="--bg:#dcf5d6;--c:#86cf75"><span class="ic">🌳</span>Kuk!</button>
       <button class="tile" data-game="bath" style="--bg:#d9f1ff;--c:#7fb2e8"><span class="ic">🛁</span>Koupání</button>
-      <button class="tile" data-game="snowman" style="--bg:#eaf6ff;--c:#a9c9e8"><span class="ic">⛄</span>Sněhulák</button>
       <button class="tile" data-game="wash" style="--bg:#dcefff;--c:#7fb2e8"><span class="ic">🧽</span>Myčka</button>
+      <button class="tile" data-game="snowman" style="--bg:#eaf6ff;--c:#a9c9e8"><span class="ic">⛄</span>Sněhulák</button>
       <button class="tile" data-game="cake" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🎂</span>Dort</button>
       <button class="tile" data-game="garden" style="--bg:#dcf5d6;--c:#86cf75"><span class="ic">🌱</span>Zahrádka</button>
-      <button class="tile" data-game="sortColors" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">🧺</span>Uklízení</button>
-      <button class="tile" data-game="bubbles" style="--bg:#ffe3df;--c:#ff8f84"><span class="ic">🫧</span>Bublinky</button>
-      <button class="tile" data-game="animals" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">🐮</span>Zvířátka</button>
-      <button class="tile" data-game="peek" style="--bg:#dcf5d6;--c:#86cf75"><span class="ic">🌳</span>Kuk!</button>
-      <button class="tile" data-game="colors" style="--bg:#dfeaff;--c:#86aef5"><span class="ic">🔴</span>Barvičky</button>
-      <button class="tile" data-game="xylo" style="--bg:#f0e3ff;--c:#bb94f2"><span class="ic">🎵</span>Xylofon</button>
-      <button class="tile" data-game="brandsSmall" style="--bg:#e3e9f5;--c:#8f9bb0"><span class="ic">🚘</span>Značky aut</button>
-      <button class="tile" data-game="paint" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖍️</span>Malování</button>
-      <button class="tile" data-game="feed" style="--bg:#ffe9d6;--c:#f5a66b"><span class="ic">🥕</span>Krmení</button>
-      <button class="tile" data-game="cars" style="--bg:#e0f0ff;--c:#7fb2e8"><span class="ic">🚗</span>Autíčka</button>
-    </div>
-    <div class="tiles four" id="tilesBig" hidden>
-      <button class="tile" data-game="brands" style="--bg:#e3e9f5;--c:#8f9bb0"><span class="ic">🚘</span>Značky aut</button>
-      <button class="tile" data-game="drawlearn" style="--bg:#ffe1ef;--c:#f59cc4"><span class="ic">🖌️</span>Kreslení</button>
       <button class="tile" data-game="dress" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">👕</span>Oblékání</button>
       <button class="tile" data-game="doctor" style="--bg:#dff5ec;--c:#7ccaa8"><span class="ic">🩺</span>Doktor</button>
-      <button class="tile" data-game="dots" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">✏️</span>Spoj tečky</button>
+      <button class="tile" data-game="bubbles" style="--bg:#ffe3df;--c:#ff8f84"><span class="ic">🫧</span>Bublinky</button>
+      <button class="tile" data-game="colors" style="--bg:#dfeaff;--c:#86aef5"><span class="ic">🔴</span>Barvičky</button>
+      <button class="tile" data-game="xylo" style="--bg:#f0e3ff;--c:#bb94f2"><span class="ic">🎵</span>Xylofon</button>
+      <button class="tile" data-game="sortColors" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">🧺</span>Uklízení</button>
       <button class="tile" data-game="sortCats" style="--bg:#ffe9d6;--c:#f5a66b"><span class="ic">📦</span>Třídění</button>
-      <button class="tile" data-game="memory" style="--bg:#ece3ff;--c:#a98be8"><span class="ic">🃏</span>Pexeso</button>
       <button class="tile" data-game="count" style="--bg:#fff0c4;--c:#e9bd45"><span class="ic">🔢</span>Počítání</button>
       <button class="tile" data-game="shadows" style="--bg:#e3e6ef;--c:#9aa3b5"><span class="ic">👤</span>Stíny</button>
       <button class="tile" data-game="puzzle" style="--bg:#dcf5e9;--c:#6fcca0"><span class="ic">🧩</span>Skládačka</button>
+      <button class="tile" data-game="dots" style="--bg:#fff1c9;--c:#f2c14e"><span class="ic">✏️</span>Spoj tečky</button>
     </div>
     <p class="note">Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Domečkem vlevo nahoře se vrátíte do menu. Zvuk, hudba, hlas a nový papír fungují jen <b>po podržení</b>.</p>
   </div>
@@ -4648,7 +4637,8 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       drawlearn: () => { ctx.save(); ctx.translate(64, 64); ctx.rotate(-0.06); ctx.fillStyle = '#fffdf7'; rrect(ctx, -46, -48, 92, 96, 8); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#d6dbe4'; ctx.stroke(); ctx.restore(); if (games.drawlearn) games.drawlearn.art('Srdíčko', 58, 66, 70); ctx.save(); ctx.translate(98, 82); ctx.rotate(0.6); drawCrayon(0, 0, 16, 72, '#3d8bff', false); ctx.restore(); },
       bath: () => { animalArt('🐶', 64, 48, 74); ctx.beginPath(); ctx.moveTo(14, 70); ctx.lineTo(114, 70); ctx.quadraticCurveTo(114, 112, 92, 112); ctx.lineTo(36, 112); ctx.quadraticCurveTo(14, 112, 14, 70); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(22 + i * 17, 70, 8, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#b8d8f0'; ctx.stroke(); } },
       snowman: () => { for (const [y, r] of [[92, 30], [50, 21]]) { ctx.beginPath(); ctx.arc(64, y, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); } for (const x of [57, 71]) { ctx.beginPath(); ctx.arc(x, 46, 3, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill(); } ctx.beginPath(); ctx.moveTo(64, 52); ctx.lineTo(82, 56); ctx.lineTo(64, 57); ctx.fillStyle = '#ff8a2a'; ctx.fill(); rrect(ctx, 46, 20, 36, 10, 3); ctx.fillStyle = '#3a3350'; ctx.fill(); rrect(ctx, 52, 2, 24, 22, 4); ctx.fill(); rrect(ctx, 42, 66, 44, 10, 4); ctx.fillStyle = '#ff5a4e'; ctx.fill(); },
-      brandsSmall: () => { drawVehicle('suv', 64, 104, 118, { face: 1, col: '#3cc46e' }); ctx.beginPath(); ctx.arc(50, 76, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); starPath(50, 77, 11); ctx.fillStyle = '#ffc21a'; ctx.fill(); },
+      brandsSmall: () => { drawVehicle('suv', 64, 104, 118, { face: 1, col: '#ff8a3d' }); ctx.beginPath(); ctx.arc(50, 76, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); starPath(50, 77, 11); ctx.fillStyle = '#ffc21a'; ctx.fill(); },
+      brands: () => { drawVehicle('suv', 64, 104, 118, { face: 1, col: '#3cc46e' }); ctx.beginPath(); ctx.arc(50, 76, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); starPath(50, 77, 11); ctx.fillStyle = '#ffc21a'; ctx.fill(); },
       dress: () => { ctx.beginPath(); ctx.moveTo(34, 40); ctx.lineTo(52, 30); ctx.quadraticCurveTo(64, 40, 76, 30); ctx.lineTo(94, 40); ctx.lineTo(108, 62); ctx.lineTo(94, 70); ctx.lineTo(90, 62); ctx.lineTo(90, 106); ctx.lineTo(38, 106); ctx.lineTo(38, 62); ctx.lineTo(34, 70); ctx.lineTo(20, 62); ctx.closePath(); ctx.fillStyle = '#ffc21a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); starPath(64, 72, 14); ctx.fillStyle = '#fff6c2'; ctx.fill(); },
       doctor: () => { animalArt('🐻', 60, 66, 108); ctx.beginPath(); ctx.arc(100, 32, 16, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = '#ff5a4e'; ctx.fillRect(96, 22, 8, 20); ctx.fillRect(90, 28, 20, 8); },
       dots: () => { const pts = [[64, 18], [104, 52], [88, 104], [40, 104], [24, 52]]; ctx.beginPath(); pts.slice(0, 4).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); pts.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fillStyle = i < 4 ? '#3d8bff' : '#ffc21a'; ctx.fill(); ctx.font = '800 15px Nunito, sans-serif'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x + (x < 64 ? -16 : x > 64 ? 16 : 0), y + (y < 40 ? -14 : 0)); }); },
@@ -4658,7 +4648,6 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       shadows: () => { const si = artSilhouette('🦒', 70); ctx.drawImage(si.c, 70 - si.d / 2, 52 - si.d / 2, si.d, si.d); animalArt('🦒', 46, 78, 70); },
       puzzle: () => { ctx.save(); ctx.translate(58, 70); ctx.rotate(-0.12); itemArt('🧩', 0, 0, 92); ctx.restore(); ctx.save(); ctx.translate(98, 40); ctx.rotate(0.3); ctx.beginPath(); const h = 16; ctx.moveTo(-h, -h); ctx.lineTo(h, -h); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); ctx.fillStyle = '#3d8bff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore(); },
     };
-    ICON.brands = ICON.brandsSmall;
     document.querySelectorAll('.tile').forEach(tile => {
       const draw = ICON[tile.dataset.game], slot = tile.querySelector('.ic');
       if (!draw || !slot) return;
@@ -4806,14 +4795,6 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   document.getElementById('albumBtn').addEventListener('click', () => { started = true; unlockAudio(); renderAlbum(); albumEl.hidden = false; chime(); });
   document.getElementById('albumClose').addEventListener('click', () => { albumEl.hidden = true; });
   updateAlbumBtn();
-  function setAge(age) {
-    document.getElementById('tilesSmall').hidden = age !== 'small';
-    document.getElementById('tilesBig').hidden = age !== 'big';
-    document.querySelectorAll('.age').forEach(b => b.setAttribute('aria-selected', String(b.dataset.age === age)));
-    try { localStorage.setItem('bublinky-age', age); } catch (e) {}
-  }
-  document.querySelectorAll('.age').forEach(b => b.addEventListener('click', () => { setAge(b.dataset.age); tone(660, 0.12, 'triangle', 0.12, 880); }));
-  try { const saved = localStorage.getItem('bublinky-age'); if (saved === 'big' || saved === 'small') setAge(saved); } catch (e) {}
 
   // Parent buttons act only after a 0.8 s hold, so a toddler can't press them by accident
   function holdButton(btn, label, action) {
