@@ -330,6 +330,126 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   const fanfare = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.35, 'triangle', 0.18, 0, i * 0.11));
   const softNo = () => { tone(330, 0.18, 'sine', 0.12, 300); tone(290, 0.25, 'sine', 0.1, 260, 0.15); };
 
+  // ---------- Vehicle sounds: synthesized engines, air horns, sirens, jet and rotor ----------
+  const VX = (() => {
+    let bus = null, nbuf = null;
+    function A() { return soundOn && audio(); }
+    function out(a) {
+      if (!bus || bus.context !== a) { bus = a.createDynamicsCompressor(); bus.threshold.value = -16; bus.knee.value = 8; bus.ratio.value = 5; bus.connect(a.destination); }
+      return bus;
+    }
+    function noiseNode(a) {
+      if (!nbuf || nbuf.sampleRate !== a.sampleRate) { nbuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const ch = nbuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      const s = a.createBufferSource(); s.buffer = nbuf; s.loop = true; return s;
+    }
+    function shaper(a, k) {
+      const s = a.createWaveShaper(), n = 1024, cu = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; cu[i] = Math.tanh(k * x) / Math.tanh(k); }
+      s.curve = cu; return s;
+    }
+    function filt(a, type, f, q) { const b = a.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; }
+    // attack, hold, release envelope on a gain node
+    function env(g, t0, at, hold, rel, v) {
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + at);
+      g.gain.setValueAtTime(v, t0 + at + hold); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + hold + rel);
+      return t0 + at + hold + rel;
+    }
+    function ramp(param, t0, pts) { param.setValueAtTime(pts[0][1], t0); for (let i = 1; i < pts.length; i++) param.linearRampToValueAtTime(pts[i][1], t0 + pts[i][0]); }
+    function pan(a, node, t0, from, to, d) {
+      if (!a.createStereoPanner) return node;
+      const p = a.createStereoPanner(); p.pan.setValueAtTime(from, t0); p.pan.linearRampToValueAtTime(to, t0 + d); node.connect(p); return p;
+    }
+    // a brassy horn: detuned saws, a little drive, rounded off
+    function horn(freqs, t, d, v, cut) {
+      const a = A(); if (!a) return; const t0 = a.currentTime + t;
+      const g = a.createGain(), lp = filt(a, 'lowpass', cut || 2400, 0.9), sh = shaper(a, 2.2);
+      sh.connect(lp); lp.connect(g); g.connect(out(a)); const end = env(g, t0, 0.025, d, 0.08, v);
+      for (const f of freqs) for (const dt of [-4, 4]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; const og = a.createGain(); og.gain.value = 0.5 / freqs.length; o.connect(og); og.connect(sh); o.start(t0); o.stop(end + 0.05); }
+    }
+    // an engine: firing pulses (saw + sub) shaped by a cylinder "chug" LFO, plus exhaust noise
+    function engine(t, pts, v, o) {
+      o = o || {}; const a = A(); if (!a) return; const t0 = a.currentTime + t, d = pts[pts.length - 1][0];
+      const g = a.createGain(), lp = filt(a, 'lowpass', o.cut || 700, 1.2), sh = shaper(a, o.drive || 3);
+      const mix = a.createGain(); mix.gain.value = 1; mix.connect(sh); sh.connect(lp);
+      let last = lp; if (o.pan) last = pan(a, lp, t0, o.pan[0], o.pan[1], d);
+      last.connect(g); g.connect(out(a));
+      env(g, t0, o.at || 0.08, Math.max(0.01, d - (o.at || 0.08) - (o.rel || 0.25)), o.rel || 0.25, v);
+      const saw = a.createOscillator(); saw.type = 'sawtooth'; ramp(saw.frequency, t0, pts);
+      const sub = a.createOscillator(); sub.type = 'square'; ramp(sub.frequency, t0, pts.map(([x, f]) => [x, f / 2]));
+      const sg = a.createGain(); sg.gain.value = 0.5; sub.connect(sg); sg.connect(mix); saw.connect(mix);
+      // lumpy cylinders: amplitude wobble at the firing rate / 2
+      const lfo = a.createOscillator(); lfo.type = 'triangle'; ramp(lfo.frequency, t0, pts.map(([x, f]) => [x, f / (o.cyl || 2)]));
+      const lg = a.createGain(); lg.gain.value = o.chug || 0.45; lfo.connect(lg); lg.connect(mix.gain);
+      const n = noiseNode(a), nf = filt(a, 'bandpass', o.noiseF || 500, 0.9), ng = a.createGain(); ng.gain.value = o.noise || 0.25;
+      n.connect(nf); nf.connect(ng); ng.connect(mix);
+      for (const s of [saw, sub, lfo, n]) { s.start(t0); s.stop(t0 + d + 0.1); }
+    }
+    // filtered noise burst (air brakes, exhaust puffs, whoosh)
+    function hiss(t, d, v, type, f, q, f2) {
+      const a = A(); if (!a) return; const t0 = a.currentTime + t;
+      const n = noiseNode(a), b = filt(a, type, f, q), g = a.createGain();
+      if (f2) b.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+      n.connect(b); b.connect(g); g.connect(out(a)); env(g, t0, 0.02, d * 0.5, d * 0.5, v);
+      n.start(t0); n.stop(t0 + d + 0.1);
+    }
+    function siren(t, pts, v, type, cut) {
+      const a = A(); if (!a) return; const t0 = a.currentTime + t, d = pts[pts.length - 1][0];
+      const o1 = a.createOscillator(), o2 = a.createOscillator(); o1.type = type || 'sawtooth'; o2.type = 'square';
+      ramp(o1.frequency, t0, pts); ramp(o2.frequency, t0, pts); o2.detune.value = 6;
+      const g2 = a.createGain(); g2.gain.value = 0.35; o2.connect(g2);
+      const lp = filt(a, 'lowpass', cut || 2600, 1), g = a.createGain();
+      o1.connect(lp); g2.connect(lp); lp.connect(g); g.connect(out(a)); env(g, t0, 0.05, d - 0.2, 0.15, v);
+      for (const o of [o1, o2]) { o.start(t0); o.stop(t0 + d + 0.1); }
+    }
+    const play = {
+      // car: a short engine rev and a classic two-tone "tú-túú" horn
+      horn() { engine(0, [[0, 28], [0.35, 55], [0.8, 38], [1.4, 32]], 0.22, { cut: 600 }); horn([370, 466], 0.05, 0.13, 0.32); horn([370, 466], 0.32, 0.36, 0.32); },
+      // bus: deep air horn, then the air-brake "pssst"
+      bus() { engine(0, [[0, 20], [0.5, 34], [1.6, 26]], 0.25, { cut: 450, chug: 0.6 }); horn([196, 247, 294], 0.05, 0.6, 0.34, 1800); hiss(0.9, 0.55, 0.22, 'highpass', 2500, 0.7, 4000); },
+      truck() { engine(0, [[0, 18], [0.6, 30], [1.8, 24]], 0.28, { cut: 420, chug: 0.7, drive: 4 }); horn([147, 185, 220], 0.05, 0.42, 0.34, 1500); horn([147, 185, 220], 0.6, 0.6, 0.34, 1500); },
+      // Czech fire engine: slow wailing "húúú-húúú"
+      siren() { const p = []; for (let i = 0; i < 3; i++) { p.push([i * 0.85, 520], [i * 0.85 + 0.55, 1050], [i * 0.85 + 0.84, 560]); } p[0] = [0, 420]; siren(0, p, 0.26, 'sawtooth', 2200); engine(0, [[0, 22], [2.6, 30]], 0.12, { cut: 400 }); },
+      // ambulance: the European two-tone "tý-tá"
+      amb() { const p = []; for (let i = 0; i < 5; i++) { const f = i % 2 ? 440 : 587; p.push([i * 0.42, f], [i * 0.42 + 0.4, f]); } siren(0, p, 0.24, 'square', 2000); },
+      // police: fast yelp
+      police() { const p = [[0, 600]]; for (let i = 0; i < 8; i++) p.push([i * 0.2 + 0.15, 1450], [i * 0.2 + 0.2, 640]); siren(0, p, 0.22, 'sawtooth', 2600); },
+      // tractor: slow diesel chugging with exhaust puffs
+      tractor() { engine(0, [[0, 22], [0.4, 30], [1.9, 28]], 0.34, { cut: 380, chug: 0.95, cyl: 1, drive: 5, noise: 0.4, noiseF: 250 }); for (let i = 0; i < 6; i++) hiss(0.15 + i * 0.28, 0.16, 0.08, 'lowpass', 500, 1); },
+      // motorbike: "vrrrm vrrrm" revs
+      moto() { engine(0, [[0, 30], [0.2, 120], [0.42, 70], [0.65, 165], [1.0, 140], [1.5, 55]], 0.3, { cut: 1500, drive: 5, chug: 0.35, noise: 0.3, noiseF: 900, at: 0.03 }); },
+      // jet plane: whoosh flying past from left to right with a turbine whine
+      plane() {
+        const a = A(); if (!a) return; const t0 = a.currentTime, d = 2.8;
+        const n = noiseNode(a), bp = filt(a, 'bandpass', 900, 0.6), lp = filt(a, 'lowpass', 300, 0.7), g = a.createGain(), gl = a.createGain();
+        bp.frequency.setValueAtTime(700, t0); bp.frequency.linearRampToValueAtTime(2600, t0 + d * 0.45); bp.frequency.exponentialRampToValueAtTime(500, t0 + d);
+        n.connect(bp); n.connect(lp); gl.gain.value = 1.4; lp.connect(gl);
+        const m = a.createGain(); bp.connect(m); gl.connect(m);
+        const p = pan(a, m, t0, -0.9, 0.9, d); p.connect(g); g.connect(out(a));
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(1.1, t0 + d * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+        const w = a.createOscillator(), wg = a.createGain(); w.type = 'sine'; w.frequency.setValueAtTime(2300, t0); w.frequency.exponentialRampToValueAtTime(1500, t0 + d);
+        wg.gain.value = 0.05; w.connect(wg); wg.connect(m);
+        for (const s of [n, w]) { s.start(t0); s.stop(t0 + d + 0.1); }
+      },
+      // helicopter: chopping rotor ("tu-tu-tu") over a turbine whine
+      heli() {
+        const a = A(); if (!a) return; const t0 = a.currentTime, d = 2.4;
+        const n = noiseNode(a), lp = filt(a, 'lowpass', 420, 1.5), body = a.createGain(), g = a.createGain();
+        const thump = a.createOscillator(); thump.type = 'sawtooth'; thump.frequency.value = 55;
+        const tg = a.createGain(); tg.gain.value = 0.35; thump.connect(tg); tg.connect(lp); n.connect(lp); lp.connect(body);
+        body.gain.value = 0.5; const lfo = a.createOscillator(); lfo.type = 'sawtooth'; lfo.frequency.setValueAtTime(9, t0); lfo.frequency.linearRampToValueAtTime(12, t0 + d);
+        const lg = a.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(body.gain);
+        const p = pan(a, body, t0, -0.5, 0.5, d); p.connect(g); g.connect(out(a)); env(g, t0, 0.25, d - 0.65, 0.4, 1.3);
+        const w = a.createOscillator(), wg = a.createGain(); w.type = 'triangle'; w.frequency.setValueAtTime(1900, t0); w.frequency.linearRampToValueAtTime(2200, t0 + d);
+        wg.gain.value = 0.03; w.connect(wg); wg.connect(g);
+        for (const s of [n, thump, lfo, w]) { s.start(t0); s.stop(t0 + d + 0.1); }
+      },
+      // a car driving off (brands game)
+      driveOff() { engine(0, [[0, 30], [0.5, 75], [0.7, 55], [1.4, 95], [1.9, 70]], 0.26, { cut: 800, pan: [0, 0.9] }); },
+      honk() { horn([370, 466], 0, 0.14, 0.3); horn([370, 466], 0.26, 0.3, 0.3); },
+    };
+    return play;
+  })();
+
   // Czech voice
   let csVoice = null, lastSpeak = 0;
   let voicesKnown = false;
@@ -1518,7 +1638,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       { k: 'car', n: 'Auto', s: 'Tú tú!', snd: 'horn', len: 1.7 }, { k: 'bus', n: 'Autobus', s: 'Tú tú!', snd: 'bus', len: 2.2, col: '#ffc21a' },
       { k: 'fire', n: 'Hasiči', s: 'Hú hú hú!', snd: 'siren', len: 2.2, col: '#e53935' }, { k: 'ambulance', n: 'Sanitka', s: 'Tý tá tý tá!', snd: 'amb', len: 1.9, col: '#ffffff' },
       { k: 'police', n: 'Policie', s: 'Uí uí!', snd: 'police', len: 1.75, col: '#ffffff' }, { k: 'tractor', n: 'Traktor', s: 'Brm brm!', snd: 'tractor', len: 1.4, col: '#3cb46e' },
-      { k: 'moto', n: 'Motorka', s: 'Vrrrm!', snd: 'moto', len: 1.25 }, { k: 'truck', n: 'Náklaďák', s: 'Tú tú!', snd: 'bus', len: 2.2, col: '#ff8a2a' },
+      { k: 'moto', n: 'Motorka', s: 'Vrrrm!', snd: 'moto', len: 1.25 }, { k: 'truck', n: 'Náklaďák', s: 'Tú tú!', snd: 'truck', len: 2.2, col: '#ff8a2a' },
     ];
     const AIR = [{ k: 'plane', n: 'Letadlo', s: 'Vžžum!', snd: 'plane', len: 2.0, col: '#3d8bff' }, { k: 'heli', n: 'Vrtulník', s: 'Tu tu tu!', snd: 'heli', len: 1.6, col: '#ff8a2a' }];
     let cars = [], spawn = 0, airSpawn = 3;
@@ -1529,18 +1649,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       cars.push({ k: kind, air, lane, L, col: kind.col || pick(CARCOLS), x: x == null ? W + L : x, v: rand(70, 120), boost: 0, j: 0, bub: 0, light: 0, rot: 0, seed: rand(0, 3), smoke: 0,
         ly: air ? TOP + H * 0.2 + rand(0, H * 0.06) : r.y + r.h * (lane ? 0.9 : 0.48) });
     }
-    function sound(snd) {
-      const T = (f, d, ty, v, s2, dl) => tone(f, d, ty, v, s2, dl);
-      if (snd === 'horn') { for (let i = 0; i < 2; i++) { T(440, 0.22, 'square', 0.06, 0, i * 0.3); T(554, 0.22, 'square', 0.06, 0, i * 0.3); } }
-      else if (snd === 'bus') { for (let i = 0; i < 2; i++) { T(311, 0.3, 'square', 0.06, 0, i * 0.38); T(370, 0.3, 'square', 0.06, 0, i * 0.38); } }
-      else if (snd === 'siren') { for (let i = 0; i < 4; i++) T(i % 2 ? 950 : 700, 0.35, 'triangle', 0.13, 0, i * 0.37); }
-      else if (snd === 'amb') { for (let i = 0; i < 4; i++) T(i % 2 ? 770 : 960, 0.3, 'sine', 0.15, 0, i * 0.32); }
-      else if (snd === 'police') { T(600, 0.5, 'sawtooth', 0.05, 1200); T(1200, 0.5, 'sawtooth', 0.05, 600, 0.5); }
-      else if (snd === 'tractor') { for (let i = 0; i < 8; i++) T(70, 0.07, 'sawtooth', 0.12, 60, i * 0.1); }
-      else if (snd === 'moto') { T(120, 0.8, 'sawtooth', 0.07, 420); }
-      else if (snd === 'plane') { T(260, 1.2, 'sawtooth', 0.04, 170); T(520, 1.2, 'sine', 0.03, 340); }
-      else if (snd === 'heli') { for (let i = 0; i < 10; i++) T(90, 0.05, 'square', 0.08, 70, i * 0.08); }
-    }
+    function sound(snd) { if (VX[snd]) VX[snd](); }
     function street() {
       const r = road(), s = size(), side = r.y - s * 0.32;
       // houses with windows, doors and roofs, trees in between, a traffic light
@@ -4614,10 +4723,10 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
         buzz(15);
         if (c === target) {
           lock = true; wins++; stars++; pop = 1; c.honk = 1.2; c.j = 1;
-          for (let i = 0; i < 2; i++) { tone(440, 0.2, 'square', 0.06, 0, i * 0.28); tone(554, 0.2, 'square', 0.06, 0, i * 0.28); }
+          VX.honk();
           burst(c.x, c.y, '#ffc21a', 24, 300);
           say('Ano! ' + c.b.say + '!', true, 'Ano! ' + c.b.n + '!');
-          setTimeout(() => { c.drive = 0.01; tone(150, 0.9, 'sawtooth', 0.05, 380); }, 900);
+          setTimeout(() => { c.drive = 0.01; VX.driveOff(); }, 900);
           if (stars >= 5) { setTimeout(() => { balloonParty(); reward(); say('Výborně! Znáš všechna auta!', true); }, 1300); setTimeout(() => { if (current === me) { stars = 0; round(); } }, 4600); }
           else setTimeout(() => { if (current === me) round(); }, 2700);
         } else {
