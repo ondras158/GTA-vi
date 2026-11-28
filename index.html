@@ -330,124 +330,206 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
   const fanfare = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.35, 'triangle', 0.18, 0, i * 0.11));
   const softNo = () => { tone(330, 0.18, 'sine', 0.12, 300); tone(290, 0.25, 'sine', 0.1, 260, 0.15); };
 
-  // ---------- Vehicle sounds: synthesized engines, air horns, sirens, jet and rotor ----------
+  // ---------- Vehicle sounds: rendered sample by sample (cylinder firings through exhaust resonances,
+  //            buzzing horns, air horns, sirens passing by with the Doppler effect, jet and rotor fly-bys) ----------
   const VX = (() => {
-    let bus = null, nbuf = null;
-    function A() { return soundOn && audio(); }
-    function out(a) {
-      if (!bus || bus.context !== a) { bus = a.createDynamicsCompressor(); bus.threshold.value = -16; bus.knee.value = 8; bus.ratio.value = 5; bus.connect(a.destination); }
-      return bus;
+    const SR = 22050, cache = new Map();
+    let ctxRef = null, out = null, verb = null, playing = null;
+    const rnd = () => Math.random() * 2 - 1;
+    function chain(a) {
+      if (ctxRef !== a) {
+        ctxRef = a;
+        const comp = a.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 4; comp.connect(a.destination);
+        out = a.createGain(); out.connect(comp);
+        // a little street echo: an early slap off the houses and a short tail
+        const len = Math.floor(a.sampleRate * 1.2), ir = a.createBuffer(2, len, a.sampleRate);
+        for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) { const t = i / a.sampleRate; d[i] = rnd() * Math.exp(-t * 5.5) * Math.min(1, t / 0.015) * 0.35; } d[Math.floor(a.sampleRate * (0.04 + c * 0.013))] += 0.6; }
+        try { verb = a.createConvolver(); verb.buffer = ir; const wet = a.createGain(); wet.gain.value = 0.2; verb.connect(wet); wet.connect(comp); } catch (e) { verb = null; }
+      }
+      return out;
     }
-    function noiseNode(a) {
-      if (!nbuf || nbuf.sampleRate !== a.sampleRate) { nbuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const ch = nbuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
-      const s = a.createBufferSource(); s.buffer = nbuf; s.loop = true; return s;
+    // RBJ biquad, cheap to retune while running
+    function biq(type, f, q) {
+      let b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      function set(fc, Q) {
+        fc = Math.max(20, Math.min(fc, SR * 0.45)); const w = 2 * Math.PI * fc / SR, cs = Math.cos(w), al = Math.sin(w) / (2 * Q);
+        let n0, n1, n2; if (type === 'lp') { n0 = (1 - cs) / 2; n1 = 1 - cs; n2 = n0; } else if (type === 'hp') { n0 = (1 + cs) / 2; n1 = -(1 + cs); n2 = n0; } else { n0 = al; n1 = 0; n2 = -al; }
+        const a0 = 1 + al; b0 = n0 / a0; b1 = n1 / a0; b2 = n2 / a0; a1 = -2 * cs / a0; a2 = (1 - al) / a0;
+      }
+      set(f, q);
+      const fn = x => { const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
+      fn.set = set; return fn;
     }
-    function shaper(a, k) {
-      const s = a.createWaveShaper(), n = 1024, cu = new Float32Array(n);
-      for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; cu[i] = Math.tanh(k * x) / Math.tanh(k); }
-      s.curve = cu; return s;
+    const env = (t, at, hold, rel) => t < 0 ? 0 : t < at ? t / at : t < at + hold ? 1 : t < at + hold + rel ? 1 - (t - at - hold) / rel : 0;
+    const lerp = (pts) => t => { if (t <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], k = (t - x0) / (x1 - x0); return y0 + (y1 - y0) * (k * k * (3 - 2 * k)); } return pts[pts.length - 1][1]; };
+    // a vehicle driving past: Doppler pitch factor, loudness and stereo position over time
+    const pass = (tc, v, h) => t => { const x = v * (t - tc), d = Math.hypot(x, h); return { fac: 343 / (343 + v * x / d), amp: h / d, pan: x / d }; };
+    // engine: each cylinder firing kicks two exhaust resonances and a body resonance, diesels add a knock
+    function engine(L, s, dur, rpm, cyl, o, g) {
+      const ex1 = biq('bp', 120, o.q1 || 4), ex2 = biq('bp', 400, 2.5), body = biq('bp', o.body || 900, 1.5), lp = biq('lp', o.lp || 2500, 0.7), hp = biq('hp', 2200, 0.7);
+      const amps = Array.from({ length: cyl }, () => 0.7 + Math.random() * 0.6);
+      let ph = Math.random(), k = 0, burst = 0, kn = 0, fr = 10;
+      const s0 = Math.floor(s * SR), sN = Math.min(L.length, s0 + Math.floor(dur * SR));
+      for (let i = s0; i < sN; i++) {
+        const t = (i - s0) / SR;
+        if (((i - s0) & 31) === 0) { fr = rpm(t) / 60 * (o.two ? 1 : cyl / 2); ex1.set(Math.min(520, fr * (o.exF || 2)), o.q1 || 4); ex2.set(Math.min(1800, fr * (o.exF2 || 5.5)), 2.5); }
+        ph += fr / SR * (1 + rnd() * 0.03);
+        if (ph >= 1) { ph -= 1; k = (k + 1) % cyl; burst = amps[k] * (0.85 + Math.random() * 0.3); kn = o.knock || 0; }
+        const x = burst * (1 + rnd() * 0.7); burst *= o.decay || 0.8;
+        let y = ex1(x) + ex2(x) * 0.55 * (o.rasp || 1) + body(x) * 0.3;
+        if (kn > 0.001) { y += hp(rnd() * kn); kn *= 0.86; }
+        y += rnd() * 0.015 * (o.hiss || 1);
+        L[i] += Math.tanh(lp(y) * (o.drive || 3)) * g(t);
+      }
     }
-    function filt(a, type, f, q) { const b = a.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; }
-    // attack, hold, release envelope on a gain node
-    function env(g, t0, at, hold, rel, v) {
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + at);
-      g.gain.setValueAtTime(v, t0 + at + hold); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + hold + rel);
-      return t0 + at + hold + rel;
+    // electric car horn: buzzing pulse waves through the horn's resonances, a tiny pitch scoop at the start
+    function horn(L, s, dur, freqs, g, air) {
+      const r1 = biq('bp', air ? 950 : 2300, 2.5), r2 = biq('bp', air ? 1900 : 1100, 2), lp = biq('lp', air ? 3200 : 5000, 0.7);
+      const ph = freqs.map(() => Math.random()), s0 = Math.floor(s * SR), sN = Math.min(L.length, s0 + Math.floor(dur * SR));
+      for (let i = s0; i < sN; i++) {
+        const t = (i - s0) / SR, e = env(t, air ? 0.06 : 0.012, dur - (air ? 0.16 : 0.05), air ? 0.1 : 0.04);
+        const pitch = air ? 1 - 0.12 * Math.exp(-t / 0.08) : 1 - 0.05 * Math.exp(-t / 0.02);
+        let x = 0;
+        for (let j = 0; j < freqs.length; j++) { ph[j] = (ph[j] + freqs[j] * pitch * (1 + 0.004 * Math.sin(t * 31 + j * 2)) / SR) % 1; x += air ? (ph[j] * 2 - 1) : (ph[j] < 0.28 ? 1 : -0.39); }
+        x /= freqs.length;
+        L[i] += Math.tanh(lp(r1(x) * 1.3 + r2(x) * 0.8 + x * 0.3) * 1.8) * e * g;
+      }
     }
-    function ramp(param, t0, pts) { param.setValueAtTime(pts[0][1], t0); for (let i = 1; i < pts.length; i++) param.linearRampToValueAtTime(pts[i][1], t0 + pts[i][0]); }
-    function pan(a, node, t0, from, to, d) {
-      if (!a.createStereoPanner) return node;
-      const p = a.createStereoPanner(); p.pan.setValueAtTime(from, t0); p.pan.linearRampToValueAtTime(to, t0 + d); node.connect(p); return p;
+    // hiss of air (bus brakes, doors)
+    function hiss(L, s, dur, g, f) {
+      const h = biq('hp', f || 2500, 0.7), b = biq('bp', (f || 2500) * 1.6, 1), s0 = Math.floor(s * SR), sN = Math.min(L.length, s0 + Math.floor(dur * SR));
+      for (let i = s0; i < sN; i++) { const t = (i - s0) / SR, e = Math.min(1, t / 0.01) * Math.exp(-t / (dur * 0.35)); const x = rnd(); L[i] += (h(x) * 0.6 + b(x) * 0.6) * e * g; }
     }
-    // a brassy horn: detuned saws, a little drive, rounded off
-    function horn(freqs, t, d, v, cut) {
-      const a = A(); if (!a) return; const t0 = a.currentTime + t;
-      const g = a.createGain(), lp = filt(a, 'lowpass', cut || 2400, 0.9), sh = shaper(a, 2.2);
-      sh.connect(lp); lp.connect(g); g.connect(out(a)); const end = env(g, t0, 0.025, d, 0.08, v);
-      for (const f of freqs) for (const dt of [-4, 4]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; const og = a.createGain(); og.gain.value = 0.5 / freqs.length; o.connect(og); og.connect(sh); o.start(t0); o.stop(end + 0.05); }
+    // siren driving past: rich tone through a loudspeaker horn, with Doppler, loudness and panning
+    function siren(L, R, f, P, g) {
+      const r1 = biq('bp', 1300, 2), r2 = biq('bp', 2700, 2.5), lp = biq('lp', 4200, 0.7); let ph = 0;
+      for (let i = 0; i < L.length; i++) {
+        const t = i / SR, p = P(t); ph = (ph + f(t) * p.fac / SR) % 1;
+        const sq = ph < 0.5 ? 1 : -1, x = sq * 0.6 + (ph * 2 - 1) * 0.4;
+        const y = Math.tanh(lp(r1(x) * 1.2 + r2(x) * 0.7 + x * 0.35) * 2) * g(t) * p.amp;
+        const a = (p.pan + 1) * Math.PI / 4; L[i] += y * Math.cos(a); R[i] += y * Math.sin(a);
+      }
     }
-    // an engine: firing pulses (saw + sub) shaped by a cylinder "chug" LFO, plus exhaust noise
-    function engine(t, pts, v, o) {
-      o = o || {}; const a = A(); if (!a) return; const t0 = a.currentTime + t, d = pts[pts.length - 1][0];
-      const g = a.createGain(), lp = filt(a, 'lowpass', o.cut || 700, 1.2), sh = shaper(a, o.drive || 3);
-      const mix = a.createGain(); mix.gain.value = 1; mix.connect(sh); sh.connect(lp);
-      let last = lp; if (o.pan) last = pan(a, lp, t0, o.pan[0], o.pan[1], d);
-      last.connect(g); g.connect(out(a));
-      env(g, t0, o.at || 0.08, Math.max(0.01, d - (o.at || 0.08) - (o.rel || 0.25)), o.rel || 0.25, v);
-      const saw = a.createOscillator(); saw.type = 'sawtooth'; ramp(saw.frequency, t0, pts);
-      const sub = a.createOscillator(); sub.type = 'square'; ramp(sub.frequency, t0, pts.map(([x, f]) => [x, f / 2]));
-      const sg = a.createGain(); sg.gain.value = 0.5; sub.connect(sg); sg.connect(mix); saw.connect(mix);
-      // lumpy cylinders: amplitude wobble at the firing rate / 2
-      const lfo = a.createOscillator(); lfo.type = 'triangle'; ramp(lfo.frequency, t0, pts.map(([x, f]) => [x, f / (o.cyl || 2)]));
-      const lg = a.createGain(); lg.gain.value = o.chug || 0.45; lfo.connect(lg); lg.connect(mix.gain);
-      const n = noiseNode(a), nf = filt(a, 'bandpass', o.noiseF || 500, 0.9), ng = a.createGain(); ng.gain.value = o.noise || 0.25;
-      n.connect(nf); nf.connect(ng); ng.connect(mix);
-      for (const s of [saw, sub, lfo, n]) { s.start(t0); s.stop(t0 + d + 0.1); }
+    // spread a mono render across the stereo field with a fly-by
+    function place(M, L, R, P) { for (let i = 0; i < M.length; i++) { const p = P(i / SR), a = (p.pan + 1) * Math.PI / 4, y = M[i] * p.amp; L[i] += y * Math.cos(a); R[i] += y * Math.sin(a); } }
+    // even loudness: scale to a target RMS and round off the peaks softly
+    function norm(...ch) {
+      let m = 0, q = 0, n = 0; for (const c of ch) for (let i = 0; i < c.length; i++) { const v = c[i]; m = Math.max(m, Math.abs(v)); q += v * v; n++; }
+      if (!m) return; const g = Math.min(2.6 / m, 0.2 / Math.sqrt(q / n));
+      for (const c of ch) for (let i = 0; i < c.length; i++) c[i] = Math.tanh(c[i] * g * 1.1) * 0.9;
     }
-    // filtered noise burst (air brakes, exhaust puffs, whoosh)
-    function hiss(t, d, v, type, f, q, f2) {
-      const a = A(); if (!a) return; const t0 = a.currentTime + t;
-      const n = noiseNode(a), b = filt(a, type, f, q), g = a.createGain();
-      if (f2) b.frequency.exponentialRampToValueAtTime(f2, t0 + d);
-      n.connect(b); b.connect(g); g.connect(out(a)); env(g, t0, 0.02, d * 0.5, d * 0.5, v);
-      n.start(t0); n.stop(t0 + d + 0.1);
-    }
-    function siren(t, pts, v, type, cut) {
-      const a = A(); if (!a) return; const t0 = a.currentTime + t, d = pts[pts.length - 1][0];
-      const o1 = a.createOscillator(), o2 = a.createOscillator(); o1.type = type || 'sawtooth'; o2.type = 'square';
-      ramp(o1.frequency, t0, pts); ramp(o2.frequency, t0, pts); o2.detune.value = 6;
-      const g2 = a.createGain(); g2.gain.value = 0.35; o2.connect(g2);
-      const lp = filt(a, 'lowpass', cut || 2600, 1), g = a.createGain();
-      o1.connect(lp); g2.connect(lp); lp.connect(g); g.connect(out(a)); env(g, t0, 0.05, d - 0.2, 0.15, v);
-      for (const o of [o1, o2]) { o.start(t0); o.stop(t0 + d + 0.1); }
-    }
-    const play = {
-      // car: a short engine rev and a classic two-tone "tú-túú" horn
-      horn() { engine(0, [[0, 28], [0.35, 55], [0.8, 38], [1.4, 32]], 0.22, { cut: 600 }); horn([370, 466], 0.05, 0.13, 0.32); horn([370, 466], 0.32, 0.36, 0.32); },
-      // bus: deep air horn, then the air-brake "pssst"
-      bus() { engine(0, [[0, 20], [0.5, 34], [1.6, 26]], 0.25, { cut: 450, chug: 0.6 }); horn([196, 247, 294], 0.05, 0.6, 0.34, 1800); hiss(0.9, 0.55, 0.22, 'highpass', 2500, 0.7, 4000); },
-      truck() { engine(0, [[0, 18], [0.6, 30], [1.8, 24]], 0.28, { cut: 420, chug: 0.7, drive: 4 }); horn([147, 185, 220], 0.05, 0.42, 0.34, 1500); horn([147, 185, 220], 0.6, 0.6, 0.34, 1500); },
-      // Czech fire engine: slow wailing "húúú-húúú"
-      siren() { const p = []; for (let i = 0; i < 3; i++) { p.push([i * 0.85, 520], [i * 0.85 + 0.55, 1050], [i * 0.85 + 0.84, 560]); } p[0] = [0, 420]; siren(0, p, 0.26, 'sawtooth', 2200); engine(0, [[0, 22], [2.6, 30]], 0.12, { cut: 400 }); },
-      // ambulance: the European two-tone "tý-tá"
-      amb() { const p = []; for (let i = 0; i < 5; i++) { const f = i % 2 ? 440 : 587; p.push([i * 0.42, f], [i * 0.42 + 0.4, f]); } siren(0, p, 0.24, 'square', 2000); },
-      // police: fast yelp
-      police() { const p = [[0, 600]]; for (let i = 0; i < 8; i++) p.push([i * 0.2 + 0.15, 1450], [i * 0.2 + 0.2, 640]); siren(0, p, 0.22, 'sawtooth', 2600); },
-      // tractor: slow diesel chugging with exhaust puffs
-      tractor() { engine(0, [[0, 22], [0.4, 30], [1.9, 28]], 0.34, { cut: 380, chug: 0.95, cyl: 1, drive: 5, noise: 0.4, noiseF: 250 }); for (let i = 0; i < 6; i++) hiss(0.15 + i * 0.28, 0.16, 0.08, 'lowpass', 500, 1); },
-      // motorbike: "vrrrm vrrrm" revs
-      moto() { engine(0, [[0, 30], [0.2, 120], [0.42, 70], [0.65, 165], [1.0, 140], [1.5, 55]], 0.3, { cut: 1500, drive: 5, chug: 0.35, noise: 0.3, noiseF: 900, at: 0.03 }); },
-      // jet plane: whoosh flying past from left to right with a turbine whine
+    const N = d => new Float32Array(Math.floor(d * SR));
+    const RENDER = {
+      // car: starter whirr, the engine catches, revs, and a "tú-túú" horn
+      horn() {
+        const M = N(2.2);
+        engine(M, 0.05, 2.1, lerp([[0, 850], [0.35, 900], [0.6, 3200], [0.95, 2400], [1.3, 1300], [2.1, 950]]), 4, { lp: 1700, exF: 2, drive: 2.5 }, t => 0.5 * env(t, 0.05, 1.8, 0.25));
+        horn(M, 0.25, 0.16, [415, 520], 0.9); horn(M, 0.52, 0.42, [415, 520], 0.9);
+        norm(M); return [M];
+      },
+      // bus: big diesel, deep air horn, then the air brakes "pssst"
+      bus() {
+        const M = N(2.6);
+        engine(M, 0, 2.6, lerp([[0, 650], [0.5, 720], [1.0, 1150], [1.6, 800], [2.6, 700]]), 6, { lp: 1100, exF: 2, knock: 0.35, drive: 3, decay: 0.85 }, t => 0.6 * env(t, 0.05, 2.3, 0.25));
+        horn(M, 0.15, 0.75, [233, 294, 349], 0.95, true);
+        hiss(M, 1.6, 0.9, 0.35, 2600);
+        norm(M); return [M];
+      },
+      truck() {
+        const M = N(2.6);
+        engine(M, 0, 2.6, lerp([[0, 600], [0.6, 700], [1.2, 1350], [1.9, 950], [2.6, 800]]), 6, { lp: 950, exF: 1.8, knock: 0.5, drive: 3.5, decay: 0.86 }, t => 0.7 * env(t, 0.05, 2.3, 0.25));
+        horn(M, 0.12, 0.42, [175, 220, 262], 0.95, true); horn(M, 0.7, 0.75, [175, 220, 262], 0.95, true);
+        norm(M); return [M];
+      },
+      // fire engine: wailing siren driving past, diesel under it
+      siren() {
+        const L = N(3.4), R = N(3.4), P = pass(1.7, 14, 7);
+        siren(L, R, t => 560 + 620 * (0.5 - 0.5 * Math.cos(2 * Math.PI * Math.min(1, (t % 1.7) / 1.25))), P, t => env(t, 0.25, 2.8, 0.35));
+        const M = N(3.4); engine(M, 0, 3.4, lerp([[0, 1400], [3.4, 1600]]), 6, { lp: 900, knock: 0.3 }, () => 0.25); place(M, L, R, P);
+        norm(L, R); return [L, R];
+      },
+      // ambulance: the European two-tone "tý-tá" passing by
+      amb() {
+        const L = N(3.2), R = N(3.2);
+        siren(L, R, t => (Math.floor(t / 0.42) % 2 ? 435 : 580), pass(1.6, 15, 7), t => env(t, 0.15, 2.75, 0.3));
+        norm(L, R); return [L, R];
+      },
+      // police: fast yelp passing by
+      police() {
+        const L = N(3.0), R = N(3.0);
+        siren(L, R, t => { const k = (t % 0.28) / 0.28; return 680 + 820 * (k < 0.75 ? k / 0.75 : 1 - (k - 0.75) / 0.25); }, pass(1.5, 16, 7), t => env(t, 0.15, 2.55, 0.3));
+        norm(L, R); return [L, R];
+      },
+      // tractor: slow three-cylinder diesel, chugging and knocking
+      tractor() {
+        const M = N(2.6);
+        engine(M, 0, 2.6, lerp([[0, 720], [0.5, 780], [1.1, 1150], [1.8, 950], [2.6, 820]]), 3, { lp: 1300, exF: 1.6, exF2: 4, knock: 0.9, drive: 3.5, decay: 0.84, q1: 5 }, t => env(t, 0.05, 2.3, 0.25));
+        norm(M); return [M];
+      },
+      // motorbike: a raspy two-stroke single revving "vrrrm vrrrm"
+      moto() {
+        const M = N(2.4);
+        engine(M, 0, 2.4, lerp([[0, 1600], [0.25, 1700], [0.55, 6800], [0.8, 3200], [1.15, 7600], [1.6, 4800], [2.4, 1800]]), 1, { two: true, lp: 4200, exF: 3, exF2: 7, q1: 6, rasp: 1.6, drive: 4, hiss: 2, decay: 0.75 }, t => env(t, 0.04, 2.1, 0.25));
+        norm(M); return [M];
+      },
+      // jet: roar sweeping left to right; the ground reflection makes the typical "phasing" whoosh
       plane() {
-        const a = A(); if (!a) return; const t0 = a.currentTime, d = 2.8;
-        const n = noiseNode(a), bp = filt(a, 'bandpass', 900, 0.6), lp = filt(a, 'lowpass', 300, 0.7), g = a.createGain(), gl = a.createGain();
-        bp.frequency.setValueAtTime(700, t0); bp.frequency.linearRampToValueAtTime(2600, t0 + d * 0.45); bp.frequency.exponentialRampToValueAtTime(500, t0 + d);
-        n.connect(bp); n.connect(lp); gl.gain.value = 1.4; lp.connect(gl);
-        const m = a.createGain(); bp.connect(m); gl.connect(m);
-        const p = pan(a, m, t0, -0.9, 0.9, d); p.connect(g); g.connect(out(a));
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(1.1, t0 + d * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-        const w = a.createOscillator(), wg = a.createGain(); w.type = 'sine'; w.frequency.setValueAtTime(2300, t0); w.frequency.exponentialRampToValueAtTime(1500, t0 + d);
-        wg.gain.value = 0.05; w.connect(wg); wg.connect(m);
-        for (const s of [n, w]) { s.start(t0); s.stop(t0 + d + 0.1); }
+        const d = 3.6, M = N(d), L = N(d), R = N(d), P = pass(1.8, 70, 60);
+        const lp = biq('lp', 800, 0.7), lo = biq('lp', 160, 0.7), buf = new Float32Array(512); let w = 0, ph1 = 0, ph2 = 0;
+        for (let i = 0; i < M.length; i++) {
+          const t = i / SR, p = P(t), near = p.amp;
+          if ((i & 31) === 0) lp.set(500 + 3800 * near * near, 0.7);
+          const x = rnd(); buf[w = (w + 1) & 511] = x;
+          const D = Math.floor(6 + 120 * (1 - near)), comb = x + 0.85 * buf[(w - D + 512) & 511];
+          ph1 = (ph1 + 2500 * p.fac / SR) % 1; ph2 = (ph2 + 5100 * p.fac / SR) % 1;
+          M[i] = (lp(comb) * 0.9 + lo(x) * 2.2 + (Math.sin(ph1 * 6.283) * 0.08 + Math.sin(ph2 * 6.283) * 0.03) * near) * env(t, 0.3, d - 0.9, 0.6);
+        }
+        place(M, L, R, t => { const p = P(t); return { amp: Math.pow(p.amp, 1.3), pan: p.pan }; });
+        norm(L, R); return [L, R];
       },
-      // helicopter: chopping rotor ("tu-tu-tu") over a turbine whine
+      // helicopter: main-rotor blade slaps with a thump, tail-rotor buzz, turbine whine, flying past
       heli() {
-        const a = A(); if (!a) return; const t0 = a.currentTime, d = 2.4;
-        const n = noiseNode(a), lp = filt(a, 'lowpass', 420, 1.5), body = a.createGain(), g = a.createGain();
-        const thump = a.createOscillator(); thump.type = 'sawtooth'; thump.frequency.value = 55;
-        const tg = a.createGain(); tg.gain.value = 0.35; thump.connect(tg); tg.connect(lp); n.connect(lp); lp.connect(body);
-        body.gain.value = 0.5; const lfo = a.createOscillator(); lfo.type = 'sawtooth'; lfo.frequency.setValueAtTime(9, t0); lfo.frequency.linearRampToValueAtTime(12, t0 + d);
-        const lg = a.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(body.gain);
-        const p = pan(a, body, t0, -0.5, 0.5, d); p.connect(g); g.connect(out(a)); env(g, t0, 0.25, d - 0.65, 0.4, 1.3);
-        const w = a.createOscillator(), wg = a.createGain(); w.type = 'triangle'; w.frequency.setValueAtTime(1900, t0); w.frequency.linearRampToValueAtTime(2200, t0 + d);
-        wg.gain.value = 0.03; w.connect(wg); wg.connect(g);
-        for (const s of [n, thump, lfo, w]) { s.start(t0); s.stop(t0 + d + 0.1); }
+        const d = 3.4, M = N(d), L = N(d), R = N(d), P = pass(1.7, 22, 18);
+        const bp = biq('bp', 420, 1.1), th = biq('lp', 90, 1.2), tail = biq('bp', 320, 2); let ph = 0, slap = 0, tp = 0, wp = 0;
+        for (let i = 0; i < M.length; i++) {
+          const t = i / SR, p = P(t);
+          ph += 17 * p.fac / SR; if (ph >= 1) { ph -= 1; slap = 1; }
+          const x = rnd() * slap; slap *= 0.993;
+          tp = (tp + 98 * p.fac / SR) % 1; wp = (wp + 4100 * p.fac / SR) % 1;
+          M[i] = (bp(x) * 2.2 + th(slap * 2.5) * 3 + tail(tp * 2 - 1) * 0.35 + Math.sin(wp * 6.283) * 0.015) * env(t, 0.35, d - 0.9, 0.55);
+        }
+        place(M, L, R, P);
+        norm(L, R); return [L, R];
       },
-      // a car driving off (brands game)
-      driveOff() { engine(0, [[0, 30], [0.5, 75], [0.7, 55], [1.4, 95], [1.9, 70]], 0.26, { cut: 800, pan: [0, 0.9] }); },
-      honk() { horn([370, 466], 0, 0.14, 0.3); horn([370, 466], 0.26, 0.3, 0.3); },
+      // a car pulling away (brands game): revs through two gears and drives off to the right
+      driveOff() {
+        const d = 2.6, M = N(d), L = N(d), R = N(d);
+        engine(M, 0, d, lerp([[0, 900], [0.25, 1000], [0.8, 3600], [0.95, 2300], [1.6, 3900], [2.6, 3000]]), 4, { lp: 1900, exF: 2, drive: 2.5 }, t => env(t, 0.05, d - 0.45, 0.4));
+        place(M, L, R, pass(0.1, 9, 4));
+        norm(L, R); return [L, R];
+      },
+      honk() { const M = N(0.8); horn(M, 0, 0.16, [415, 520], 0.9); horn(M, 0.26, 0.42, [415, 520], 0.9); norm(M); return [M]; },
     };
-    return play;
+    function buffer(a, name) {
+      let chs = cache.get(name);
+      if (!chs) { chs = RENDER[name](); cache.set(name, chs); }
+      const b = a.createBuffer(chs.length, chs[0].length, SR);
+      chs.forEach((c, i) => b.getChannelData(i).set(c));
+      return b;
+    }
+    function playName(name, vol) {
+      const a = soundOn && audio(); if (!a || !RENDER[name]) return;
+      const o = chain(a), b = buffer(a, name);
+      try { if (playing) { const [ps, pg] = playing; pg.gain.setTargetAtTime(0.0001, a.currentTime, 0.06); ps.stop(a.currentTime + 0.3); } } catch (e) {}
+      const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol || 0.95;
+      s.connect(g); g.connect(o); if (verb) g.connect(verb); s.start(); playing = [s, g];
+      s.onended = () => { if (playing && playing[0] === s) playing = null; };
+    }
+    const api = {}; for (const k of Object.keys(RENDER)) api[k] = () => playName(k);
+    // render everything once, a piece at a time, so the first tap is instant
+    api.warm = () => { const ks = Object.keys(RENDER).filter(k => !cache.has(k)); const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 120); const step = () => { const k = ks.shift(); if (!k) return; if (!cache.has(k)) { try { cache.set(k, RENDER[k]()); } catch (e) {} } idle(step); }; setTimeout(() => idle(step), 400); };
+    api._render = RENDER; api._SR = SR;
+    return api;
   })();
 
 
@@ -1718,7 +1800,7 @@ h1 span:nth-child(7){color:#ff8a2a} h1 span:nth-child(8){color:#3cb46e}
       for (let k = 0; k < 12; k++) { const fx = (k * 113 + 30) % W, fy = r.y + r.h + 22 + (k % 3) * 18; ctx.fillStyle = ['#ff7eb6', '#ffffff', '#ffc21a'][k % 3]; for (let p = 0; p < 5; p++) { const a = p * 1.256; ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 5, fy + Math.sin(a) * 5, 4, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill(); }
     }
     return {
-      enter() { cars = []; spawn = 0.5; airSpawn = 2; add(pick(ROAD), W * 0.35); add(pick(ROAD), W * 0.8); },
+      enter() { VX.warm(); cars = []; spawn = 0.5; airSpawn = 2; add(pick(ROAD), W * 0.35); add(pick(ROAD), W * 0.8); },
       update(dt) {
         spawn -= dt; airSpawn -= dt;
         if (spawn <= 0 && cars.filter(c => !c.air).length < 4) { add(pick(ROAD)); spawn = rand(1.8, 3.5); }
