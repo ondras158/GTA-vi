@@ -1,0 +1,15 @@
+# Unity generated
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Builds/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.vscode/
+.claude/
+# the original web game is its own clone of this repository
+/_zdroj/
