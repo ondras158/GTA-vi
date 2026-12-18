@@ -299,7 +299,7 @@ namespace Bublinky
             target = pick(cars); prev = target.b; @lock = false; layout();
             setTimeout(() => { if (current == this) ask(); }, 500);
         }
-        public override void enter(bool demo) { wins = 0; stars = 0; prev = null; round(); }
+        public override void enter(bool demo) { warmReal(); wins = 0; stars = 0; prev = null; round(); }
         public override void debug(string arg) { wins = int.Parse(arg); round(); }
         public override void resize() => layout();
         public override void update(double dt)

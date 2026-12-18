@@ -77,7 +77,7 @@ namespace Bublinky
             var ks = arg.Split('+');
             for (int i = 0; i < ks.Length; i++) add(ROAD.Concat(AIR).First(k => k.k == ks[i]), W * (i + 0.5) / ks.Length);
         }
-        public override void enter(bool demo) { VX.Warm(); cars = new List<Car>(); spawn = 0.5; airSpawn = 2; add(pick(ROAD), W * 0.35); add(pick(ROAD), W * 0.8); }
+        public override void enter(bool demo) { VX.Warm(); warmReal(); cars = new List<Car>(); spawn = 0.5; airSpawn = 2; add(pick(ROAD), W * 0.35); add(pick(ROAD), W * 0.8); }
         public override void update(double dt)
         {
             spawn -= dt; airSpawn -= dt;

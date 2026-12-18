@@ -9,7 +9,7 @@ Car logos (Assets/Resources/Logos): taken from logos.json of the original web ga
 ------------------------------------------------------------------------
 Vehicle sound recordings (Assets/Resources/CarSounds)
 Source: Wikimedia Commons, https://commons.wikimedia.org
-The game plays a short, faded and volume-normalized excerpt of each file.
+Each file here is a short excerpt of the original (its loudest stretch), faded in and out and volume-normalized.
 
 - horn.wav: "Car Horn.wav" by 15HPanska_Ruttner_Jan, CC0 1.0
   https://commons.wikimedia.org/wiki/File:Car_Horn.wav

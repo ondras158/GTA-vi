@@ -231,7 +231,21 @@ namespace Bublinky
             }
         }
 
-        public void StopAll() { lock (gate) { voices.Clear(); pending.Clear(); } if (web) foreach (var a in pool) a.Stop(); }
+        /// <summary>Play an imported AudioClip (the recorded vehicle sounds); a new sound in the same group fades the previous one out.</summary>
+        public void PlayClip(AudioClip clip, double vol, string group)
+        {
+            if (!soundOn || clip == null) return;
+            if (group != null && groupSrc.TryGetValue(group, out var prev) && prev.isPlaying)
+            {
+                if (web) { if (!fading.Contains(prev)) fading.Add(prev); }
+                else prev.Stop();
+            }
+            var src = Source(); fading.Remove(src);
+            src.clip = clip; src.volume = (float)Math.Min(1, vol); src.panStereo = 0; src.loop = false; src.PlayDelayed(0.02f);
+            if (group != null) groupSrc[group] = src;
+        }
+
+        public void StopAll() { lock (gate) { voices.Clear(); pending.Clear(); } foreach (var a in pool) a.Stop(); }
 
         // ---------- browser playback: pre-rendered clips on a pool of AudioSources ----------
         const int WEB_RATE = 22050;
