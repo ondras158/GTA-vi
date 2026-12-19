@@ -31,6 +31,26 @@
     </div>
     <div id="warn"></div>
     <script>
+      // Sound on phones and tablets: on iPhone/iPad the silent switch mutes web audio unless the page plays as "media",
+      // and some browsers keep audio paused until a touch. On every touch: ask for media playback, keep a silent
+      // <audio> running (switches iOS to the media channel) and resume the game's audio.
+      (function () {
+        var ctxs = [], AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          var Wrapped = class extends AC { constructor(o) { super(o); ctxs.push(this); } };
+          window.AudioContext = Wrapped; if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+        }
+        var silent = null;
+        function unlock() {
+          try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+          if (!silent) { silent = new Audio("data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="); silent.loop = true; silent.setAttribute("playsinline", ""); }
+          var p = silent.play(); if (p && p.catch) p.catch(function () {});
+          ctxs.forEach(function (c) { if (c.state !== "running") c.resume().catch(function () {}); });
+        }
+        ["touchstart", "touchend", "pointerdown", "mousedown", "keydown"].forEach(function (e) { document.addEventListener(e, unlock, true); });
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) ctxs.forEach(function (c) { c.resume().catch(function () {}); }); });
+      })();
+
       // offline: the service worker keeps every file of the game after the first visit
       if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("ServiceWorker.js"); });
 
