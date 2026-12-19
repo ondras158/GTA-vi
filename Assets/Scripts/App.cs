@@ -43,6 +43,8 @@ namespace Bublinky
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Css.Parse("#dff4ff"); cam.cullingMask = 0; cam.depth = 100;
             cam.orthographic = true; cam.allowMSAA = false; cam.allowHDR = false;
             cg.AddComponent<ScreenBlit>();
+            // the scene is empty, so without this there is nothing to hear the game: every sound would play at volume 0
+            if (FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude).Length == 0) cg.AddComponent<AudioListener>();
 
             ctx = new Ctx(null);
             Games.RegisterAll();
