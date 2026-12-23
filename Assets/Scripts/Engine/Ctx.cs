@@ -74,6 +74,10 @@ namespace Bublinky
         readonly Stack<State> stack = new Stack<State>();
         readonly PathSink path = new PathSink();
         public Ctx(Layer l) { layer = l; }
+        /// <summary>Colouring-book mode: outlines and dark spots stay as ink, every light surface becomes a see-through hole.</summary>
+        public static bool lineArt;
+        static readonly Color Ink = new Color(0.23f, 0.18f, 0.33f, 1);
+        static float Luma(Color c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
 
         // ---------- state ----------
         public Paint fillStyle { get => st.fill; set { if (value != null) st.fill = value; } }
@@ -203,6 +207,12 @@ namespace Bublinky
             var c = PaintColor(paint, out var tex, out var mode, out var r0, out var inv);
             if (c.a <= 0 && st.comp != "destination-out" && st.comp != "copy") return;
             var blend = Blend(false);
+            if (lineArt)
+            {
+                if (paint.grad == null && c.a < 0.9f) return;
+                bool dark = paint.grad == null && Luma(c) < 0.27f; if (!dark) blend = BlendMode.Erase;
+                paint = "#fff"; tex = null; mode = 0; r0 = 0; inv = Mat.Identity; c = dark ? Ink : Color.white;
+            }
             bool simple = true; int orient = 0;
             foreach (var s in subs)
             {
@@ -334,6 +344,7 @@ namespace Bublinky
             var paint = st.stroke;
             var c = PaintColor(paint, out var tex, out var mode, out var r0, out var inv);
             if (c.a <= 0 && st.comp != "destination-out") return;
+            if (lineArt && st.comp != "destination-out") { if (paint.grad != null || c.a < 0.6f || Luma(c) > 0.78f) return; paint = "#fff"; tex = null; mode = 0; r0 = 0; inv = Mat.Identity; c = Ink; }
             var blend = Blend(false);
             bool opaque = paint.Opaque && st.globalAlpha >= 0.999 && blend == BlendMode.Normal;
             if (opaque)

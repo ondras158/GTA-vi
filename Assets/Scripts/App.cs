@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
@@ -186,7 +187,9 @@ namespace Bublinky
                 double mx = mp.x / cssScale, my = (Screen.height - mp.y) / cssScale;
                 if (Input.GetMouseButtonDown(0)) PDown(mx, my, 1);
                 else if (Input.GetMouseButton(0)) PMove(mx, my, 1);
-                if (Input.GetMouseButtonUp(0)) PUp(1);
+                // the release event can get lost in a slow browser frame: whatever is no longer held is let go
+                if (Input.GetMouseButtonUp(0) || !Input.GetMouseButton(0)) PUp(1);
+                if (downIds.Count > 0) foreach (int id in downIds.Where(i => i >= 10).ToList()) PUp(id);
                 if (!inGame && Math.Abs(Input.mouseScrollDelta.y) > 0) Menu.Wheel(-Input.mouseScrollDelta.y * 60);
             }
         }

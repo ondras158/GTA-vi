@@ -110,6 +110,18 @@ namespace Bublinky
                     foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(sd * s * 0.1, s * 0.32, s * 0.05, s * 0.15, sd * 0.4, 0, Math.PI * 2); @out("#58c46a"); }
                     ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.3); ctx.lineTo(-s * 0.1, -s * 0.18); ctx.lineTo(0, -s * 0.32); ctx.lineTo(s * 0.1, -s * 0.18); ctx.lineTo(s * 0.2, -s * 0.3); ctx.quadraticCurveTo(s * 0.24, s * 0.06, 0, s * 0.06); ctx.quadraticCurveTo(-s * 0.24, s * 0.06, -s * 0.2, -s * 0.3); @out("#ff7eb6");
                     break;
+                case "🍒":
+                    foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.moveTo(sd * s * 0.17, s * 0.1); ctx.quadraticCurveTo(sd * s * 0.12, -s * 0.2, s * 0.06, -s * 0.36); ctx.lineWidth = lw * 1.2; ctx.strokeStyle = "#4f8f3a"; ctx.stroke(); }
+                    foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.arc(sd * s * 0.18, s * 0.18, s * 0.17, 0, Math.PI * 2); @out("#e8304a"); shine(sd * s * 0.18 - s * 0.06, s * 0.12, s * 0.045, s * 0.03); }
+                    ctx.beginPath(); ctx.ellipse(s * 0.18, -s * 0.33, s * 0.13, s * 0.06, 0.3, 0, Math.PI * 2); @out("#58c46a");
+                    break;
+                case "🫐":
+                    foreach (var (dx, dy) in new[] { (-0.17, 0.12), (0.17, 0.12), (0.0, -0.14) }) { ctx.beginPath(); ctx.arc(dx * s, dy * s, s * 0.18, 0, Math.PI * 2); @out("#5a78e0"); starPath(dx * s, dy * s, s * 0.07); ctx.fillStyle = "#34489c"; ctx.fill(); shine(dx * s - s * 0.08, dy * s - s * 0.07, s * 0.04, s * 0.025); }
+                    break;
+                case "🍬":
+                    foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.moveTo(sd * s * 0.16, 0); ctx.lineTo(sd * s * 0.42, -s * 0.17); ctx.quadraticCurveTo(sd * s * 0.34, 0, sd * s * 0.42, s * 0.17); ctx.closePath(); @out("#ffb3d4"); }
+                    ctx.beginPath(); ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2); @out("#ff6fae"); ctx.save(); ctx.clip(); for (int k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(k * s * 0.16 - s * 0.1, -s * 0.25); ctx.lineTo(k * s * 0.16 + s * 0.1, s * 0.25); ctx.lineWidth = s * 0.06; ctx.strokeStyle = "#ffffff"; ctx.stroke(); } ctx.restore();
+                    break;
                 default: return false;
             }
             return true;
@@ -138,7 +150,7 @@ namespace Bublinky
             int S = (int)Math.ceil(size * 1.3 * DPR);
             var layer = new Layer(S, S);
             var main = ctx; ctx = layer.x;
-            try { ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); animalArt(e, S / DPR / 2, S / DPR / 2, size); }
+            try { ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Scenes.critter(e, S / DPR / 2, S / DPR / 2, size); }
             finally { ctx.ResetState(); ctx = main; }
             layer.Freeze();
             c = new Img { tex = layer.tex, premul = true, width = S, height = S, d = S / DPR, sil = true };
@@ -150,7 +162,7 @@ namespace Bublinky
         public static void foodArt(string e, double x, double y, double s)
         {
             double lw = Math.max(2.5, s * 0.035);
-            Action<string> @out = fill => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); };
+            Action<string> @out = fill => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = shade(fill, -0.45); ctx.lineJoin = "round"; ctx.stroke(); };
             ctx.save(); ctx.translate(x, y);
             switch (e)
             {
@@ -172,7 +184,7 @@ namespace Bublinky
                     ctx.strokeStyle = "rgba(43,35,64,.35)"; ctx.lineWidth = lw * 0.6; foreach (var yy in new[] { -0.12, 0.04, 0.2 }) { ctx.beginPath(); ctx.moveTo(-s * 0.06, yy * s); ctx.lineTo(s * 0.02, yy * s); ctx.stroke(); }
                     break;
                 case "🍌":
-                    ctx.beginPath(); ctx.arc(-s * 0.05, -s * 0.2, s * 0.42, 0.25 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = s * 0.2 + lw * 2; ctx.strokeStyle = INK; ctx.lineCap = "round"; ctx.stroke();
+                    ctx.beginPath(); ctx.arc(-s * 0.05, -s * 0.2, s * 0.42, 0.25 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = s * 0.2 + lw * 2; ctx.strokeStyle = "#a8821a"; ctx.lineCap = "round"; ctx.stroke();
                     ctx.lineWidth = s * 0.2; ctx.strokeStyle = "#ffd23f"; ctx.stroke();
                     ctx.beginPath(); ctx.arc(-s * 0.05, -s * 0.2, s * 0.38, 0.32 * Math.PI, 0.7 * Math.PI); ctx.lineWidth = s * 0.05; ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.stroke();
                     break;

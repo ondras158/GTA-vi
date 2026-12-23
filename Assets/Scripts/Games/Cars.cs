@@ -46,11 +46,11 @@ namespace Bublinky
                 {
                     double w = s * (0.9 + (i % 2) * 0.35), h = s * (0.85 + ((i * 7) % 3) * 0.22); string c = HC[i % HC.Length];
                     ctx.fillStyle = "rgba(43,35,64,.12)"; ctx.fillRect(x + 5, side - h + 5, w, h);
-                    ctx.fillStyle = c; ctx.fillRect(x, side - h, w, h); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.strokeRect(x, side - h, w, h);
-                    ctx.beginPath(); ctx.moveTo(x - w * 0.08, side - h); ctx.lineTo(x + w / 2, side - h - w * 0.42); ctx.lineTo(x + w * 1.08, side - h); ctx.closePath(); ctx.fillStyle = RC[i % RC.Length]; ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = c; ctx.fillRect(x, side - h, w, h); ctx.lineWidth = 2.5; ctx.strokeStyle = shade(c, -0.4); ctx.strokeRect(x, side - h, w, h);
+                    ctx.beginPath(); ctx.moveTo(x - w * 0.08, side - h); ctx.lineTo(x + w / 2, side - h - w * 0.42); ctx.lineTo(x + w * 1.08, side - h); ctx.closePath(); ctx.fillStyle = RC[i % RC.Length]; ctx.fill(); ctx.strokeStyle = shade(RC[i % RC.Length], -0.4); ctx.stroke(); if (i % 2 == 0) { ctx.fillStyle = "#c9826a"; ctx.fillRect(x + w * 0.74, side - h - w * 0.36, w * 0.13, w * 0.26); }
                     double ww = w * 0.24, wh = h * 0.2;
-                    foreach (var (wx, wy) in new[] { (0.14, 0.18), (0.62, 0.18) }) { ctx.fillStyle = "#d7f1ff"; ctx.fillRect(x + w * wx, side - h + h * wy, ww, wh); ctx.strokeRect(x + w * wx, side - h + h * wy, ww, wh); ctx.beginPath(); ctx.moveTo(x + w * wx + ww / 2, side - h + h * wy); ctx.lineTo(x + w * wx + ww / 2, side - h + h * wy + wh); ctx.stroke(); }
-                    ctx.fillStyle = "#8a5a35"; ctx.fillRect(x + w * 0.4, side - h * 0.42, w * 0.2, h * 0.42); ctx.strokeRect(x + w * 0.4, side - h * 0.42, w * 0.2, h * 0.42);
+                    foreach (var (wx, wy) in new[] { (0.14, 0.18), (0.62, 0.18) }) { ctx.strokeStyle = "#ffffff"; ctx.fillStyle = "#a9dcf7"; ctx.fillRect(x + w * wx, side - h + h * wy, ww, wh); ctx.strokeRect(x + w * wx, side - h + h * wy, ww, wh); ctx.beginPath(); ctx.moveTo(x + w * wx + ww / 2, side - h + h * wy); ctx.lineTo(x + w * wx + ww / 2, side - h + h * wy + wh); ctx.stroke(); }
+                    ctx.fillStyle = "#8a5a35"; ctx.fillRect(x + w * 0.4, side - h * 0.42, w * 0.2, h * 0.42); ctx.strokeStyle = "#5e3a20"; ctx.strokeRect(x + w * 0.4, side - h * 0.42, w * 0.2, h * 0.42);
                     ctx.beginPath(); ctx.arc(x + w * 0.55, side - h * 0.2, 2.5, 0, Math.PI * 2); ctx.fillStyle = "#ffd23f"; ctx.fill();
                     x += w + 18;
                 }

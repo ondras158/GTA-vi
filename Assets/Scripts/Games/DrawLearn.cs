@@ -47,7 +47,7 @@ namespace Bublinky
         {
             var p = ArtData.ALL_ART.FirstOrDefault(a => a.n == name); if (p == null) return false;
             int q = ART_SIZES.FirstOrDefault(b => b >= size); if (q == 0) q = ART_SIZES[ART_SIZES.Length - 1];
-            string key = name + "|" + q + "|" + DPR;
+            string key = name + "|" + q + "|" + DPR + (Ctx.lineArt ? "|lines" : "");
             if (!artCache.TryGetValue(key, out var c))
             {
                 double pad = q * 0.06; int S = (int)Math.ceil((q + pad * 2) * DPR);

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using static Bublinky.G;
+using static Bublinky.PetArt;
+using static Bublinky.Scenes;
 
 namespace Bublinky
 {
@@ -20,7 +22,8 @@ namespace Bublinky
             new Pal { t = "stamp" }, new Pal { t = "pic" },
         };
         static readonly string[] STAMPS = { "🐶", "🐱", "🐟", "⭐", "❤️", "🌸", "🚗", "☀️" };
-        static readonly string[] PICS = { null, "Sluníčko", "Rybička", "Kytička", "Domeček" };
+        static readonly string[] PICS = { null, "Sluníčko", "🐰", "Rybička", "🐱", "Kytička", "🐘", "Domeček", "🐵", "🐻", "🐢", "🦁", "🐶", "🐬" };
+        static AnimalDef animalPic(string p) => ANIMALS.FirstOrDefault(a => a.e == p);
         static double barTop() => H - 78 - SAFE_B;
 
         void makeLayer()
@@ -44,13 +47,19 @@ namespace Bublinky
         sealed class Chip { public Pal p; public int i; public double x, y, r; }
         static List<Chip> chips()
         {
-            int n = PAL.Length; double gap = 6, cs = Math.min(52, (W - 32 - gap * (n - 1)) / n);
+            int n = PAL.Length; double gap = 8, cs = Math.min(66, (W - 32 - gap * (n - 1)) / n);
             double total = n * cs + (n - 1) * gap, x0 = (W - total) / 2, cy = barTop() + 39;
             return PAL.Select((p, i) => new Chip { p = p, i = i, x = x0 + i * (cs + gap) + cs / 2, y = cy, r = cs / 2 }).ToList();
         }
         void outline()
         {
             if (PICS[pic] == null) return;
+            if (animalPic(PICS[pic]) != null)
+            {
+                // the same animals as in the other games, as a colouring page
+                cachedLayer("colouring", PICS[pic], () => { double k = Math.min(W * 0.9, barTop() - TOP - 16); Ctx.lineArt = true; try { critter(PICS[pic], W / 2, (TOP + barTop()) / 2, k); } finally { Ctx.lineArt = false; } });
+                return;
+            }
             double cx = W / 2, cy = (TOP + barTop()) / 2, S = Math.min(W - 40, barTop() - TOP - 10);
             ctx.save(); ctx.translate(cx, cy);
             ctx.strokeStyle = "#2b2340"; ctx.lineWidth = Math.max(5, S * 0.014); ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -96,6 +105,8 @@ namespace Bublinky
         }
         string strokeColor(Stroke s) => PAL[sel].t == "rainbow" ? $"hsl({s.hue:0.##} 90% 58%)" : PAL[sel].c;
 
+        /// <summary>Screenshots: the index of the picture.</summary>
+        public override void debug(string arg) { pic = int.Parse(arg) % PICS.Length; lc.fillStyle = "#ffc21a"; lc.fillRect(W * 0.42, H * 0.3, W * 0.16, H * 0.3); }
         public override void enter(bool demo) { if (layer != null) layer.Release(); layer = null; makeLayer(); strokes.Clear(); }
         public override void resize() { if (layer != null) makeLayer(); }
         public override void clear()
@@ -109,9 +120,9 @@ namespace Bublinky
             ctx.drawImage(layer, 0, 0, W, H);
             outline();
             double bt = barTop();
-            ctx.fillStyle = "rgba(43,35,64,.08)"; rrect(ctx, 10, bt + 4, W - 20, 70, 26); ctx.fill();
-            ctx.fillStyle = "#ffffff"; rrect(ctx, 10, bt, W - 20, 70, 26); ctx.fill();
-            foreach (var c in chips())
+            // the crayon box
+            var cs = chips(); double bx = cs[0].x - cs[0].r - 22, bw = W - bx * 2; flat(W / 2, bt + 74, bw * 0.5, 8, "rgba(90,50,10,.16)"); box(bx, bt, bw, 72, 24, "#ffd98a", 3); box(bx + 9, bt + 9, bw - 18, 54, 16, "#fff3d0", 2);
+            foreach (var c in cs)
             {
                 bool active = c.i == sel;
                 double r = c.r * (active ? 1 : 0.84);
@@ -119,8 +130,9 @@ namespace Bublinky
                 else if (c.p.t == "c") drawCrayon(c.x, c.y - 4, c.r * 0.95, c.r * 2.1, c.p.c, active);
                 else
                 {
-                    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fillStyle = "#f3eefc"; ctx.fill();
-                    emoji(c.p.t == "stamp" ? STAMPS[stampI] : "🖼️", c.x, c.y + 1, r * 1.15);
+                    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill(); edge("#ffd98a", 2);
+                    if (c.p.t == "stamp") emoji(STAMPS[stampI], c.x, c.y + 1, r * 1.15);
+                    else { box(c.x - r * 0.62, c.y - r * 0.52, r * 1.24, r * 1.04, r * 0.14, "#e8a75c", 2); box(c.x - r * 0.47, c.y - r * 0.37, r * 0.94, r * 0.74, r * 0.05, "#bfe6ff", 1.5); flat(c.x + r * 0.22, c.y - r * 0.15, r * 0.12, r * 0.12, "#ffc21a"); poly("#6fc46a", 0, c.x - r * 0.46, c.y + r * 0.36, c.x - r * 0.12, c.y - r * 0.12, c.x + r * 0.12, c.y + r * 0.16, c.x + r * 0.24, c.y + r * 0.03, c.x + r * 0.46, c.y + r * 0.36); }
                 }
                 if (active && c.p.t != "c" && c.p.t != "rainbow") { ctx.beginPath(); ctx.arc(c.x, c.y, r + 4, 0, Math.PI * 2); ctx.strokeStyle = "#2b2340"; ctx.lineWidth = 3; ctx.stroke(); }
             }
@@ -133,7 +145,7 @@ namespace Bublinky
                 if (c == null) return;
                 buzz(10);
                 if (c.p.t == "stamp") { stampI = (stampI + 1) % STAMPS.Length; boingSound(); }
-                else if (c.p.t == "pic") { pic = (pic + 1) % PICS.Length; tone(660, 0.15, "triangle", 0.15, 990); if (PICS[pic] != null) say(PICS[pic], true); }
+                else if (c.p.t == "pic") { pic = (pic + 1) % PICS.Length; tone(660, 0.15, "triangle", 0.15, 990); var an = animalPic(PICS[pic]); if (PICS[pic] != null) say(an != null ? an.n : PICS[pic], true); }
                 else { sel = c.i; tone(SCALE[c.i], 0.2, "triangle", 0.15); say(c.p.n, true); }
                 return;
             }
@@ -178,7 +190,7 @@ namespace Bublinky
             int cols = n == 6 ? (land ? 3 : 2) : n == 12 ? (land ? 4 : 3) : 4, rows = n / cols;
             double top = TOP, bottom = H - 16 - SAFE_B, gap = 12;
             double cw = (W - 32 - gap * (cols - 1)) / cols, ch = (bottom - top - gap * (rows - 1)) / rows;
-            double s = Math.min(cw, ch, 170);
+            double s = Math.min(cw, ch, 215);
             double ox = (W - (cols * s + (cols - 1) * gap)) / 2, oy = top + (bottom - top - (rows * s + (rows - 1) * gap)) / 2;
             for (int i = 0; i < n; i++) { var c = cards[i]; c.s = s; c.x = ox + (i % cols) * (s + gap) + s / 2; c.y = oy + (i / cols) * (s + gap) + s / 2; }
         }
@@ -201,7 +213,7 @@ namespace Bublinky
         }
         public override void draw()
         {
-            drawSky();
+            cachedLayer("scene", "memory", () => { tabletop("#e9c08b"); double m = Math.min(W, H) * 0.03; box(m, TOP - 14, W - m * 2, H - TOP + 14 - m, 30, "#8ccba0", 3); ctx.setLineDash(new double[] { 12, 10 }); rrect(ctx, m + 10, TOP - 4, W - m * 2 - 20, H - TOP - 6 - m, 24); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke(); ctx.setLineDash(new double[0]); });
             for (int i = 0; i < cards.Count; i++)
             {
                 var c = cards[i];
@@ -215,16 +227,14 @@ namespace Bublinky
                 {
                     ctx.fillStyle = c.matched ? "#fff4c9" : "#fffdf7"; rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.fill();
                     if (c.matched) { ctx.lineWidth = 4; ctx.strokeStyle = "#ffc21a"; ctx.stroke(); }
-                    animalArt(c.a.e, 0, s * 0.02, s * 0.8);
+                    flat(0, s * 0.36, s * 0.3, s * 0.05, "rgba(60,40,90,.1)"); critter(c.a.e, 0, -Math.abs(Math.sin(c.glow * 9)) * s * 0.06, s * 0.76, c.matched ? c.glow > 0 ? 1 : 0.35 : 0);
                 }
                 else
                 {
-                    ctx.fillStyle = "#7c6bff"; rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.fill();
-                    ctx.save(); rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.clip();
-                    ctx.fillStyle = "rgba(255,255,255,.12)";
-                    for (int k = -3; k <= 3; k++) { ctx.beginPath(); ctx.arc(k * s * 0.22, (k % 2) * s * 0.22, s * 0.08, 0, Math.PI * 2); ctx.fill(); }
-                    ctx.restore();
-                    starPath(0, 0, s * 0.2); ctx.fillStyle = "#ffd64d"; ctx.fill();
+                    var bg = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2); bg.addColorStop(0, "#9a86ff"); bg.addColorStop(1, "#6d5be8"); ctx.fillStyle = bg; rrect(ctx, -s / 2, -s / 2, s, s, r); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+                    rrect(ctx, -s * 0.42, -s * 0.42, s * 0.84, s * 0.84, r * 0.7); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.stroke();
+                    foreach (var (u, v) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) }) { double px = u * s * 0.29, py = v * s * 0.29; flat(px, py + s * 0.02, s * 0.045, s * 0.037, "rgba(255,255,255,.35)"); for (int k = -1; k <= 1; k++) flat(px + k * s * 0.04, py - s * 0.035 + Math.abs(k) * s * 0.012, s * 0.017, s * 0.021, "rgba(255,255,255,.35)"); }
+                    starPath(0, s * 0.015, s * 0.2); ctx.fillStyle = "rgba(60,40,140,.35)"; ctx.fill(); starPath(0, 0, s * 0.2); ctx.fillStyle = "#ffd64d"; ctx.fill(); edge("#ffd64d", 2.5, -0.25); foreach (var sd in new[] { -1, 1 }) flat(sd * s * 0.045, -s * 0.005, s * 0.013, s * 0.019, INK); ctx.beginPath(); ctx.arc(0, s * 0.02, s * 0.035, 0.15 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = s * 0.012; ctx.strokeStyle = INK; ctx.stroke();
                 }
                 ctx.restore();
             }
@@ -270,7 +280,7 @@ namespace Bublinky
             new Item { e = "🚗", g = "autíček" }, new Item { e = "🐞", g = "berušek" }, new Item { e = "🌸", g = "kytiček" }, new Item { e = "🍪", g = "sušenek" },
         };
         static readonly string[] NUM = { "nula", "jedna", "dvě", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět", "deset" };
-        static readonly string[] BTN = { "#ff5a4e", "#3d8bff", "#3cc46e" };
+        static readonly string[] BTN = { "#ff6a5e", "#4b97ff", "#46cc78" };
         sealed class Obj { public double rx, ry, j, @in, seed; public int num; }
         sealed class Btn { public int v; public double x, y, s, shake, j; }
         List<Obj> objs = new List<Obj>(); Item item; int n, counted, wins, stars, prevN; List<int> answers = new List<int>(); double pop; bool @lock;
@@ -280,7 +290,7 @@ namespace Bublinky
         {
             double bs = Math.min(W / 4, 110), by = H - SAFE_B - bs / 2 - 70;
             btns = answers.Select((v, i) => new Btn { v = v, x = W / 2 + (i - 1) * (bs + 18), y = by, s = bs, shake = i < btns.Count ? btns[i].shake : 0 }).ToList();
-            ax = 16; ay = TOP; aw = W - 32; ah = by - bs / 2 - 18 - TOP;
+            ax = 38; ay = TOP + 22; aw = W - 76; ah = by - bs / 2 - 18 - TOP - 44; // inside the frame of the blackboard
         }
         void ask() { say("Kolik je tu " + item.g + "?", true); }
         void round()
@@ -308,8 +318,12 @@ namespace Bublinky
         }
         public override void draw()
         {
-            drawSky();
-            ctx.fillStyle = "rgba(255,253,247,.75)"; rrect(ctx, ax, ay, aw, ah, 28); ctx.fill();
+            cachedLayer("scene", "count|" + this.ah, () =>
+            {
+                double ax = this.ax - 22, ay = this.ay - 22, aw = this.aw + 44, ah = this.ah + 44;
+                playroom(ay + ah + 26, "#dff0ff"); box(ax - 4, ay - 4, aw + 8, ah + 16, 22, "rgba(60,40,20,.18)"); box(ax, ay, aw, ah, 20, "#c98f58", 3); box(ax + 12, ay + 12, aw - 24, ah - 24, 12, "#3f8f72", 2); vfill(ax + 16, ay + 16, aw - 32, ah - 32, "#4aa283", "#3a866b");
+                for (int i = 0; i < 9; i++) flat(ax + 40 + (i * 0.37 % 1) * (aw - 80), ay + 40 + (i * 0.61 % 1) * (ah - 80), aw * 0.07, 9, "rgba(255,255,255,.045)", -0.2); box(ax + aw * 0.5 - 90, ay + ah - 5, 180, 12, 5, "#e6b680", 2); foreach (var (u, c) in new[] { (-50, "#ffffff"), (-14, "#ffd23f"), (24, "#ff9ac8") }) box(ax + aw * 0.5 + u, ay + ah - 12, 26, 8, 4, c, 1.5);
+            });
             double s = objSize();
             for (int i = 0; i < objs.Count; i++)
             {
@@ -320,7 +334,7 @@ namespace Bublinky
                 if (o.num > 0)
                 {
                     double bx = px + s * 0.38, by = py - s * 0.38;
-                    ctx.beginPath(); ctx.arc(bx, by, s * 0.2, 0, Math.PI * 2); ctx.fillStyle = "#2b2340"; ctx.fill();
+                    ctx.beginPath(); ctx.arc(bx, by, s * 0.2, 0, Math.PI * 2); ctx.fillStyle = "#ff8a2a"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
                     ctx.font = $"800 {Math.round(s * 0.26)}px \"Baloo 2\""; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                     ctx.fillText(o.num.ToString(), bx, by + 2);
                 }
@@ -330,8 +344,8 @@ namespace Bublinky
                 var b = btns[i];
                 double sx = Math.sin(t * 35) * b.shake * 8, sc = 1 + Math.sin(b.j * Math.PI * 3) * b.j * 0.15;
                 ctx.save(); ctx.translate(b.x + sx, b.y); ctx.scale(sc, sc);
-                ctx.fillStyle = "rgba(43,35,64,.18)"; rrect(ctx, -b.s / 2, -b.s / 2 + 7, b.s, b.s, b.s * 0.28); ctx.fill();
-                ctx.fillStyle = BTN[i]; rrect(ctx, -b.s / 2, -b.s / 2, b.s, b.s, b.s * 0.28); ctx.fill();
+                flat(0, b.s * 0.52, b.s * 0.56, b.s * 0.08, "rgba(60,30,10,.22)"); box(-b.s / 2, -b.s / 2, b.s, b.s, b.s * 0.16, BTN[i], Math.max(3, b.s * 0.035)); ctx.save(); rrect(ctx, -b.s / 2, -b.s / 2, b.s, b.s, b.s * 0.16); ctx.clip(); ctx.fillStyle = shade(BTN[i], -0.16); ctx.fillRect(-b.s / 2, b.s * 0.37, b.s, b.s * 0.2); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(-b.s / 2, -b.s / 2, b.s, b.s * 0.1); ctx.restore();
+                rrect(ctx, -b.s * 0.36, -b.s * 0.36, b.s * 0.72, b.s * 0.7, b.s * 0.1); ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill();
                 ctx.font = $"800 {Math.round(b.s * 0.58)}px \"Baloo 2\""; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                 ctx.fillText(b.v.ToString(), 0, b.s * 0.04);
                 ctx.restore();

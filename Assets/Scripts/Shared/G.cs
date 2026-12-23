@@ -331,7 +331,7 @@ namespace Bublinky
                 {
                     ctx.beginPath(); ctx.moveTo(0, H);
                     for (double x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * (1 - hl.h) + Math.sin(x / W * Math.PI * hl.f + hl.p) * H * hl.a);
-                    ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = hl.c; ctx.fill();
+                    ctx.lineTo(W, H); ctx.closePath(); var hg = ctx.createLinearGradient(0, H * (1 - hl.h - hl.a), 0, H); hg.addColorStop(0, shade(hl.c, 0.12)); hg.addColorStop(1, shade(hl.c, -0.12)); ctx.fillStyle = hg; ctx.fill();
                 }
                 foreach (var (bx, sc) in new[] { (W * 0.06, 1.0), (W * 0.95, 1.2), (W * 0.62, 0.8) })
                 {
@@ -350,11 +350,7 @@ namespace Bublinky
             });
             if (!noSun)
             {
-                double sr = Math.min(W, H) * 0.08, sx = W * 0.2, sy = H * 0.16 + sr * 0.4;
-                ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 0.15); ctx.fillStyle = "rgba(255, 214, 77, .5)";
-                for (int i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.ellipse(sr * 1.45, 0, sr * 0.28, sr * 0.12, 0, 0, Math.PI * 2); ctx.fill(); }
-                ctx.restore();
-                ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = "#ffd64d"; ctx.fill();
+                double sr = Math.min(W, H) * 0.065; Scenes.sunFace(W * (W > H ? 0.34 : 0.5), H * 0.16 + sr * 0.6, sr);
             }
             foreach (var c in clouds)
             {
@@ -418,72 +414,5 @@ namespace Bublinky
         }
         public static bool hitR(double x, double y, double ox, double oy, double r) => Math.hypot(x - ox, y - oy) < r;
 
-        // Habitat scenes for the animal games
-        public static void drawHabitat(string h, double horizon)
-        {
-            var sky = h == "zoo" ? new[] { "#ffc98a", "#fff0d2" } : h == "forest" ? new[] { "#7cc6f0", "#d9f0fb" } : new[] { "#8fd3ff", "#dff4ff" };
-            var g = ctx.createLinearGradient(0, 0, 0, horizon);
-            g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon + 2);
-            double sr = Math.min(W, H) * 0.07, sx = W * 0.2, sy = TOP + sr;
-            ctx.beginPath(); ctx.arc(sx, sy, sr * 1.5, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,214,77,.3)"; ctx.fill();
-            ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = h == "zoo" ? "#ff9f43" : "#ffd64d"; ctx.fill();
-            ctx.fillStyle = "rgba(255,255,255,.9)";
-            foreach (var c in clouds.Take(3)) { CloudShape(c, W, Math.min(c.y * H, horizon * 0.6), Math.min(W, H) * 0.06); ctx.fill(); }
-            if (h == "water")
-            {
-                g = ctx.createLinearGradient(0, horizon, 0, H);
-                g.addColorStop(0, "#5ec8f2"); g.addColorStop(1, "#2f7fcf");
-                ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon);
-                ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 4; ctx.lineCap = "round";
-                for (int row = 0; row < 6; row++)
-                {
-                    double y = horizon + 24 + row * (H - horizon) / 6;
-                    ctx.beginPath();
-                    for (double x = -20; x < W + 40; x += 60) { double xx = x + ((t * 20 + row * 30) % 60); ctx.moveTo(xx, y); ctx.quadraticCurveTo(xx + 15, y - 8, xx + 30, y); }
-                    ctx.stroke();
-                }
-                ctx.fillStyle = "#f5dc9b"; ctx.beginPath(); ctx.moveTo(0, H);
-                for (double x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H - 40 - SAFE_B * 0.5 + Math.sin(x / 70) * 8);
-                ctx.lineTo(W, H); ctx.fill();
-                return;
-            }
-            var ground = h == "zoo" ? new[] { "#f2cf74", "#e3b44f" } : h == "forest" ? new[] { "#6dbb6a", "#4f9f52" } : new[] { "#8fd77c", "#6cc35b" };
-            if (h == "farm")
-            {
-                double bx = W * 0.78, bw = Math.min(W, H) * 0.22, bh = bw * 0.75, by = horizon - bh;
-                ctx.fillStyle = "#d94a3f"; ctx.fillRect(bx - bw / 2, by, bw, bh);
-                ctx.fillStyle = "#b8352c"; ctx.beginPath(); ctx.moveTo(bx - bw * 0.62, by + 2); ctx.lineTo(bx, by - bh * 0.5); ctx.lineTo(bx + bw * 0.62, by + 2); ctx.fill();
-                ctx.fillStyle = "#fff"; ctx.fillRect(bx - bw * 0.18, by + bh * 0.35, bw * 0.36, bh * 0.65);
-                ctx.strokeStyle = "#d94a3f"; ctx.lineWidth = 3; ctx.beginPath();
-                ctx.moveTo(bx - bw * 0.18, by + bh * 0.35); ctx.lineTo(bx + bw * 0.18, by + bh); ctx.moveTo(bx + bw * 0.18, by + bh * 0.35); ctx.lineTo(bx - bw * 0.18, by + bh); ctx.stroke();
-            }
-            else if (h == "forest")
-            {
-                for (int i = 0; i < 9; i++)
-                {
-                    double x = (i + 0.3) * W / 8.5, th = Math.min(W, H) * (0.16 + (i % 3) * 0.05);
-                    ctx.fillStyle = i % 2 == 1 ? "#2f7d43" : "#3d9150";
-                    ctx.beginPath(); ctx.moveTo(x, horizon - th); ctx.lineTo(x + th * 0.35, horizon + 4); ctx.lineTo(x - th * 0.35, horizon + 4); ctx.fill();
-                }
-            }
-            else if (h == "zoo")
-            {
-                double tx = W * 0.8, s = Math.min(W, H) * 0.2;
-                ctx.fillStyle = "#8a5a35"; ctx.fillRect(tx - s * 0.05, horizon - s * 0.7, s * 0.1, s * 0.72);
-                ctx.fillStyle = "#4f9a3f"; ctx.beginPath(); ctx.ellipse(tx, horizon - s * 0.75, s * 0.6, s * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-            }
-            g = ctx.createLinearGradient(0, horizon, 0, H);
-            g.addColorStop(0, ground[0]); g.addColorStop(1, ground[1]);
-            ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon);
-            if (h == "farm")
-            {
-                ctx.fillStyle = "#fff6e5";
-                for (double x = 10; x < W; x += 34) ctx.fillRect(x, horizon - 20, 8, 30);
-                ctx.fillRect(0, horizon - 12, W, 6); ctx.fillRect(0, horizon - 2, W, 6);
-            }
-            ctx.fillStyle = "rgba(255,255,255,.18)";
-            for (int i = 0; i < 18; i++) { double x = (i * 97) % W, y = horizon + 30 + ((i * 61) % Math.max(1, H - horizon - 40)); ctx.beginPath(); ctx.ellipse(x, y, 14, 4, 0, 0, Math.PI * 2); ctx.fill(); }
-        }
     }
 }

@@ -46,7 +46,7 @@ namespace Bublinky
         sealed class Shape { public string n, c; public double[][] p; public Func<double, double[]> m; public Action deco; }
         readonly Shape[] SHAPES;
         static readonly string[] NUM = { "nula", "jedna", "dvě", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět", "deset", "jedenáct", "dvanáct", "třináct", "čtrnáct", "patnáct" };
-        int si, next; double fill, wob, alive, spin; bool done;
+        const string SOFT = "#6a5578"; int si, next; double fill, wob, alive, spin; bool done;
         sealed class Ptr { public double x, y; public int id; }
         Ptr ptr;
         double Bx, By, Bs = 1; // decoration box
@@ -54,11 +54,11 @@ namespace Bublinky
 
         double X(double u) => Bx + u * Bs; double Y(double v) => By + v * Bs; double R(double r) => r * Bs;
         double lw() => Math.max(3, Bs * 0.011);
-        void inkFill(string fill) { if (fill != null) { ctx.fillStyle = fill; ctx.fill(); } ctx.lineWidth = lw(); ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+        void inkFill(string fill) { if (fill != null) { ctx.fillStyle = fill; ctx.fill(); } ctx.lineWidth = lw(); ctx.strokeStyle = fill == null || fill.StartsWith("rgba") ? SOFT : shade(fill, -0.42); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
         void P(double[][] pts, string fill) { ctx.beginPath(); for (int i = 0; i < pts.Length; i++) { if (i > 0) ctx.lineTo(X(pts[i][0]), Y(pts[i][1])); else ctx.moveTo(X(pts[i][0]), Y(pts[i][1])); } ctx.closePath(); inkFill(fill); }
         void C(double u, double v, double r, string fill, bool noInk = false) { ctx.beginPath(); ctx.arc(X(u), Y(v), R(r), 0, Math.PI * 2); if (noInk) { ctx.fillStyle = fill; ctx.fill(); } else inkFill(fill); }
         void E(double u, double v, double rx, double ry, string fill, double rot = 0) { ctx.beginPath(); ctx.ellipse(X(u), Y(v), R(rx), R(ry), rot, 0, Math.PI * 2); inkFill(fill); }
-        void L(double[][] pts, double w = 0, string col = null) { ctx.beginPath(); for (int i = 0; i < pts.Length; i++) { if (i > 0) ctx.lineTo(X(pts[i][0]), Y(pts[i][1])); else ctx.moveTo(X(pts[i][0]), Y(pts[i][1])); } ctx.lineWidth = w > 0 ? R(w) : lw(); ctx.strokeStyle = col ?? INK; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
+        void L(double[][] pts, double w = 0, string col = null) { ctx.beginPath(); for (int i = 0; i < pts.Length; i++) { if (i > 0) ctx.lineTo(X(pts[i][0]), Y(pts[i][1])); else ctx.moveTo(X(pts[i][0]), Y(pts[i][1])); } ctx.lineWidth = w > 0 ? R(w) : lw(); ctx.strokeStyle = col ?? SOFT; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
         void face(double u, double v, double k, bool blush = true)
         {
             double r = R(k);
@@ -197,18 +197,25 @@ namespace Bublinky
         }
         static (int d, double x)[] navBtns() => new[] { (-1, 44.0), (1, W - 44) };
 
+        /// <summary>A desk with a sheet of drawing paper, crayons and a rubber.</summary>
+        void desk()
+        {
+            Scenes.tabletop("#f0cfa0"); double m = 20, x = boxX - m, y = boxY - m, s = boxS + m * 2; Scenes.box(x + 4, y + 9, s, s, 16, "rgba(90,50,10,.22)"); Scenes.box(x, y, s, s, 16, "#fffefa", 2); ctx.fillStyle = "#e3eaf4"; for (double u = x + 30; u < x + s - 10; u += 34) for (double v = y + 30; v < y + s - 10; v += 34) { ctx.beginPath(); ctx.arc(u, v, 1.6, 0, Math.PI * 2); ctx.fill(); }
+            foreach (var (u, v, r, c) in new[] { (x + 8, y + 10, -0.75, "rgba(255,190,90,.75)"), (x + s - 8, y + 10, 0.75, "rgba(140,205,255,.8)") }) { ctx.save(); ctx.translate(u, v); ctx.rotate(r); ctx.fillStyle = c; ctx.fillRect(-38, -11, 76, 22); ctx.restore(); }
+            if (W - s < 260) return; var cs = new[] { "#ff6a5e", "#ffc21a", "#46cc78", "#4b97ff", "#a066ff" }; double k = Math.min(W, H);
+            for (int i = 0; i < 5; i++) { ctx.save(); ctx.translate(x + s + (W - x - s) * (0.3 + (i % 3) * 0.2), H * (0.3 + i * 0.1)); ctx.rotate(0.5 + i * 0.35); double L = k * 0.2, w = k * 0.034; Scenes.box(-L / 2 + 3, -w / 2 + 6, L, w, 6, "rgba(90,50,10,.2)"); Scenes.poly("#f7dcb4", 2, L / 2 - 4, -w / 2, L / 2 + w * 1.1, 0, L / 2 - 4, w / 2); Scenes.poly(cs[i], 0, L / 2 + w * 0.62, -w * 0.19, L / 2 + w * 1.1, 0, L / 2 + w * 0.62, w * 0.19); Scenes.box(-L / 2, -w / 2, L, w, 5, cs[i], 2); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-L / 2 + 4, -w * 0.3, L - 10, w * 0.2); Scenes.box(-L / 2, -w / 2, w * 0.55, w, 5, "#ff9ac0", 2); ctx.restore(); }
+            Scenes.box(x * 0.3, H * 0.62, k * 0.13, k * 0.08, 10, "#ff9ac0", 2.5); Scenes.box(x * 0.3 + k * 0.05, H * 0.62, k * 0.08, k * 0.08, 6, "#6fa8f0", 2.5);
+        }
+        /// <summary>Screenshots: "shape:dots joined", 99 = finished.</summary>
+        public override void debug(string arg) { var a = arg.Split(':'); si = int.Parse(a[0]) % SHAPES.Length; start(); next = System.Math.Min(int.Parse(a[1]), SHAPES[si].p.Length); if (next >= SHAPES[si].p.Length) { done = true; fill = 1; } }
         public override void enter(bool demo) { start(); }
         public override void resize() => layout();
         public override void update(double dt) { if (done) { fill = Math.min(1, fill + dt * 1.2); if (fill >= 1) alive += dt; } wob = Math.max(0, wob - dt * 2); }
         public override void draw()
         {
-            ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, W, H);
-            ctx.strokeStyle = "#e4eefa"; ctx.lineWidth = 1;
-            for (double y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-            ctx.strokeStyle = "rgba(255,120,120,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(30, H); ctx.stroke();
+            cachedLayer("scene", "dots|" + boxS, desk);
             var S = SHAPES[si]; int n = S.p.Length; double dr = Math.max(13, boxS * 0.03);
-            ctx.fillStyle = "rgba(43,35,64,.06)"; rrect(ctx, boxX - 14, boxY - 10, boxS + 28, boxS + 28, 26); ctx.fill();
-            ctx.fillStyle = "#ffffff"; rrect(ctx, boxX - 14, boxY - 14, boxS + 28, boxS + 28, 26); ctx.fill();
+            if (done) { ctx.save(); rrect(ctx, boxX - 6, boxY - 6, boxS + 12, boxS + 12, 14); ctx.clip(); ctx.globalAlpha = fill; Scenes.vfill(boxX - 6, boxY - 6, boxS + 12, boxS + 12, "#bfe6ff", "#fff6dd"); Scenes.cloud(boxX + boxS * 0.17, boxY + boxS * 0.14, boxS * 0.06); Scenes.cloud(boxX + boxS * 0.86, boxY + boxS * 0.22, boxS * 0.05); PetArt.flat(boxX + boxS / 2, boxY + boxS * 1.05, boxS * 0.75, boxS * 0.2, "#a6de8f"); ctx.globalAlpha = 1; ctx.restore(); }
             if (done)
             {
                 double e = 1 - Math.pow(1 - fill, 3), k = 0.92 + 0.08 * e + (fill >= 1 ? Math.sin(t * 3) * 0.012 : 0), c0x = boxX + boxS / 2, c0y = boxY + boxS / 2;
@@ -223,8 +230,8 @@ namespace Bublinky
                 }
                 ctx.globalAlpha = e;
                 ctx.beginPath(); for (int i = 0; i < n; i++) { var p = pt(i); if (i > 0) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); } ctx.closePath();
-                var g = ctx.createLinearGradient(0, boxY, 0, boxY + boxS); g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, S.c); g.addColorStop(1, S.c);
-                ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = lw() * 1.4; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke();
+                var g = ctx.createLinearGradient(0, boxY, 0, boxY + boxS); g.addColorStop(0, shade(S.c, 0.4)); g.addColorStop(0.45, S.c); g.addColorStop(1, shade(S.c, -0.1));
+                ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = lw() * 1.4; ctx.strokeStyle = shade(S.c, -0.42); ctx.lineJoin = "round"; ctx.stroke();
                 if (fill > 0.35) { ctx.globalAlpha = Math.min(1, (fill - 0.35) / 0.4); S.deco(); }
                 ctx.globalAlpha = 1; ctx.restore();
             }

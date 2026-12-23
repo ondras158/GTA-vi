@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using static Bublinky.G;
+using static Bublinky.PetArt;
+using static Bublinky.Scenes;
 
 namespace Bublinky
 {
@@ -60,7 +62,7 @@ namespace Bublinky
         }
         public override void draw()
         {
-            drawSky(); drawRainbow();
+            drawSky(); drawRainbow(); for (int i = 0; i < 10; i++) { double p = (t * 0.05 + i * 0.1) % 1, r = 8 + i % 4 * 5, x = W * ((i * 0.37 + 0.05) % 1) + Math.sin(t + i) * 14, y = H * (1.05 - p * 1.1); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.stroke(); flat(x - r * 0.35, y - r * 0.4, r * 0.22, r * 0.12, "rgba(255,255,255,.9)", -0.7); }
             foreach (var f in fr)
             {
                 double g = f.grow < 1 ? easeBack(f.grow) : 1, wob = Math.sin(t * 3 + f.phase) * 0.04;
@@ -68,12 +70,10 @@ namespace Bublinky
                 if (f.type == "animal")
                 {
                     ctx.scale(g, g);
-                    ctx.beginPath(); ctx.arc(0, 0, f.r * 1.1, 0, Math.PI * 2);
-                    ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fill();
-                    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.stroke();
-                    animalArt(f.a.e, 0, f.r * 0.05, f.r * 1.35);
-                    ctx.beginPath(); ctx.ellipse(-f.r * 0.45, -f.r * 0.55, f.r * 0.22, f.r * 0.11, -0.7, 0, Math.PI * 2);
-                    ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
+                    critter(f.a.e, 0, 0, f.r * 1.35);
+                    var bg = ctx.createRadialGradient(0, 0, f.r * 0.55, 0, 0, f.r * 1.12); bg.addColorStop(0, "rgba(255,255,255,0)"); bg.addColorStop(0.75, "rgba(170,225,255,.28)"); bg.addColorStop(0.9, "rgba(255,190,235,.45)"); bg.addColorStop(1, "rgba(255,255,255,.75)");
+                    ctx.beginPath(); ctx.arc(0, 0, f.r * 1.12, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
+                    flat(-f.r * 0.55, -f.r * 0.62, f.r * 0.26, f.r * 0.11, "rgba(255,255,255,.9)", -0.75); flat(f.r * 0.62, f.r * 0.58, f.r * 0.12, f.r * 0.05, "rgba(255,255,255,.7)", -0.75);
                 }
                 else
                 {
