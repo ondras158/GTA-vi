@@ -153,6 +153,7 @@ namespace Bublinky
         void OnBack()
         {
             if (inGame) Toast("Do menu: ťukněte na domeček");
+            else if (Menu.gateOpen) Menu.gateOpen = false;
             else if (Menu.albumOpen) Menu.albumOpen = false;
             else Application.Quit();
         }

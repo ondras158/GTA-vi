@@ -30,7 +30,7 @@ namespace Bublinky
         static double scroll, scrollV, contentH, panelX, panelW;
         static bool large;
         static double mascotW, titleFs, albumFs, tileFs, iconS, noteFs, gap;
-        static double helloY, albumY, albumW, albumH, tilesY, noteY, noteH;
+        static double langW, langH, helloY, albumY, albumW, albumH, tilesY, noteY, noteH;
         public static bool albumOpen;
 
         static (string w, bool b)[] NOTE => Words("Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Domečkem vlevo nahoře se vrátíte do menu. Zvuk, hudba a nový papír fungují jen", false)
@@ -57,6 +57,12 @@ namespace Bublinky
             double padT = large ? 18 : 14, padB = large ? 16 : 12;
             double th = padT + iconS + 2 + 4 + tileFs * 1.1 * 2 + padB; // room for two lines of label
             double y = 20 + App.safeTop;
+            // the language button sits in the top right corner; on narrow phones the title moves below it
+            langH = large ? 42 : 36; langW = langH * 1.55;
+            langRect = new R { x = W - App.safeRight - 14 - langW, y = App.safeTop + 12, w = langW, h = langH };
+            ctx.font = $"800 {titleFs}px \"Baloo 2\"";
+            double helloW = mascotW + 8 + ctx.measureText("Bublinky").width + titleFs * 0.24;
+            if (W / 2 + helloW / 2 + 8 > langRect.x) y = Math.max(y, langRect.y + langH + 8);
             helloY = y; y += Math.max(mascotW, titleFs) + gap;
             albumH = albumFs * 1.4 + (large ? 24 : 20); albumY = y; y += albumH + 4 + gap;
             tilesY = y;
@@ -100,6 +106,7 @@ namespace Bublinky
             if (ptr != -1) return;
             ptr = id; downX = x; downY = y; lastY = y; dragging = false; scrollV = 0; lastMoveT = now();
             pressed = null; pressedAlbum = pressedClose = pressedLang = false; pressedSticker = -1;
+            if (gateOpen) { gateKey = -1; for (int i = 0; i < gateRects.Length; i++) if (InRect(x, y, gateRects[i])) gateKey = i; return; }
             if (albumOpen)
             {
                 if (InRect(x, y, closeRect)) pressedClose = true;
@@ -108,13 +115,13 @@ namespace Bublinky
             }
             double cy = y + scroll;
             if (x >= albumRect.x && x <= albumRect.x + albumRect.w && cy >= albumRect.y && cy <= albumRect.y + albumRect.h) { pressedAlbum = true; return; }
-            if (InRect(x, cy, langRect)) { pressedLang = true; return; }
+            if (InRect(x, cy, langRect)) { pressedLang = true; langDownAt = now(); return; }
             pressed = tiles.FirstOrDefault(tl => x >= tl.x && x <= tl.x + tl.w && cy >= tl.y && cy <= tl.y + tl.h + 8);
         }
 
         public static void Move(double x, double y, int id)
         {
-            if (id != ptr) return;
+            if (id != ptr || gateOpen) return;
             if (!dragging && Math.hypot(x - downX, y - downY) > 10) { dragging = true; pressed = null; pressedAlbum = pressedClose = pressedLang = false; pressedSticker = -1; }
             if (dragging)
             {
@@ -130,6 +137,7 @@ namespace Bublinky
         {
             if (id != ptr) return;
             ptr = -1;
+            if (gateOpen) { int k = gateKey; gateKey = -1; if (k >= 0) GateTap(k); return; }
             if (dragging) { if (now() - lastMoveT > 80) scrollV = 0; return; }
             scrollV = 0;
             if (albumOpen)
@@ -144,13 +152,14 @@ namespace Bublinky
                 pressedSticker = -1; pressedClose = false;
                 return;
             }
-            if (pressedLang) { pressedLang = false; Lang.Toggle(); Layout(); chime(); App.Toast(Lang.sk ? "Slovenčina" : "Čeština"); return; }
+            if (pressedLang) { pressedLang = false; App.Toast("Podržte: jazyk"); return; }
             if (pressedAlbum) { pressedAlbum = false; albumOpen = true; albumScroll = 0; chime(); return; }
             if (pressed != null) { var g = pressed.game; pressed = null; startGame(g); }
         }
 
         public static void Wheel(double d)
         {
+            if (gateOpen) return;
             if (albumOpen) albumScroll = Math.max(0, Math.min(albumScroll + d, albumMax));
             else scroll = Math.max(0, Math.min(scroll + d, contentH - H));
         }
@@ -171,12 +180,14 @@ namespace Bublinky
             }
             ctx.fillStyle = "rgba(143, 211, 255, .5)"; ctx.fillRect(0, 0, W, H);
             ctx.save(); ctx.translate(0, -scroll);
+            DrawLang();
             DrawHello();
             DrawAlbumButton();
             foreach (var tl in tiles) DrawTile(tl);
             DrawNote();
             ctx.restore();
             if (albumOpen) DrawAlbum(dt);
+            if (gateOpen) DrawGate(dt);
         }
 
         static void DrawHello()
@@ -201,6 +212,81 @@ namespace Bublinky
                 ctx.fillStyle = cols[i]; ctx.fillText(ch, x, by);
                 x += w + titleFs * 0.03;
             }
+        }
+
+        // ---------- language switch, guarded for parents: hold the button, then solve a sum ----------
+        const double HOLD = 800;
+        static double langDownAt, gateShake;
+        public static bool gateOpen;
+        static int gateA, gateB, gateKey = -1; static string gateIn = "";
+        static readonly R[] gateRects = new R[13]; // 0-9 digits, 10 delete, 11 OK, 12 cancel
+
+        static void DrawLang()
+        {
+            double k = pressedLang ? Math.min(1, (now() - langDownAt) / HOLD) : 0;
+            var q = langRect; double r = q.h / 2, push = pressedLang ? 2 : 0;
+            rrect(ctx, q.x, q.y + 3, q.w, q.h, r); ctx.fillStyle = "#7fb1e8"; ctx.fill();
+            rrect(ctx, q.x, q.y + push, q.w, q.h, r); ctx.fillStyle = "#dff0ff"; ctx.fill();
+            if (k > 0) { ctx.save(); rrect(ctx, q.x, q.y + push, q.w, q.h, r); ctx.clip(); ctx.fillStyle = "#8fd99f"; ctx.fillRect(q.x, q.y + push, q.w * k, q.h); ctx.restore(); }
+            ctx.font = $"800 {q.h * 0.47}px \"Baloo 2\""; ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(Lang.Code, q.x + q.w / 2, q.y + push + q.h / 2);
+            if (k >= 1) { pressedLang = false; gateKey = -1; NewSum(); gateOpen = true; buzz(20); chime(); }
+        }
+
+        static void NewSum() { gateA = UnityEngine.Random.Range(4, 10); gateB = UnityEngine.Random.Range(3, 10); gateIn = ""; }
+
+        static void GateTap(int k)
+        {
+            if (k == 12) { gateOpen = false; return; }
+            if (k == 10) { if (gateIn.Length > 0) gateIn = gateIn.Substring(0, gateIn.Length - 1); return; }
+            if (k < 10) { if (gateIn.Length < 3) gateIn += k; tone(520 + k * 30, 0.1, "marimba", 0.12); return; }
+            if (gateIn.Length == 0) return;
+            if (gateIn == (gateA * gateB).ToString())
+            {
+                gateOpen = false; Lang.Toggle(); Layout(); chime(); App.Toast(Lang.sk ? "Slovenčina" : "Čeština");
+            }
+            else { gateShake = 1; softNo(); NewSum(); }
+        }
+
+        static void DrawGate(double dt)
+        {
+            gateShake = Math.max(0, gateShake - dt * 2.5);
+            ctx.fillStyle = "rgba(43,35,64,.55)"; ctx.fillRect(0, 0, W, H);
+            // everything is laid out in units of u, so the dialog fits small phones held either way
+            double availH = H - App.safeTop - SAFE_B - 20, u = Math.min(1.15, Math.min((W - 24) / 330, availH / 470));
+            double pw = 330 * u, ph = 470 * u, px = W / 2 - pw / 2 + Math.sin(gateShake * 25) * gateShake * 9, py = App.safeTop + 10 + (availH - ph) / 2, cx = px + pw / 2;
+            rrect(ctx, px, py + 6, pw, ph, 26 * u); ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fill();
+            rrect(ctx, px, py, pw, ph, 26 * u); ctx.fillStyle = "#fffdf7"; ctx.fill();
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.font = $"800 {14 * u}px Nunito"; ctx.fillStyle = "#8a7fa3"; ctx.fillText("Pro rodiče", cx, py + 24 * u);
+            ctx.font = $"800 {19 * u}px \"Baloo 2\""; ctx.fillStyle = INK; ctx.fillText(Lang.sk ? "Změnit jazyk na češtinu?" : "Změnit jazyk na slovenštinu?", cx, py + 50 * u, pw - 24 * u);
+            ctx.font = $"400 {14 * u}px Nunito"; ctx.fillStyle = "#5a5170"; ctx.fillText(gateShake > 0 ? "Špatně, zkuste jiný příklad." : "Pro potvrzení vypočítejte příklad:", cx, py + 76 * u, pw - 24 * u);
+            ctx.font = $"800 {34 * u}px \"Baloo 2\""; ctx.fillStyle = INK; ctx.textAlign = "right"; ctx.fillText(gateA + " × " + gateB + " =", cx + 28 * u, py + 118 * u);
+            rrect(ctx, cx + 40 * u, py + 94 * u, 84 * u, 48 * u, 12 * u); ctx.fillStyle = "#eef4ff"; ctx.fill(); ctx.lineWidth = 2.5 * u; ctx.strokeStyle = "#7fb1e8"; ctx.stroke();
+            ctx.textAlign = "center"; ctx.fillStyle = INK; ctx.fillText(gateIn.Length > 0 ? gateIn : "?", cx + 82 * u, py + 118 * u);
+            double kw = 88 * u, kh = 50 * u, g = 9 * u, gx = cx - (kw * 3 + g * 2) / 2, gy = py + 162 * u;
+            int[] order = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 11 };
+            for (int i = 0; i < 12; i++) Key(order[i], gx + (i % 3) * (kw + g), gy + (i / 3) * (kh + g), kw, kh, u);
+            Key(12, gx, gy + 4 * (kh + g) + 2 * u, kw * 3 + g * 2, 42 * u, u);
+        }
+
+        static void Key(int k, double x, double y, double w, double h, double u)
+        {
+            gateRects[k] = new R { x = x, y = y, w = w, h = h };
+            string bg = k == 11 ? "#3cc46e" : k == 12 ? "#efeaf6" : k == 10 ? "#ffd9d5" : "#dff0ff", lip = k == 11 ? "#2b9a5a" : k == 12 ? "#d5cce3" : k == 10 ? "#eeb0a9" : "#a9cdf0";
+            double push = gateKey == k ? 3 * u : 0;
+            rrect(ctx, x, y + 4 * u, w, h, 14 * u); ctx.fillStyle = lip; ctx.fill();
+            rrect(ctx, x, y + push, w, h, 14 * u); ctx.fillStyle = bg; ctx.fill();
+            double cx = x + w / 2, cy = y + push + h / 2;
+            if (k == 10)
+            {
+                // a drawn "delete" arrow: the browser font has no such glyph
+                ctx.strokeStyle = INK; ctx.lineWidth = 3.5 * u; ctx.lineCap = "round"; ctx.lineJoin = "round";
+                ctx.beginPath(); ctx.moveTo(cx + 13 * u, cy); ctx.lineTo(cx - 12 * u, cy); ctx.moveTo(cx - 3 * u, cy - 9 * u); ctx.lineTo(cx - 12 * u, cy); ctx.lineTo(cx - 3 * u, cy + 9 * u); ctx.stroke();
+                return;
+            }
+            ctx.font = $"800 {(k < 10 ? 25 : 19) * u}px \"Baloo 2\""; ctx.fillStyle = k == 11 ? "#fff" : INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(k == 11 ? "OK" : k == 12 ? "Zrušit" : k.ToString(), cx, cy);
         }
 
         static void Ell(double cx, double cy, double rx, double ry, double rotDeg, string fill, bool stroke)
@@ -244,12 +330,6 @@ namespace Bublinky
             ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.textBaseline = "middle";
             ctx.font = $"{albumFs}px emoji"; ctx.fillText("⭐", x + padX, cy);
             ctx.font = $"800 {albumFs}px \"Baloo 2\""; ctx.fillText(a, x + padX + ws, cy); ctx.fillText(b, x + padX + ws + wa, cy);
-            // language switch: shows the current language, a tap changes it
-            double lw = albumFs * 2.9, lx = x + albumW + 10, lp = pressedLang ? 3 : 0;
-            langRect = new R { x = lx, y = albumY, w = lw, h = albumH };
-            rrect(ctx, lx, albumY + 4, lw, albumH, albumH / 2); ctx.fillStyle = "#7fb1e8"; ctx.fill();
-            rrect(ctx, lx, albumY + lp, lw, albumH, albumH / 2); ctx.fillStyle = "#dff0ff"; ctx.fill();
-            ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.fillText(Lang.Code, lx + lw / 2, albumY + lp + albumH / 2);
         }
 
         // ---------- tile icons (drawn once into small layers) ----------
