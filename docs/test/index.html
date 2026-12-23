@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="sk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#8fd3ff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Bublinky TEST</title>
+    <link rel="icon" href="TemplateData/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="TemplateData/icons/icon-180.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #dff4ff; touch-action: none; -webkit-user-select: none; user-select: none; }
+      #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #dff4ff; outline: none; }
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: linear-gradient(#bfe6ff, #fff1f6); font-family: system-ui, sans-serif; color: #2b2340; }
+      #loading img { width: 120px; height: 120px; animation: bob 1.2s ease-in-out infinite; }
+      #loading .bar { width: min(70vw, 320px); height: 16px; border-radius: 8px; background: rgba(43,35,64,.12); overflow: hidden; }
+      #loading .fill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ff5a4e, #ffc21a, #3cc46e, #3d8bff, #a066ff); transition: width .2s; }
+      #loading .txt { font-size: 18px; font-weight: 800; }
+      #warn { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; background: #fff3c4; color: #2b2340; font: 600 14px system-ui, sans-serif; display: none; }
+      @keyframes bob { 50% { transform: translateY(-10px) scale(1.04); } }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">
+      <img src="TemplateData/icons/icon-512.png" alt="">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="txt" id="txt">Nafukujem bublinky… (testovacia verzia)</div>
+    </div>
+    <div id="warn"></div>
+    <script>
+      // Sound on phones and tablets: on iPhone/iPad the silent switch mutes web audio unless the page plays as "media",
+      // and some browsers keep audio paused until a touch. On every touch: ask for media playback, keep a silent
+      // <audio> running (switches iOS to the media channel) and resume the game's audio.
+      (function () {
+        var ctxs = [], AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          var Wrapped = class extends AC { constructor(o) { super(o); ctxs.push(this); } };
+          window.AudioContext = Wrapped; if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+        }
+        var silent = null;
+        function unlock() {
+          try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+          if (!silent) { silent = new Audio("data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="); silent.loop = true; silent.setAttribute("playsinline", ""); }
+          var p = silent.play(); if (p && p.catch) p.catch(function () {});
+          ctxs.forEach(function (c) { if (c.state !== "running") c.resume().catch(function () {}); });
+        }
+        ["touchstart", "touchend", "pointerdown", "mousedown", "keydown"].forEach(function (e) { document.addEventListener(e, unlock, true); });
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) ctxs.forEach(function (c) { c.resume().catch(function () {}); }); });
+      })();
+
+      // offline: the service worker keeps every file of the game after the first visit
+      if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("ServiceWorker.js"); });
+
+      var canvas = document.querySelector("#unity-canvas");
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/25cbe31847accc89d7f5188f819d64cd.data.unityweb",
+        frameworkUrl: buildUrl + "/7c409edc164e28147cdf26a39fb49c70.framework.js.unityweb",
+        codeUrl: buildUrl + "/6ef3fb3046afa84cdb646eee73a5099e.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Bublinky",
+        productName: "Bublinky",
+        productVersion: "1.0",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        showBanner: function (msg, type) {
+          if (type !== "error") return;
+          var w = document.getElementById("warn"); w.textContent = msg; w.style.display = "block";
+        },
+      };
+      var script = document.createElement("script");
+      script.src = buildUrl + "/08d7653853dc22a7d77045bcf6bbb515.loader.js";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (p) {
+          document.getElementById("fill").style.width = Math.round(100 * p) + "%";
+        }).then(function () {
+          document.getElementById("loading").style.display = "none";
+        }).catch(function (message) {
+          document.getElementById("txt").textContent = "Hru sa nepodarilo spustiť: " + message;
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
