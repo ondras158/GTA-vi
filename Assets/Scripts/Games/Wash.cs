@@ -18,7 +18,7 @@ namespace Bublinky
 
         sealed class Car { public double cx, cy, w, h, floor; public Path2D path; }
         sealed class Ptr { public double x, y; public int id; }
-        sealed class Bub { public double x, y, r, vy, seed; }
+        internal sealed class Bub { public double x, y, r, vy, seed; }
         sealed class Glint { public double x, y, s, seed; }
 
         Car car; string color, kind, driver; bool police; int step; LayerRef dirt, foam; Cover cov; Ptr ptr;
@@ -73,7 +73,7 @@ namespace Bublinky
             }
             x.restore();
         }
-        static void splat(Ctx x, double cx, double cy, double r, string col)
+        internal static void splat(Ctx x, double cx, double cy, double r, string col)
         {
             // drips first, so the blob sits on top of them
             x.strokeStyle = col; x.lineCap = "round";
@@ -95,27 +95,47 @@ namespace Bublinky
         }
 
         // ---------- washing ----------
+        /// <summary>Two soap bubbles of foam around (x, y).</summary>
+        internal static void lather(Ctx f, double x, double y, double R)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                double bx = x + rand(-R * 0.6, R * 0.6), by = y + rand(-R * 0.6, R * 0.6), r = rand(R * 0.32, R * 0.72);
+                f.beginPath(); f.arc(bx, by, r, 0, TAU); f.fillStyle = pick(FOAM); f.fill(); f.strokeStyle = "rgba(150,185,225,.75)"; f.lineWidth = 1.5; f.stroke();
+                f.beginPath(); f.arc(bx, by, r * 0.68, Math.PI * 1.05, Math.PI * 1.5); f.strokeStyle = "rgba(255,255,255,.95)"; f.lineWidth = Math.max(1.5, r * 0.16); f.lineCap = "round"; f.stroke();
+            }
+        }
+        /// <summary>Points along a finger move, at most gap apart (the start is left out: it was rubbed before).</summary>
+        internal static List<(double x, double y)> along(double x0, double y0, double x1, double y1, double gap)
+        {
+            int n = (int)Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(8, gap))); var l = new List<(double, double)>(n);
+            for (int i = 1; i <= n; i++) l.Add((x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n));
+            return l;
+        }
+        internal static void dabs(Ctx x, List<(double x, double y)> pts, double r) { x.beginPath(); foreach (var p in pts) { x.moveTo(p.x + r, p.y); x.arc(p.x, p.y, r, 0, TAU); } x.fill(); }
+        /// <summary>Wipe a whole finger move off a layer at once: switching between the big layers for every dab is slow on phones.</summary>
+        internal static void erase(Ctx x, List<(double x, double y)> pts, double r) { x.save(); x.globalCompositeOperation = "destination-out"; dabs(x, pts, r); x.restore(); }
+
+        double brushR => car.w * 0.085;
+        void stroke(List<(double x, double y)> pts)
+        {
+            double R = brushR; int at = step;
+            if (step == 0) { var f = foam.x; f.save(); f.clip(car.path); foreach (var p in pts) if (pctx.isPointInPath(car.path, p.x, p.y)) lather(f, p.x, p.y, R); f.restore(); }
+            else if (step == 1) { erase(foam.x, pts, R * 1.25); erase(dirt.x, pts, R * 1.25); }
+            foreach (var p in pts) if (step == at) rub(p.x, p.y);
+        }
         void rub(double x, double y)
         {
-            double R = car.w * 0.085, n = now(); idle = 0;
+            double R = brushR, n = now(); idle = 0;
             if (step == 0)
             {
                 if (!pctx.isPointInPath(car.path, x, y)) return;
-                var f = foam.x; f.save(); f.clip(car.path);
-                for (int i = 0; i < 2; i++)
-                {
-                    double bx = x + rand(-R * 0.6, R * 0.6), by = y + rand(-R * 0.6, R * 0.6), r = rand(R * 0.32, R * 0.72);
-                    f.beginPath(); f.arc(bx, by, r, 0, TAU); f.fillStyle = pick(FOAM); f.fill(); f.strokeStyle = "rgba(150,185,225,.75)"; f.lineWidth = 1.5; f.stroke();
-                    f.beginPath(); f.arc(bx, by, r * 0.68, Math.PI * 1.05, Math.PI * 1.5); f.strokeStyle = "rgba(255,255,255,.95)"; f.lineWidth = Math.max(1.5, r * 0.16); f.lineCap = "round"; f.stroke();
-                }
-                f.restore();
                 cov.mark(x, y, R * 1.3);
                 if (n - lastSnd > 90) { lastSnd = n; tone(rand(300, 480), 0.08, "sine", 0.08, rand(650, 900)); }
                 if (Math.random() < 0.07 && bubs.Count < 9) bubs.Add(new Bub { x = x, y = y, r = rand(9, 22), vy = rand(28, 60), seed = rand(0, 9) });
             }
             else if (step == 1)
             {
-                foreach (var L in new[] { foam.x, dirt.x }) { L.save(); L.globalCompositeOperation = "destination-out"; L.beginPath(); L.arc(x, y, R * 1.25, 0, TAU); L.fill(); L.restore(); }
                 cov.mark(x, y, R * 1.3);
                 for (int i = 0; i < 2; i++) particles.Add(new Particle { x = x + rand(-R * 0.6, R * 0.6), y = y + rand(-R * 0.3, R * 0.3), vx = rand(-90, 90), vy = rand(-60, 120), g = 600, life = 0.6, size = rand(4, 8), color = pick(new[] { "#5ec8f2", "#a8e4fb" }) });
                 if (n - lastSnd > 110) { lastSnd = n; noise(0.18, 0.09, 2600); }
@@ -238,10 +258,10 @@ namespace Bublinky
                     ctx.beginPath(); ctx.ellipse(x + Math.sin(an) * bw * 0.42, y0 + (r + 0.5) * rh, bw * (0.09 + 0.12 * Math.max(0, c)), rh * 0.62, 0, 0, TAU); ctx.fill();
                 }
         }
-        void duck()
+        internal static void duck(double x, double y, double s, double duckHop, bool shadow)
         {
-            var (x, y) = duckAt(); double s = duckS(), j = Math.abs(Math.sin(duckHop * Math.PI * 2)) * duckHop * s * 0.7;
-            ctx.fillStyle = "rgba(43,35,64,.2)"; ctx.beginPath(); ctx.ellipse(x, y, s * 0.5, s * 0.1, 0, 0, TAU); ctx.fill();
+            double j = Math.abs(Math.sin(duckHop * Math.PI * 2)) * duckHop * s * 0.7;
+            if (shadow) { ctx.fillStyle = "rgba(43,35,64,.2)"; ctx.beginPath(); ctx.ellipse(x, y, s * 0.5, s * 0.1, 0, 0, TAU); ctx.fill(); }
             ctx.save(); ctx.translate(x, y - j); ctx.rotate(Math.sin(duckHop * 20) * duckHop * 0.2 + Math.sin(t * 1.5) * 0.03);
             ctx.fillStyle = "#e0a800"; ctx.beginPath(); ctx.ellipse(0, -s * 0.24, s * 0.5, s * 0.28, 0, 0, TAU); ctx.fill();
             ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.ellipse(0, -s * 0.28, s * 0.49, s * 0.26, 0, 0, TAU); ctx.fill();
@@ -253,7 +273,6 @@ namespace Bublinky
             ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s * 0.325, -s * 0.695, s * 0.017, 0, TAU); ctx.fill();
             ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(s * 0.15, -s * 0.76, s * 0.07, s * 0.035, -0.5, 0, TAU); ctx.fill();
             ctx.restore();
-            if (duckSay > 0) speechBubble("Píp!", x, y - s * 0.95 - j, Math.max(14, s * 0.3), duckSay * 2);
         }
         /// <summary>The animal in the driver's seat, seen through the front side window.</summary>
         void drawDriver()
@@ -265,27 +284,29 @@ namespace Bublinky
             ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.moveTo(X(px + 0.05), Y(belt)); ctx.lineTo(X(px + 0.09), Y(belt)); ctx.lineTo(X(px + 0.17), Y(top)); ctx.lineTo(X(px + 0.13), Y(top)); ctx.closePath(); ctx.fill();
             ctx.restore();
         }
-        void bubble(double x, double y, double r)
+        internal static void bubble(double x, double y, double r)
         {
             ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = "rgba(215,240,255,.38)"; ctx.fill(); ctx.lineWidth = Math.max(1.5, r * 0.09); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
             ctx.beginPath(); ctx.arc(x, y, r * 0.76, 0.2, 1.4); ctx.strokeStyle = "rgba(255,150,205,.65)"; ctx.stroke();
             ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.24, r * 0.13, -0.7, 0, TAU); ctx.fillStyle = "#ffffff"; ctx.fill();
         }
-        /// <summary>The tool in the child's hand; the shower also sprays from its head to the finger.</summary>
+        /// <summary>A shower head up to the left of the finger, spraying at it.</summary>
+        internal static void shower(double x, double y, double s)
+        {
+            double hx = x - s * 0.75, hy = y - s * 0.95; ctx.lineCap = "round";
+            for (int i = 0; i < 11; i++)
+            {
+                double a = (i - 5) / 5.0, p = (t * 3.4 + i * 0.37) % 1, ex = x + a * s * 0.62, ey = y + s * 0.25 - Math.abs(a) * s * 0.12, sx = hx + s * 0.18 + a * s * 0.16, sy = hy + s * 0.2;
+                double q = Math.min(1, p + 0.3); ctx.strokeStyle = i % 2 == 0 ? "rgba(94,200,242,.9)" : "rgba(210,243,255,.95)"; ctx.lineWidth = 3.2;
+                ctx.beginPath(); ctx.moveTo(sx + (ex - sx) * p, sy + (ey - sy) * p); ctx.lineTo(sx + (ex - sx) * q, sy + (ey - sy) * q); ctx.stroke();
+            }
+            ctx.save(); ctx.translate(hx, hy); ctx.scale(-1, 1); emoji(TOOLS[1], 0, 0, s); ctx.restore();
+        }
+        /// <summary>The tool in the child's hand.</summary>
         void tool(double x, double y)
         {
             double s = Math.max(56, Math.min(84, car.w * 0.17));
-            if (step == 1)
-            {
-                double hx = x - s * 0.75, hy = y - s * 0.95; ctx.lineCap = "round";
-                for (int i = 0; i < 11; i++)
-                {
-                    double a = (i - 5) / 5.0, p = (t * 3.4 + i * 0.37) % 1, ex = x + a * s * 0.62, ey = y + s * 0.25 - Math.abs(a) * s * 0.12, sx = hx + s * 0.18 + a * s * 0.16, sy = hy + s * 0.2;
-                    double q = Math.min(1, p + 0.3); ctx.strokeStyle = i % 2 == 0 ? "rgba(94,200,242,.9)" : "rgba(210,243,255,.95)"; ctx.lineWidth = 3.2;
-                    ctx.beginPath(); ctx.moveTo(sx + (ex - sx) * p, sy + (ey - sy) * p); ctx.lineTo(sx + (ex - sx) * q, sy + (ey - sy) * q); ctx.stroke();
-                }
-                ctx.save(); ctx.translate(hx, hy); ctx.scale(-1, 1); emoji(TOOLS[1], 0, 0, s); ctx.restore();
-            }
+            if (step == 1) shower(x, y, s);
             else toolCursor(TOOLS[step], x, y, s, Math.sin(t * 20) * 0.15);
         }
 
@@ -333,7 +354,7 @@ namespace Bublinky
                 for (int i = 0; i < 26; i++) { double x = car.cx + ((i * 0.618) % 1 - 0.5) * L * 1.1, y = y0 + (t * 1.5 + i * 0.29) % 1 * len; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(car.floor, y + 13)); ctx.stroke(); }
             }
             foreach (var b in bubs) bubble(b.x, b.y, b.r);
-            duck();
+            var (qx, qy) = duckAt(); double ds = duckS(); duck(qx, qy, ds, duckHop, true); if (duckSay > 0) speechBubble("Píp!", qx, qy - ds * 1.1, Math.max(14, ds * 0.3), duckSay * 2);
             if (thanks > 0) speechBubble("Děkuju!", car.cx + ox + L * 0.12, car.floor + carShape(kind).roofY * L - 4, Math.max(18, L * 0.055), thanks * 2);
             if (phase == "play" && step < 3) drawProgress(r);
             drawToolbar(TOOLS, step);
@@ -351,7 +372,7 @@ namespace Bublinky
         public override void debug(string arg)
         {
             var a = arg.Split(':'); kind = a[1]; driver = DRIVERS[int.Parse(a[2])]; police = false; setup(false); phase = "play"; k = 1;
-            void half(double to) { int at = step; for (int row = 0; row < 7; row++) for (double u = -0.5; u < to; u += 0.02) if (step == at) rub(car.cx + u * car.w, car.floor - (0.05 + row * 0.075) * car.w); }
+            void half(double to) { var l = new List<(double, double)>(); for (int row = 0; row < 7; row++) for (double u = -0.5; u < to; u += 0.02) l.Add((car.cx + u * car.w, car.floor - (0.05 + row * 0.075) * car.w)); stroke(l); }
             int st = int.Parse(a[0]);
             while (step < st) half(0.5);
             rewardFx = null;
@@ -360,13 +381,11 @@ namespace Bublinky
         }
 
         // ---------- input ----------
-        public override void down(double x, double y, int id) { toys(x, y); if (phase != "play" || step > 2) return; ptr = new Ptr { x = x, y = y, id = id }; rub(x, y); }
+        public override void down(double x, double y, int id) { toys(x, y); if (phase != "play" || step > 2) return; ptr = new Ptr { x = x, y = y, id = id }; stroke(new List<(double, double)> { (x, y) }); }
         public override void move(double x, double y, int id)
         {
             if (ptr == null || ptr.id != id || phase != "play" || step > 2) return;
-            double d = Math.hypot(x - ptr.x, y - ptr.y); int n = (int)Math.max(1, Math.ceil(d / 10));
-            double sx = ptr.x, sy = ptr.y;
-            for (int i = 1; i <= n && step <= 2; i++) rub(sx + (x - sx) * i / n, sy + (y - sy) * i / n);
+            stroke(Wash.along(ptr.x, ptr.y, x, y, brushR * 0.45));
             if (ptr != null) { ptr.x = x; ptr.y = y; }
         }
         public override void up(int id) { if (ptr != null && ptr.id == id) ptr = null; }

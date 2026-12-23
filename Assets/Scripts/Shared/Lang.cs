@@ -63,6 +63,9 @@ namespace Bublinky
         static (Regex, string) P(string re, string to) => (new Regex("^" + re + "$", RegexOptions.CultureInvariant), to);
         static readonly (Regex, string)[] PATTERNS =
         {
+            P(@"(.+) se válel v blátě", "{1} sa váľal v blate"),
+            P(@"(.+) se válela v blátě", "{1} sa váľala v blate"),
+            P(@"(.+) se válelo v blátě", "{1} sa váľalo v blate"),
             P(@"Kde je (.+)", "Kde je {1}"),
             P(@"To je (.+)", "To je {1}"),
             P(@"Ano, (.+)", "Áno, {1}"),
@@ -294,13 +297,12 @@ Jablko=Jablko
 Sluníčko=Slniečko
 Spoj tečky podle čísel.=Spoj bodky podľa čísel.
 Začni jedničkou!=Začni jednotkou!
-Pejsek se válel v blátě!=Psík sa váľal v blate!
 Umyjeme ho mýdlem.=Umyjeme ho mydlom.
-Pejsek je celý od pěny!=Psík je celý od peny!
-Teď ho osprchujeme.=Teraz ho osprchujeme.
-A teď ho vysušíme fénem.=A teraz ho vysušíme fénom.
-Děkuju, jsem čistý a voňavý!=Ďakujem, som čistý a voňavý!
-Další pejsek se válel v blátě!=Ďalší psík sa váľal v blate!
+Umyjeme ji mýdlem.=Umyjeme ju mydlom.
+Samá pěna!=Samá pena!
+Teď ji spláchneme sprchou.=Teraz ju spláchneme sprchou.
+A teď vysušíme kožíšek fénem.=A teraz vysušíme kožúšok fénom.
+Děkuju za koupel!=Ďakujem za kúpeľ!
 
 Obrázky=Obrázky
 Písmenka=Písmenká
