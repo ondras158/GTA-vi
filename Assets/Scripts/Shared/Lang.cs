@@ -66,6 +66,9 @@ namespace Bublinky
             P(@"(.+) se válel v blátě", "{1} sa váľal v blate"),
             P(@"(.+) se válela v blátě", "{1} sa váľala v blate"),
             P(@"(.+) se válelo v blátě", "{1} sa váľalo v blate"),
+            P(@"(.+) je nemocný", "{1} je chorý"),
+            P(@"(.+) je nemocná", "{1} je chorá"),
+            P(@"(.+) je nemocné", "{1} je choré"),
             P(@"Kde je (.+)", "Kde je {1}"),
             P(@"To je (.+)", "To je {1}"),
             P(@"Ano, (.+)", "Áno, {1}"),
@@ -494,10 +497,11 @@ klobouk=klobúk
 koště=metla
 Venku prší!=Vonku prší!
 Co si oblečeme?=Čo si oblečieme?
-kabát=kabát
+pláštěnka=pláštenka
+bunda=bunda
+čepice=čiapka
 holínky=gumáky
 Venku sněží a je zima, brrr!=Vonku sneží a je zima, brrr!
-rukavice=rukavice
 zimní boty=zimné topánky
 Svítí sluníčko a je horko!=Svieti slniečko a je horúco!
 Co si vezmeme?=Čo si vezmeme?
@@ -513,10 +517,10 @@ teploměr=teplomer
 lék=liek
 náplast=náplasť
 pusinka=pusinka
-Medvídkovi není dobře.=Mackovi nie je dobre.
-Změříme mu teplotu!=Zmeriame mu teplotu!
+Poslechneme srdíčko!=Vypočujeme si srdiečko!
+Teď změříme teplotu.=Teraz zmeriame teplotu.
+Pomůže lék.=Pomôže liek.
 Má horečku!=Má horúčku!
-Dáme mu lék.=Dáme mu liek.
 Mňam, sladký sirup.=Mňam, sladký sirup.
 A teď náplast na bolavé koleno.=A teraz náplasť na boľavé koleno.
 Ještě pusinku na zahojení!=Ešte pusinku na zahojenie!
