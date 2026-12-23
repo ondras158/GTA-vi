@@ -166,7 +166,7 @@ namespace Bublinky
             double r0 = 0; var a = toolbarPos(STEPS, 0); var b = toolbarPos(STEPS, STEPS - 1); r0 = a.r; ctx.fillStyle = "rgba(255,253,247,.94)"; rrect(ctx, a.x - r0 - 16, a.y - r0 - 10, b.x - a.x + r0 * 2 + 32, r0 * 2 + 20, 30); ctx.fill();
             for (int i = 0; i < STEPS; i++)
             {
-                var p = toolbarPos(STEPS, i); bool act = i == step && !busy, past = i < step; double r = p.r * (act ? 1 + 0.05 * Math.sin(t * 5) : 0.86); flat(p.x, p.y, r, r, act ? "#ffe7a3" : past ? "#d6f3cf" : "#eef1f8"); if (act) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+                var p = toolbarPos(STEPS, i); bool act = i == step && !busy, past = i < step; double r = p.r * (act ? 1 + 0.05 * Math.sin(t * 5) : 0.86); flat(p.x, p.y, r, r, act ? "#ffe7a3" : past ? "#d6f3cf" : "#eef1f8"); if (act) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = "#ff9a1f"; ctx.stroke(); }
                 if (!(i == step && (drag != null || fly != null))) { ctx.globalAlpha = act || past ? 1 : 0.4; double hop = act && idle > 3 ? Math.abs(Math.sin(t * 4)) * r * 0.25 : 0; tool(i, p.x, p.y - hop, r * 1.45); ctx.globalAlpha = 1; }
                 if (past) { double qx = p.x + r * 0.7, qy = p.y - r * 0.7; flat(qx, qy, 10, 10, "#3cc46e"); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(qx - 5, qy); ctx.lineTo(qx - 1, qy + 4); ctx.lineTo(qx + 5, qy - 4); ctx.stroke(); }
             }

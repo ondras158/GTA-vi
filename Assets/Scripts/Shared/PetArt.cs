@@ -12,14 +12,14 @@ namespace Bublinky
     {
         const double TAU = Math.PI * 2;
         public static readonly Pet[] PETS = {
-            new Pet { e = "🐶", n = "Pejsek", g = "m", c = "#f0c383", ear = "#b57b48", light = "#fff3e0", ears = "flop", bow = "#3d8bff" },
-            new Pet { e = "🐱", n = "Kočička", g = "f", c = "#ffb05e", ear = "#f39640", light = "#fff1dd", ears = "tri", bow = "#ff5a8c" },
-            new Pet { e = "🐷", n = "Prasátko", g = "n", c = "#ffb6ca", ear = "#ff9ab5", light = "#ffdce6", ears = "tri", bow = "#a066ff" },
-            new Pet { e = "🐻", n = "Medvěd", g = "m", c = "#b98154", ear = "#b98154", light = "#efd3ae", ears = "round", bow = "#3cc46e" },
+            new Pet { e = "🐶", n = "Pejsek", g = "m", c = "#ffc070", ear = "#a75f30", light = "#fff3e0", ears = "flop", bow = "#3d8bff" },
+            new Pet { e = "🐱", n = "Kočička", g = "f", c = "#ff9c33", ear = "#f58a1f", light = "#fff1dd", ears = "tri", bow = "#ff5a8c" },
+            new Pet { e = "🐷", n = "Prasátko", g = "n", c = "#ff9dbb", ear = "#ff7ea6", light = "#ffdce6", ears = "tri", bow = "#a066ff" },
+            new Pet { e = "🐻", n = "Medvěd", g = "m", c = "#b06a35", ear = "#b06a35", light = "#efd3ae", ears = "round", bow = "#3cc46e" },
             new Pet { e = "🐼", n = "Panda", g = "f", c = "#fbfaf7", ear = "#3a3645", light = "#ffffff", ears = "round", bow = "#ff5a4e" },
-            new Pet { e = "🐰", n = "Králíček", g = "m", c = "#efe9f2", ear = "#efe9f2", light = "#ffffff", ears = "long", bow = "#ff7eb6" },
-            new Pet { e = "🐘", n = "Slon", g = "m", c = "#a9bbd2", ear = "#9aaec9", light = "#d5e0ee", ears = "big", bow = "#ffc21a" },
-            new Pet { e = "🦁", n = "Lev", g = "m", c = "#ffc766", ear = "#f2ab45", light = "#fff0d2", ears = "round", bow = "#3d8bff" },
+            new Pet { e = "🐰", n = "Králíček", g = "m", c = "#ffffff", ear = "#ffffff", light = "#ffffff", ears = "long", bow = "#ff7eb6" },
+            new Pet { e = "🐘", n = "Slon", g = "m", c = "#8fb4e8", ear = "#82a6dc", light = "#d5e0ee", ears = "big", bow = "#ffc21a" },
+            new Pet { e = "🦁", n = "Lev", g = "m", c = "#ffbe3d", ear = "#ffbe3d", light = "#fff0d2", ears = "round", bow = "#3d8bff" },
         };
 
         /// <summary>Middle of the mouth, in head radii from the middle of the head.</summary>
@@ -29,8 +29,8 @@ namespace Bublinky
         public static void soft(double x, double y, double rx, double ry, string c, double lw, double rot = 0)
         {
             ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-            double m = Math.max(rx, ry); var g = ctx.createRadialGradient(-rx * 0.25, -ry * 0.35, m * 0.1, 0, 0, m * 1.05); g.addColorStop(0, shade(c, 0.28)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.13));
-            ctx.fillStyle = g; ctx.fill(); if (lw > 0) { ctx.lineWidth = lw; ctx.strokeStyle = shade(c, -0.42); ctx.stroke(); }
+            double m = Math.max(rx, ry); var g = ctx.createRadialGradient(-rx * 0.25, -ry * 0.35, m * 0.1, 0, 0, m * 1.05); g.addColorStop(0, shade(c, 0.16)); g.addColorStop(0.6, c); g.addColorStop(1, shade(c, -0.1));
+            ctx.fillStyle = g; ctx.fill(); if (lw > 0) { ctx.lineWidth = lw; ctx.strokeStyle = shade(c, -0.42); if (!Ctx.lineArt) { ctx.lineWidth = lw * 0.7; ctx.strokeStyle = shade(c, -0.14); } ctx.stroke(); }
             ctx.restore();
         }
         public static void flat(double x, double y, double rx, double ry, string c, double rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fillStyle = c; ctx.fill(); }
@@ -57,7 +57,7 @@ namespace Bublinky
 
         public static void tail(Pet pet, double x, double y, double s, bool glad)
         {
-            double lw = Math.max(2.5, s * 0.045);
+            double lw = Math.max(0.6, s * 0.012);
             // tail behind the back
             if (pet.e != "🐼" && pet.e != "🐻")
             {
@@ -70,7 +70,7 @@ namespace Bublinky
         /// <summary>The head with ears (and a mane), centred at (x, y); s = its radius.</summary>
         public static void head(Pet pet, double x, double y, double s, PetFace f)
         {
-            double lw = Math.max(2.5, s * 0.045), fluff = f.fluff, lookX = f.lookX, lookY = f.lookY; bool glad = f.mood == "glad", squint = f.mood == "squint", sad = f.mood == "sad";
+            double lw = Math.max(0.6, s * 0.012), fluff = f.fluff, lookX = f.lookX, lookY = f.lookY; bool glad = f.mood == "glad", squint = f.mood == "squint", sad = f.mood == "sad";
             if (pet.e == "🦁") for (int i = 0; i < 15; i++) { double a = i * TAU / 15 + Math.sin(t * 1.5) * 0.02; soft(x + Math.cos(a) * s * 1.02, y + Math.sin(a) * s * 0.98, s * (0.31 + fluff * 0.05), s * (0.31 + fluff * 0.05), i % 2 == 0 ? "#d98632" : "#c9792b", lw * 0.8); }
             // dry fur stands up: little tufts grow around the head while the child blow-dries
             else if (fluff > 0.03) for (int i = 0; i < 20; i++) { double a = i * TAU / 20; soft(x + Math.cos(a) * s * (0.86 + 0.16 * fluff), y + Math.sin(a) * s * (0.81 + 0.16 * fluff), s * 0.17, s * 0.17, pet.c, lw * 0.8); }
@@ -80,7 +80,7 @@ namespace Bublinky
             foreach (var sd in new[] { -1, 1 }) if (pet.ears == "flop") ear(pet, x, y, s, sd, lw, f);
             // markings
             if (pet.e == "🐶") flat(x + s * 0.4, y - s * 0.22, s * 0.3, s * 0.3, "#d49a5c", 0.3);
-            if (pet.e == "🐼") foreach (var sd in new[] { -1, 1 }) flat(x + sd * s * 0.38, y - s * 0.16, s * 0.24, s * 0.3, "#3a3645", sd * 0.5);
+            if (pet.e == "🐼") foreach (var sd in new[] { -1, 1 }) flat(x + sd * s * 0.4, y - s * 0.15, s * 0.27, s * 0.33, "#3a3645", sd * 0.5);
             if (pet.e == "🐱") { ctx.strokeStyle = "#dd7a26"; ctx.lineWidth = s * 0.075; ctx.lineCap = "round"; for (int i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * s * 0.17, y - s * 0.84 + Math.abs(i) * s * 0.03); ctx.lineTo(x + i * s * 0.14, y - s * 0.6); ctx.stroke(); } }
             // muzzle and nose
             if (pet.e == "🐷") { soft(x, y + s * 0.24, s * 0.34, s * 0.24, "#ff94b0", lw * 0.8); foreach (var sd in new[] { -1, 1 }) flat(x + sd * s * 0.12, y + s * 0.24, s * 0.055, s * 0.085, "#c4496d"); }
@@ -98,8 +98,8 @@ namespace Bublinky
                 else if (blink) { ctx.beginPath(); ctx.moveTo(ex - s * 0.09, ey); ctx.lineTo(ex + s * 0.09, ey); ctx.stroke(); }
                 else
                 {
-                    if (pet.e == "🐼") flat(ex, ey, s * 0.145, s * 0.165, "#ffffff");
-                    flat(ex + lx, ey + ly, s * 0.115, s * 0.14, INK); flat(ex + lx + s * 0.035, ey + ly - s * 0.05, s * 0.045, s * 0.045, "#ffffff"); flat(ex + lx - s * 0.035, ey + ly + s * 0.055, s * 0.02, s * 0.02, "#ffffff");
+                    if (pet.e == "🐼") flat(ex, ey, s * 0.19, s * 0.235, "#ffffff");
+                    flat(ex + lx, ey + ly, s * 0.16, s * 0.205, "#2a1a3a"); flat(ex + lx, ey + ly + s * 0.1, s * 0.1, s * 0.07, "rgba(150,110,220,.55)"); flat(ex + lx + s * 0.05, ey + ly - s * 0.075, s * 0.07, s * 0.077, "#ffffff"); flat(ex + lx - s * 0.06, ey + ly + s * 0.07, s * 0.028, s * 0.03, "#ffffff");
                 }
                 if (sad && !blink)
                 {

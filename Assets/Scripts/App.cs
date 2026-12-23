@@ -94,10 +94,10 @@ namespace Bublinky
             ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
             try
             {
-                current.update(dt); stepFx(dt);
-                current.draw();
+                // the menu covers the whole screen, so the game behind it rests
+                if (inGame) { current.update(dt); stepFx(dt); current.draw(); }
                 ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-                drawFx();
+                if (inGame) drawFx();
                 if (inGame) { drawGuide(dt); drawReward(dt); drawIris(dt); }
                 ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
                 if (!inGame) Menu.Draw(dt);
@@ -267,7 +267,7 @@ namespace Bublinky
             {
                 bool off = (b.kind == "sound" && !soundOn) || (b.kind == "music" && !musicOn);
                 ctx.globalAlpha = off ? 0.45 : 1;
-                ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,253,247,.8)"; ctx.fill();
+                string bc = b.kind == "home" ? "#ff8a1f" : b.kind == "sound" ? "#2f9cf5" : b.kind == "music" ? "#a05cf0" : "#3cc46e"; PetArt.flat(b.x, b.y + b.r * 0.1, b.r, b.r, "rgba(43,35,64,.25)"); PetArt.flat(b.x, b.y, b.r, b.r, "#ffffff"); PetArt.flat(b.x, b.y, b.r * 0.85, b.r * 0.85, shade(bc, -0.14)); PetArt.flat(b.x, b.y - b.r * 0.06, b.r * 0.83, b.r * 0.78, bc);
                 Icons.Draw(b.kind, b.x, b.y, b.r * (BtnSize >= 60 ? 28.0 / 60 : 24.0 / 48));
                 if (holdBtn == b)
                 {

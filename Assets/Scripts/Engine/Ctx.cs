@@ -563,9 +563,9 @@ namespace Bublinky
             if (strokeIt)
             {
                 double r = st.lineWidth / 2;
-                for (int k = 0; k < 12; k++)
+                int n = r * st.m.Scale > 5 ? 28 : 12; for (int k = 0; k < n; k++)
                 {
-                    double a = k * System.Math.PI / 6;
+                    double a = k * 2 * System.Math.PI / n;
                     TextDraw.Draw(text, st.font, m.Mul(new Mat(1, 0, 0, 1, System.Math.Cos(a) * r, System.Math.Sin(a) * r)), c, Blend(false), false);
                 }
                 TextDraw.Draw(text, st.font, m, c, Blend(false), false);

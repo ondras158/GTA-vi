@@ -9,7 +9,7 @@ namespace Bublinky
         {
             double k = half / 12;
             ctx.save(); ctx.translate(cx - 12 * k, cy - 12 * k); ctx.scale(k, k);
-            ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+            ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
             switch (kind)
             {
                 case "home":
@@ -29,7 +29,7 @@ namespace Bublinky
                     ctx.beginPath(); ctx.moveTo(7, 5.5); ctx.lineTo(18, 3); ctx.lineTo(18, 6.6); ctx.lineTo(9, 8.2); ctx.lineTo(7, 8.6); ctx.closePath(); ctx.fill();
                     break;
                 case "clear":
-                    ctx.beginPath(); ctx.moveTo(6, 3); ctx.lineTo(15, 3); ctx.lineTo(19, 7); ctx.lineTo(19, 21); ctx.lineTo(6, 21); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(6, 3); ctx.lineTo(15, 3); ctx.lineTo(19, 7); ctx.lineTo(19, 21); ctx.lineTo(6, 21); ctx.closePath(); ctx.stroke();
                     ctx.beginPath(); ctx.moveTo(15, 3); ctx.lineTo(15, 7); ctx.lineTo(19, 7); ctx.stroke();
                     ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(12, 17); ctx.moveTo(8.5, 13.5); ctx.lineTo(15.5, 13.5); ctx.stroke();
                     break;

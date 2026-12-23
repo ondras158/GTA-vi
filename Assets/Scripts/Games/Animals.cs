@@ -88,8 +88,8 @@ namespace Bublinky
                 bool active = tb.i == hab;
                 ctx.beginPath(); ctx.arc(tb.x, tb.y, tb.r * (active ? 1 : 0.86), 0, Math.PI * 2);
                 ctx.fillStyle = active ? "#ffe7a3" : "#f1ecf9"; ctx.fill();
-                if (active) { ctx.lineWidth = 3; ctx.strokeStyle = "#2b2340"; ctx.stroke(); }
-                emoji(tb.h.icon, tb.x, tb.y + 1, tb.r * 1.15);
+                if (active) { ctx.lineWidth = 4; ctx.strokeStyle = "#ff9a1f"; ctx.stroke(); }
+                if (tb.i == 1) Scenes.tree(tb.x, tb.y + tb.r * 0.72, tb.r * 0.85); else Toon.face(new[] { "🐄", "", "🦁", "🐟" }[tb.i], tb.x, tb.y, tb.r * 1.5);
             }
         }
         public override void down(double x, double y, int id)

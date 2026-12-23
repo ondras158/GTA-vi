@@ -443,21 +443,9 @@ namespace Bublinky
         }
         static void desk()
         {
-            var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#bfe6ff"); g.addColorStop(0.6, "#e6f5ff"); g.addColorStop(1, "#fff1f6");
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-            // soft clouds
-            ctx.fillStyle = "rgba(255,255,255,.75)";
-            foreach (var (cx, cy, r) in new[] { (W * 0.08, H * 0.3, 40.0), (W * 0.9, H * 0.22, 52.0), (W * 0.78, H * 0.5, 30.0) })
-            {
-                ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.arc(cx + r * 0.9, cy + r * 0.15, r * 0.75, 0, TAU); ctx.arc(cx - r * 0.85, cy + r * 0.2, r * 0.65, 0, TAU); ctx.fill();
-            }
-            // rolling hills
-            foreach (var (yy, col, amp, ph) in new[] { (0.8, "#bfe8b0", 26.0, 0.0), (0.88, "#a3dc93", 20.0, 2.0) })
-            {
-                ctx.beginPath(); ctx.moveTo(0, H);
-                for (double x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * yy + Math.sin(x / W * TAU * 1.3 + ph) * amp);
-                ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
-            }
+            double k = Math.min(W, H); Scenes.vfill(0, 0, W, H, "#45bcff", "#d3f3ff");
+            Scenes.cloud(W * 0.08, H * 0.3, k * 0.07); Scenes.cloud(W * 0.92, H * 0.24, k * 0.08); Scenes.cloud(W * 0.8, H * 0.52, k * 0.05);
+            Scenes.hill(H * 0.8, k * 0.03, 1.3, 0, "#b4ec5c"); foreach (var u in new[] { 0.04, 0.93 }) Scenes.tree(u * W, H * 0.86, k * 0.13); Scenes.hill(H * 0.88, k * 0.025, 1.3, 2, "#84dc3f", "#46b52f");
             // confetti dots
             var cols = new[] { "#ffc21a", "#ff7eb6", "#7cc6f0", "#a066ff", "#3cc46e" };
             for (int i = 0; i < 22; i++) { double x = (i * 157 + 30) % W, y = (i * 97 + 40) % (H * 0.75); ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3) * 2, 0, TAU); ctx.fillStyle = cols[i % 5]; ctx.fill(); }

@@ -27,11 +27,9 @@ namespace Bublinky
             if (guide.k < 0.02) return;
             double R = 28 * U, x = 14 + R - (1 - guide.k) * R * 4, y = TOP + R - 2 - Math.abs(Math.sin(guide.jump * Math.PI * 3)) * 14;
             ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 3) * 0.06);
-            foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(sd * R * 0.42, R * 0.98, R * 0.26, R * 0.14, 0, 0, Math.PI * 2); ctx.fillStyle = "#d63e34"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#2b2340"; ctx.stroke(); }
-            foreach (var sd in new[] { -1, 1 }) { ctx.save(); ctx.translate(sd * R * 0.92, R * 0.15); ctx.rotate(sd * (0.6 + (sd > 0 ? Math.sin(t * 9) * 0.6 : 0))); ctx.beginPath(); ctx.ellipse(0, -R * 0.28, R * 0.16, R * 0.32, 0, 0, Math.PI * 2); ctx.fillStyle = "#ff5a4e"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#2b2340"; ctx.stroke(); ctx.restore(); }
+            foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(sd * R * 0.42, R * 0.98, R * 0.26, R * 0.14, 0, 0, Math.PI * 2); ctx.fillStyle = "#d63e34"; ctx.fill();}
+            foreach (var sd in new[] { -1, 1 }) { ctx.save(); ctx.translate(sd * R * 0.92, R * 0.15); ctx.rotate(sd * (0.6 + (sd > 0 ? Math.sin(t * 9) * 0.6 : 0))); ctx.beginPath(); ctx.ellipse(0, -R * 0.28, R * 0.16, R * 0.32, 0, 0, Math.PI * 2); ctx.fillStyle = "#ff5a4e"; ctx.fill(); ctx.restore(); }
             drawBuddy("#ff5a4e", "#d63e34", "circle", R, 0.5);
-            ctx.beginPath(); ctx.arc(R * 0.55, -R * 0.6, R * 0.1, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fill();
-            ctx.fillStyle = "#7a1d2e"; ctx.beginPath(); ctx.ellipse(0, R * 0.3, R * 0.17, R * (0.05 + 0.11 * Math.abs(Math.sin(t * 13))), 0, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
             ctx.globalAlpha = guide.k;
             ctx.font = $"700 {Math.round(16 * U)}px Nunito";
@@ -53,7 +51,7 @@ namespace Bublinky
             iris = Math.min(1, iris + dt * 1.8);
             double r = (1 - Math.pow(1 - iris, 3)) * Math.hypot(W, H) * 0.55;
             ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(W / 2, H / 2, Math.max(1, r), 0, Math.PI * 2, true);
-            ctx.fillStyle = "#ff7eb6"; ctx.fill("evenodd");
+            ctx.fillStyle = "#8b5cf6"; ctx.fill("evenodd");
             if (iris >= 1) iris = 0;
         }
 
@@ -169,6 +167,7 @@ namespace Bublinky
         /// <summary>A drawn animal for an emoji, falling back to the emoji sticker.</summary>
         public static void animalArt(string e, double x, double y, double size)
         {
+            if (Toon.Has(e) && !Ctx.lineArt) { Toon.face(e, x, y, size); return; }
             if (ART_BY_EMOJI.TryGetValue(e, out var n) && drawlearn != null && drawlearn.art(n, x, y, size)) return;
             emoji(e, x, y, size * 0.85);
         }
