@@ -129,7 +129,7 @@ namespace Bublinky
         public static readonly Dictionary<string, string> GAME_NAMES = new Dictionary<string, string> {
             { "bubbles", "Bublinky" }, { "animals", "Zvířátka" }, { "peek", "Kuk!" }, { "colors", "Barvičky" }, { "xylo", "Hudba" }, { "paint", "Malování" },
             { "feed", "Krmení" }, { "cars", "Autíčka" }, { "memory", "Pexeso" }, { "count", "Počítání" }, { "shadows", "Stíny" }, { "puzzle", "Skládačka" },
-            { "brands", "Značky aut" }, { "brandsSmall", "Značky aut" }, { "drawlearn", "Kreslení" }, { "bath", "Koupání" }, { "snowman", "Sněhulák" }, { "dress", "Oblékání" },
+            { "ride", "Veselá jízda" }, { "brandsSmall", "Značky aut" }, { "drawlearn", "Kreslení" }, { "bath", "Koupání" }, { "snowman", "Sněhulák" }, { "dress", "Oblékání" },
             { "doctor", "Doktor" }, { "wash", "Myčka" }, { "sortColors", "Uklízení" }, { "sortCats", "Třídění" }, { "cake", "Dort" }, { "garden", "Zahrádka" }, { "dots", "Spoj tečky" } };
 
         public static void Register(string name, Game g) { g.id = name; games[name] = g; }

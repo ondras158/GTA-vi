@@ -28,7 +28,7 @@ namespace Bublinky
             G.Register("dress", new Dress());
             G.Register("doctor", new Doctor());
             G.Register("drawlearn", new DrawLearn());
-            G.Register("brands", new Brands(false));
+            G.Register("ride", new Ride());
             G.Register("brandsSmall", new Brands(true));
         }
     }

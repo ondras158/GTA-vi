@@ -20,7 +20,7 @@ namespace Bublinky
             ["drawlearn"] = () => { card(58, 66, 88, 96, -0.07, "#fffdf0", () => { ctx.save(); ctx.translate(0, 2); drawBuddy(KINDS[4], "heart", 27, 1.5); ctx.restore(); }); ctx.save(); ctx.translate(101, 78); ctx.rotate(0.5); drawCrayon(0, 0, 20, 78, "#3d8bff", false); ctx.restore(); },
             ["paint"] = () => { foreach (var (c, r, x) in new[] { ("#ff4b4b", -0.32, 32.0), ("#3cc46e", 0.32, 96.0), ("#ffc21a", 0.0, 64.0) }) { ctx.save(); ctx.translate(x, 68); ctx.rotate(r); drawCrayon(0, 0, 28, 104, c, false); ctx.restore(); } },
             ["cars"] = () => drawVehicle("car", 64, 104, 126, new VOpt { face = 1, col = "#ff4b4b", rot = 0.4 }),
-            ["brands"] = () => { drawVehicle("suv", 64, 108, 126, new VOpt { face = 1, col = "#3cc46e" }); sign(98, 32); },
+            ["ride"] = () => { flat(64, 104, 58, 14, "#ffdb8a"); flat(64, 107, 58, 12, "#f3bd5b"); ToonCar.draw("race", "#ff4b4b", "🐻", 62, 106, 104, 0.3, false, -0.09); star(108, 30, 12, "#ffd12e"); star(20, 26, 8, "#ffffff"); },
             ["brandsSmall"] = () => { drawVehicle("car", 64, 108, 126, new VOpt { face = 1, col = "#ff8a1f" }); sign(98, 34); },
             ["animals"] = () => Toon.animal("🐄", 64, 66, 122, 0.55),
             ["feed"] = () => { Toon.animal("🐵", 54, 64, 116); foodArt("🍌", 101, 90, 50); },
