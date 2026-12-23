@@ -105,6 +105,7 @@ Pexeso=Pexeso
 Kuk!=Kuk!
 Koupání=Kúpanie
 Myčka=Umyváreň
+MYČKA=UMYVÁREŇ
 Sněhulák=Snehuliak
 Dort=Torta
 Zahrádka=Záhradka

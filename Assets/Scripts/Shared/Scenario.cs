@@ -22,6 +22,12 @@ namespace Bublinky
                 }
         }
         public void mark(double px, double py, double rad) { foreach (var c in cells) if (!c.hit && Math.hypot(px - c.x, py - c.y) < rad) { c.hit = true; hits++; } }
+        /// <summary>The nearest spot to (x, y) that has not been rubbed yet.</summary>
+        public (double x, double y)? miss(double x, double y)
+        {
+            Cell m = null; foreach (var c in cells) if (!c.hit && (m == null || Math.hypot(c.x - x, c.y - y) < Math.hypot(m.x - x, m.y - y))) m = c;
+            return m == null ? ((double, double)?)null : (m.x, m.y);
+        }
         public double ratio() => cells.Count > 0 ? (double)hits / cells.Count : 1;
     }
 
@@ -53,11 +59,16 @@ namespace Bublinky
 
         public static Cover makeCover(double x0, double y0, double w, double h, Func<double, double, bool> inside, int n) => new Cover(x0, y0, w, h, inside, n);
 
+        static readonly Dictionary<string, float[][]> noises = new Dictionary<string, float[][]>(); static int noiseTake;
         /// <summary>A short burst of band-passed noise (water, scrubbing).</summary>
         public static void noise(double d, double vol, double freq, double delay = 0)
         {
             if (!soundOn || Synth.I == null) return;
             const int SR = 22050;
+            // rubbing asks for this many times a second: keep a few takes of each sound instead of rendering (and, in the browser, storing) a new one every time
+            freq = Math.round(freq / 200) * 200; if (freq < 200) freq = 200;
+            string key = d + "|" + vol + "|" + freq + "|" + (noiseTake++ % 3);
+            if (noises.TryGetValue(key, out var old)) { Synth.I.Play(old, SR, 1, null, delay); return; }
             int n = (int)((d + 0.05) * SR);
             var buf = new float[n];
             double w = 2 * System.Math.PI * freq / SR, cs = System.Math.Cos(w), al = System.Math.Sin(w) / (2 * 0.8), a0 = 1 + al;
@@ -71,7 +82,7 @@ namespace Bublinky
                 double y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y;
                 buf[i] = (float)(y * g);
             }
-            Synth.I.Play(new[] { buf }, SR, 1, null, delay);
+            Synth.I.Play(noises[key] = new[] { buf }, SR, 1, null, delay);
         }
 
         /// <summary>Bottom bar showing the steps of a task as tool icons.</summary>
@@ -98,6 +109,7 @@ namespace Bublinky
         public static void drawProgress(double r)
         {
             double w = Math.min(W - 190, 240), x = W / 2 - w / 2, y = TOP - 40;
+            if (W < 560) { x = 84; w = W - 84 - 132; } // between the corner buttons
             ctx.fillStyle = "rgba(255,253,247,.85)"; rrect(ctx, x - 4, y - 4, w + 8, 20, 10); ctx.fill();
             ctx.fillStyle = "#3cc46e"; rrect(ctx, x, y, Math.max(12, w * Math.min(1, r)), 12, 6); ctx.fill();
         }
