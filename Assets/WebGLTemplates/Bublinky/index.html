@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="sk">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -27,7 +27,7 @@
     <div id="loading">
       <img src="TemplateData/icons/icon-512.png" alt="">
       <div class="bar"><div class="fill" id="fill"></div></div>
-      <div class="txt" id="txt">Nafukuju bublinky…</div>
+      <div class="txt" id="txt">Nafukujem bublinky…</div>
     </div>
     <div id="warn"></div>
     <script>
@@ -84,7 +84,7 @@
         }).then(function () {
           document.getElementById("loading").style.display = "none";
         }).catch(function (message) {
-          document.getElementById("txt").textContent = "Hru se nepodařilo spustit: " + message;
+          document.getElementById("txt").textContent = "Hru sa nepodarilo spustiť: " + message;
         });
       };
       document.body.appendChild(script);

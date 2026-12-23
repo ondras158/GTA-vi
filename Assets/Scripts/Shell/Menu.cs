@@ -33,9 +33,9 @@ namespace Bublinky
         static double helloY, albumY, albumW, albumH, tilesY, noteY, noteH;
         public static bool albumOpen;
 
-        static readonly (string w, bool b)[] NOTE = Words("Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Domečkem vlevo nahoře se vrátíte do menu. Zvuk, hudba a nový papír fungují jen", false)
+        static (string w, bool b)[] NOTE => Words("Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Domečkem vlevo nahoře se vrátíte do menu. Zvuk, hudba a nový papír fungují jen", false)
             .Concat(Words("po podržení.", true)).ToArray();
-        static IEnumerable<(string, bool)> Words(string s, bool b) => s.Split(' ').Select(w => (w, b));
+        static IEnumerable<(string, bool)> Words(string s, bool b) => Lang.T(s).Split(' ').Select(w => (w, b));
 
         public static void OnShow() { Layout(); }
 
@@ -92,14 +92,14 @@ namespace Bublinky
         }
 
         // ---------- input ----------
-        static int ptr = -1; static double downX, downY, lastY, lastMoveT; static bool dragging; static Tile pressed; static bool pressedAlbum, pressedClose; static int pressedSticker = -1;
+        static int ptr = -1; static double downX, downY, lastY, lastMoveT; static bool dragging; static Tile pressed; static bool pressedLang, pressedAlbum, pressedClose; static int pressedSticker = -1;
         static readonly double[] stickerPop = new double[64];
 
         public static void Down(double x, double y, int id)
         {
             if (ptr != -1) return;
             ptr = id; downX = x; downY = y; lastY = y; dragging = false; scrollV = 0; lastMoveT = now();
-            pressed = null; pressedAlbum = pressedClose = false; pressedSticker = -1;
+            pressed = null; pressedAlbum = pressedClose = pressedLang = false; pressedSticker = -1;
             if (albumOpen)
             {
                 if (InRect(x, y, closeRect)) pressedClose = true;
@@ -108,13 +108,14 @@ namespace Bublinky
             }
             double cy = y + scroll;
             if (x >= albumRect.x && x <= albumRect.x + albumRect.w && cy >= albumRect.y && cy <= albumRect.y + albumRect.h) { pressedAlbum = true; return; }
+            if (InRect(x, cy, langRect)) { pressedLang = true; return; }
             pressed = tiles.FirstOrDefault(tl => x >= tl.x && x <= tl.x + tl.w && cy >= tl.y && cy <= tl.y + tl.h + 8);
         }
 
         public static void Move(double x, double y, int id)
         {
             if (id != ptr) return;
-            if (!dragging && Math.hypot(x - downX, y - downY) > 10) { dragging = true; pressed = null; pressedAlbum = pressedClose = false; pressedSticker = -1; }
+            if (!dragging && Math.hypot(x - downX, y - downY) > 10) { dragging = true; pressed = null; pressedAlbum = pressedClose = pressedLang = false; pressedSticker = -1; }
             if (dragging)
             {
                 double dy = y - lastY, n = now();
@@ -143,6 +144,7 @@ namespace Bublinky
                 pressedSticker = -1; pressedClose = false;
                 return;
             }
+            if (pressedLang) { pressedLang = false; Lang.Toggle(); Layout(); chime(); App.Toast(Lang.sk ? "Slovenčina" : "Čeština"); return; }
             if (pressedAlbum) { pressedAlbum = false; albumOpen = true; albumScroll = 0; chime(); return; }
             if (pressed != null) { var g = pressed.game; pressed = null; startGame(g); }
         }
@@ -154,7 +156,7 @@ namespace Bublinky
         }
 
         struct R { public double x, y, w, h; }
-        static R albumRect, closeRect, albumPanel;
+        static R langRect, albumRect, closeRect, albumPanel;
         static double albumScroll, albumMax;
         static bool InRect(double x, double y, R r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
@@ -242,6 +244,12 @@ namespace Bublinky
             ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.textBaseline = "middle";
             ctx.font = $"{albumFs}px emoji"; ctx.fillText("⭐", x + padX, cy);
             ctx.font = $"800 {albumFs}px \"Baloo 2\""; ctx.fillText(a, x + padX + ws, cy); ctx.fillText(b, x + padX + ws + wa, cy);
+            // language switch: shows the current language, a tap changes it
+            double lw = albumFs * 2.9, lx = x + albumW + 10, lp = pressedLang ? 3 : 0;
+            langRect = new R { x = lx, y = albumY, w = lw, h = albumH };
+            rrect(ctx, lx, albumY + 4, lw, albumH, albumH / 2); ctx.fillStyle = "#7fb1e8"; ctx.fill();
+            rrect(ctx, lx, albumY + lp, lw, albumH, albumH / 2); ctx.fillStyle = "#dff0ff"; ctx.fill();
+            ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.fillText(Lang.Code, lx + lw / 2, albumY + lp + albumH / 2);
         }
 
         // ---------- tile icons (drawn once into small layers) ----------
@@ -293,14 +301,15 @@ namespace Bublinky
             else emoji(tl.icon, 0, 0, iconS * 0.82);
             ctx.globalAlpha = 1;
             ctx.restore();
+            string label = Lang.T(tl.label);
             ctx.font = $"800 {tileFs}px \"Baloo 2\""; ctx.fillStyle = ready ? INK : "rgba(43,35,64,.45)"; ctx.textAlign = "center"; ctx.textBaseline = "top";
             double ty = iy + iconS / 2 + 6;
-            if (ctx.measureText(tl.label).width > tl.w - 16 && tl.label.Contains(" "))
+            if (ctx.measureText(label).width > tl.w - 16 && label.Contains(" "))
             {
-                int sp = tl.label.IndexOf(' ');
-                ctx.fillText(tl.label.Substring(0, sp), cx, ty); ctx.fillText(tl.label.Substring(sp + 1), cx, ty + tileFs * 1.1);
+                int sp = label.IndexOf(' ');
+                ctx.fillText(label.Substring(0, sp), cx, ty); ctx.fillText(label.Substring(sp + 1), cx, ty + tileFs * 1.1);
             }
-            else ctx.fillText(tl.label, cx, ty + tileFs * 0.55);
+            else ctx.fillText(label, cx, ty + tileFs * 0.55);
         }
 
         static void DrawNote()

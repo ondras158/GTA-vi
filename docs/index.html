@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="sk">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -27,7 +27,7 @@
     <div id="loading">
       <img src="TemplateData/icons/icon-512.png" alt="">
       <div class="bar"><div class="fill" id="fill"></div></div>
-      <div class="txt" id="txt">Nafukuju bublinky…</div>
+      <div class="txt" id="txt">Nafukujem bublinky…</div>
     </div>
     <div id="warn"></div>
     <script>
@@ -58,9 +58,9 @@
       var buildUrl = "Build";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/5e4086944484288426a4293763ed062b.data.unityweb",
+        dataUrl: buildUrl + "/3c1b75de57176701e98f35f934bc74d2.data.unityweb",
         frameworkUrl: buildUrl + "/cf95010c59e14b46eab3ad9fb07ea098.framework.js.unityweb",
-        codeUrl: buildUrl + "/d34d954eb3b61d314a487c1f46f1e999.wasm.unityweb",
+        codeUrl: buildUrl + "/6a338d218a9592a609bcb5c6ce906f2c.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Bublinky",
         productName: "Bublinky",
@@ -72,14 +72,14 @@
         },
       };
       var script = document.createElement("script");
-      script.src = buildUrl + "/c06297ca7de349469cbd898c8a4f830e.loader.js";
+      script.src = buildUrl + "/b14fd64ce4ee693584d1272de5472233.loader.js";
       script.onload = function () {
         createUnityInstance(canvas, config, function (p) {
           document.getElementById("fill").style.width = Math.round(100 * p) + "%";
         }).then(function () {
           document.getElementById("loading").style.display = "none";
         }).catch(function (message) {
-          document.getElementById("txt").textContent = "Hru se nepodařilo spustit: " + message;
+          document.getElementById("txt").textContent = "Hru sa nepodarilo spustiť: " + message;
         });
       };
       document.body.appendChild(script);

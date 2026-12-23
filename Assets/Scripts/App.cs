@@ -34,7 +34,7 @@ namespace Bublinky
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             Application.targetFrameRate = 60;
             Input.multiTouchEnabled = true;
-            Gfx.Init(); TextDraw.Init();
+            Lang.Init(); Gfx.Init(); TextDraw.Init();
             gameObject.AddComponent<Synth>();
 
             foreach (var c in FindObjectsByType<Camera>(FindObjectsInactive.Exclude)) c.enabled = false;
@@ -277,7 +277,7 @@ namespace Bublinky
 
         // ---------- toast ----------
         static string toastText = ""; static double toastUntil, toastK;
-        public static void Toast(string text) { toastText = text; toastUntil = now() + 1800; }
+        public static void Toast(string text) { toastText = Lang.T(text); toastUntil = now() + 1800; }
         void DrawToast(double dt)
         {
             toastK += ((now() < toastUntil ? 1 : 0) - toastK) * Math.min(1, dt * 12);

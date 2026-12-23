@@ -38,7 +38,7 @@ namespace Bublinky
         public static Img Raw(string key)
         {
             if (raw.TryGetValue(key, out var img)) return img;
-            var t = Resources.Load<Texture2D>("Emoji/" + key);
+            Gfx.Flush(); var t = Resources.Load<Texture2D>("Emoji/" + key);
             img = t ? new Img(t) { d = RawSize } : null;
             raw[key] = img;
             return img;
@@ -47,7 +47,7 @@ namespace Bublinky
         public static Img Sticker(string key)
         {
             if (sticker.TryGetValue(key, out var img)) return img;
-            var t = Resources.Load<Texture2D>("Sticker/" + key);
+            Gfx.Flush(); var t = Resources.Load<Texture2D>("Sticker/" + key);
             img = t ? new Img(t) : null;
             sticker[key] = img;
             return img;

@@ -362,6 +362,8 @@ namespace Bublinky
             }
             return true;
         }
+        /// <summary>In Slovak D is for "darček" and K for "koník" (torta and mačka start with other letters).</summary>
+        static string letterPic(Pic p) => !Lang.sk ? p.e : p.n == "D" ? "🎁" : p.n == "K" ? "🐴" : p.e;
         static void drawPencil(double x, double y)
         {
             ctx.save(); ctx.translate(x, y); ctx.rotate(-0.75);
@@ -506,7 +508,7 @@ namespace Bublinky
                     {
                         ctx.font = $"800 {Math.round(c.s * 0.58)}px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                         ctx.fillStyle = PALETTE[ci % 8].c; ctx.fillText(c.p.n, c.x + c.s * 0.42, c.y + c.s * 0.52);
-                        emoji(c.p.e, c.x + c.s * 0.76, c.y + c.s * 0.74, c.s * 0.3);
+                        emoji(letterPic(c.p), c.x + c.s * 0.76, c.y + c.s * 0.74, c.s * 0.3);
                     }
                     else
                     {
@@ -560,7 +562,7 @@ namespace Bublinky
                 if (pic.letter)
                 {
                     double k = easeBack(Math.min(1, wordK)), ex = W > H ? b.x + b.s + 10 : b.x + b.s * 0.86, ey = W > H ? b.y + b.s * 0.75 : b.y + b.s * 0.92;
-                    ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); emoji(pic.e, 0, 0, b.s * 0.3); ctx.restore();
+                    ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); emoji(letterPic(pic), 0, 0, b.s * 0.3); ctx.restore();
                 }
                 if (phase == "color")
                 {

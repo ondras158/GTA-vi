@@ -290,6 +290,7 @@ namespace Bublinky
         static readonly Dictionary<string, Cached> layerCache = new Dictionary<string, Cached>();
         public static void cachedLayer(string name, string key, Action paint)
         {
+            key += Lang.Code; // layers may hold text
             int pw = (int)Math.round(W * DPR), ph = (int)Math.round(H * DPR);
             string full = key + "|" + W + "x" + H + "|" + DPR;
             layerCache.TryGetValue(name, out var c);

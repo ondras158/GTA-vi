@@ -1,8 +1,8 @@
 {
   "name": "Bublinky",
   "short_name": "Bublinky",
-  "description": "Minihry pro děti do 5 let.",
-  "lang": "cs",
+  "description": "Minihry pre deti do 5 rokov.",
+  "lang": "sk",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

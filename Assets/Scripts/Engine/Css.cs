@@ -138,6 +138,7 @@ namespace Bublinky
                 foreach (var s in sorted) sb.Append(s.Item1.ToString(CultureInfo.InvariantCulture)).Append(':').Append(s.Item2.ToString()).Append(';');
                 texKey = sb.ToString();
                 if (texCache.TryGetValue(texKey, out tex) && tex != null) return tex;
+                Gfx.Flush(); // no texture uploads inside an open batch
                 tex = new Texture2D(256, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 var px = new Color[256];
                 for (int i = 0; i < 256; i++)

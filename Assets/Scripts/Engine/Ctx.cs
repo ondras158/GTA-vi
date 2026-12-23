@@ -522,10 +522,10 @@ namespace Bublinky
         }
 
         // ---------- text ----------
-        public TextMetrics measureText(string text) => new TextMetrics { width = TextDraw.Measure(text, st.font) };
+        public TextMetrics measureText(string text) => new TextMetrics { width = TextDraw.Measure(Lang.T(text), st.font) };
 
-        public void fillText(string text, double x, double y, double maxWidth = 0) => TextAt(text, x, y, maxWidth, false);
-        public void strokeText(string text, double x, double y, double maxWidth = 0) => TextAt(text, x, y, maxWidth, true);
+        public void fillText(string text, double x, double y, double maxWidth = 0) => TextAt(Lang.T(text), x, y, maxWidth, false);
+        public void strokeText(string text, double x, double y, double maxWidth = 0) => TextAt(Lang.T(text), x, y, maxWidth, true);
 
         void TextAt(string text, double x, double y, double maxWidth, bool strokeIt)
         {

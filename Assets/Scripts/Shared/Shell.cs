@@ -10,7 +10,7 @@ namespace Bublinky
         // ---------- Guide mascot, music and screen transition ----------
         public sealed class Guide { public string text = ""; public double until, k, jump; }
         public static readonly Guide guide = new Guide();
-        public static void guideSay(string text) { guide.text = text; guide.until = now() / 1000 + 1.6 + text.Length * 0.055; }
+        public static void guideSay(string text) { text = Lang.T(text); guide.text = text; guide.until = now() / 1000 + 1.6 + text.Length * 0.055; }
 
         static List<string> wrapText(string text, double maxW)
         {

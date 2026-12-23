@@ -95,6 +95,7 @@ namespace Bublinky
             int req = Mathf.Clamp((int)System.Math.Round(size), 4, RequestMax);
             var style = bold ? FontStyle.Bold : FontStyle.Normal;
             double scale = size / req, w = 0;
+            Gfx.Flush(); // new glyphs upload the font texture, which in the browser would replace the texture of an open batch
             foreach (var r in Runs(text))
             {
                 if (r.emojiKey != null) { w += size * EmojiAdvance; continue; }
@@ -117,6 +118,7 @@ namespace Bublinky
             double x = 0;
             var runs = Runs(text);
             // make sure every glyph is in the texture before reading any coordinates
+            Gfx.Flush();
             foreach (var r in runs) if (r.text != null) font.RequestCharactersInTexture(r.text, req, style);
             Texture tex = font.material.mainTexture;
             foreach (var r in runs)
