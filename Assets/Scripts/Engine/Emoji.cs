@@ -11,7 +11,7 @@ namespace Bublinky
         public const int RawSize = 208;     // plain image: emoji centered with 15% padding (q * 1.3)
         public const int StickerSize = 244; // sticker: white outline and shadow around it (q * 1.3 + outline * 4)
 
-        static readonly Dictionary<string, Img> raw = new Dictionary<string, Img>(), sticker = new Dictionary<string, Img>();
+        static readonly Dictionary<string, Img> raw = new Dictionary<string, Img>(), food = new Dictionary<string, Img>(), sticker = new Dictionary<string, Img>();
         static readonly Dictionary<string, string> keyOf = new Dictionary<string, string>();
 
         public static bool IsEmojiStart(int cp) =>
@@ -41,6 +41,16 @@ namespace Bublinky
             Gfx.Flush(); var t = Resources.Load<Texture2D>("Emoji/" + key);
             img = t ? new Img(t) { d = RawSize } : null;
             raw[key] = img;
+            return img;
+        }
+
+        /// <summary>Glossy pictures of food and plants (Fluent Emoji by Microsoft, MIT licence); null when there is none.</summary>
+        public static Img Food(string key)
+        {
+            if (food.TryGetValue(key, out var img)) return img;
+            Gfx.Flush(); var t = Resources.Load<Texture2D>("Food/" + key);
+            img = t ? new Img(t) : null;
+            food[key] = img;
             return img;
         }
 

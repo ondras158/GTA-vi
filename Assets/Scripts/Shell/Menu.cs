@@ -11,19 +11,19 @@ namespace Bublinky
     {
         sealed class Tile { public string game, icon, label, bg, c; public double x, y, w, h; public int index; }
         static readonly Tile[] tiles = {
-            T("drawlearn", "🖌️", "Kreslení", "#ffe1ef", "#f59cc4"), T("paint", "🖍️", "Malování", "#ffe1ef", "#f59cc4"),
-            T("cars", "🚗", "Autíčka", "#e0f0ff", "#7fb2e8"), T("brands", "🚘", "Značky aut", "#e3e9f5", "#8f9bb0"),
-            T("brandsSmall", "🚘", "Lehké značky", "#e3e9f5", "#8f9bb0"), T("animals", "🐮", "Zvířátka", "#fff1c9", "#f2c14e"),
-            T("feed", "🥕", "Krmení", "#ffe9d6", "#f5a66b"), T("memory", "🃏", "Pexeso", "#ece3ff", "#a98be8"),
-            T("peek", "🌳", "Kuk!", "#dcf5d6", "#86cf75"), T("bath", "🛁", "Koupání", "#d9f1ff", "#7fb2e8"),
-            T("wash", "🧽", "Myčka", "#dcefff", "#7fb2e8"), T("snowman", "⛄", "Sněhulák", "#eaf6ff", "#a9c9e8"),
-            T("cake", "🎂", "Dort", "#ffe1ef", "#f59cc4"), T("garden", "🌱", "Zahrádka", "#dcf5d6", "#86cf75"),
-            T("dress", "👕", "Oblékání", "#fff1c9", "#f2c14e"), T("doctor", "🩺", "Doktor", "#dff5ec", "#7ccaa8"),
-            T("bubbles", "🫧", "Bublinky", "#ffe3df", "#ff8f84"), T("colors", "🔴", "Barvičky", "#dfeaff", "#86aef5"),
-            T("xylo", "🎵", "Hudba", "#f0e3ff", "#bb94f2"), T("sortColors", "🧺", "Uklízení", "#fff1c9", "#f2c14e"),
-            T("sortCats", "📦", "Třídění", "#ffe9d6", "#f5a66b"), T("count", "🔢", "Počítání", "#fff0c4", "#e9bd45"),
-            T("shadows", "👤", "Stíny", "#e3e6ef", "#9aa3b5"), T("puzzle", "🧩", "Skládačka", "#dcf5e9", "#6fcca0"),
-            T("dots", "✏️", "Spoj tečky", "#fff1c9", "#f2c14e"),
+            T("drawlearn", "🖌️", "Kreslení", "#ff6fa8", "#ffffff"), T("paint", "🖍️", "Malování", "#ffb21f", "#ffffff"),
+            T("cars", "🚗", "Autíčka", "#35b3ff", "#ffffff"), T("ride", "🏁", "Veselá jízda", "#8b6cf5", "#ffffff"),
+            T("brandsSmall", "🚘", "Lehké značky", "#ff6b5c", "#ffffff"), T("animals", "🐮", "Zvířátka", "#5ccf3f", "#ffffff"),
+            T("feed", "🥕", "Krmení", "#ffc62e", "#ffffff"), T("memory", "🃏", "Pexeso", "#ff6fa8", "#ffffff"),
+            T("peek", "🌳", "Kuk!", "#35b3ff", "#ffffff"), T("bath", "🛁", "Koupání", "#2fc4d6", "#ffffff"),
+            T("wash", "🧽", "Myčka", "#8b6cf5", "#ffffff"), T("snowman", "⛄", "Sněhulák", "#4f9ff2", "#ffffff"),
+            T("cake", "🎂", "Dort", "#ffb21f", "#ffffff"), T("garden", "🌱", "Zahrádka", "#5cc8ff", "#ffffff"),
+            T("dress", "👕", "Oblékání", "#8b6cf5", "#ffffff"), T("doctor", "🩺", "Doktor", "#2fc9a5", "#ffffff"),
+            T("bubbles", "🫧", "Bublinky", "#ffc62e", "#ffffff"), T("colors", "🔴", "Barvičky", "#5ccf3f", "#ffffff"),
+            T("xylo", "🎵", "Hudba", "#35b3ff", "#ffffff"), T("sortColors", "🧺", "Uklízení", "#ff6fa8", "#ffffff"),
+            T("sortCats", "📦", "Třídění", "#2fc9a5", "#ffffff"), T("count", "🔢", "Počítání", "#ff9a3d", "#ffffff"),
+            T("shadows", "👤", "Stíny", "#ffd23f", "#ffffff"), T("puzzle", "🧩", "Skládačka", "#5ccf3f", "#ffffff"),
+            T("dots", "✏️", "Spoj tečky", "#a56cf5", "#ffffff"),
         };
         static Tile T(string g, string i, string l, string bg, string c) => new Tile { game = g, icon = i, label = l, bg = bg, c = c };
 
@@ -44,18 +44,18 @@ namespace Bublinky
             if (W <= 0) return;
             large = W >= 760 && H >= 700;
             gap = large ? 22 : 18;
-            panelW = Math.min(W - 32 - App.safeLeft - App.safeRight, large ? 920 : 620);
+            panelW = Math.min(W - 32 - App.safeLeft - App.safeRight, large ? 1060 : 680);
             panelX = (W - panelW) / 2;
             mascotW = large ? 116 : Math.max(62, Math.min(W * 0.17, 90));
             titleFs = large ? 73.6 : Math.max(41.6, Math.min(W * 0.1, 57.6));
             albumFs = large ? 20.8 : 16.8;
-            tileFs = large ? 23.2 : 20;
-            iconS = large ? 96 : Math.max(57.6, Math.min(W * 0.18, 80));
+            tileFs = large ? 22 : W >= 600 ? 17 : 19;
+            
             noteFs = large ? 16.8 : 15.2;
             int cols = large ? 5 : W >= 600 ? 4 : 2;
-            double tg = large ? 18 : 14, tw = (panelW - (cols - 1) * tg) / cols;
-            double padT = large ? 18 : 14, padB = large ? 16 : 12;
-            double th = padT + iconS + 2 + 4 + tileFs * 1.1 * 2 + padB; // room for two lines of label
+            double tg = large ? 22 : 16, tw = (panelW - (cols - 1) * tg) / cols;
+            iconS = tw * 0.74;
+            double th = tw * 0.09 + iconS + tileFs * 1.75 + 10;
             double y = 20 + App.safeTop;
             // the language button sits in the top right corner; on narrow phones the title moves below it
             langH = large ? 42 : 36; langW = langH * 1.55;
@@ -178,11 +178,12 @@ namespace Bublinky
                 else scroll = Math.max(0, Math.min(scroll + scrollV * dt, contentH - H));
                 scrollV *= Math.pow(0.05, dt);
             }
-            ctx.fillStyle = "rgba(143, 211, 255, .5)"; ctx.fillRect(0, 0, W, H);
+            Backdrop();
             ctx.save(); ctx.translate(0, -scroll);
             DrawLang();
             DrawHello();
             DrawAlbumButton();
+            if (iconAt != iconS * DPR) { foreach (var l in iconLayers.Values) l.Release(); iconLayers.Clear(); iconAt = iconS * DPR; }
             foreach (var tl in tiles) DrawTile(tl);
             DrawNote();
             ctx.restore();
@@ -194,8 +195,8 @@ namespace Bublinky
         {
             ctx.font = $"800 {titleFs}px \"Baloo 2\"";
             string title = "Bublinky";
-            var cols = new[] { "#ff5a4e", "#ffb020", "#3cb46e", "#3d8bff", "#a066ff", "#ff7eb6", "#ff8a2a", "#3cb46e" };
-            double tw = ctx.measureText(title).width + titleFs * 0.03 * 8;
+            var cols = new[] { "#ff5a4e", "#ff9a1f", "#3cc46e", "#2f7df5", "#a05cf0", "#ff5fa2", "#ff8a1f", "#3cc46e" };
+            double tw = ctx.measureText(title).width + titleFs * 0.05 * 8;
             double total = mascotW + 8 + tw, x0 = W / 2 - total / 2, rowH = Math.max(mascotW, titleFs);
             // mascot (the original SVG, 100 x 100)
             double bob = -5 * (0.5 - 0.5 * Math.cos(t / 2.6 * Math.PI * 2));
@@ -204,14 +205,20 @@ namespace Bublinky
             ctx.restore();
             double x = x0 + mascotW + 8, by = helloY + rowH / 2 + titleFs * 0.33;
             ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+            var letters = new List<(string ch, double x, double y, string c)>();
             for (int i = 0; i < title.Length; i++)
             {
                 string ch = title[i].ToString();
                 double w = ctx.measureText(ch).width;
-                ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillText(ch, x, by + 4);
-                ctx.fillStyle = cols[i]; ctx.fillText(ch, x, by);
-                x += w + titleFs * 0.03;
+                letters.Add((ch, x, by + (i % 2 == 0 ? -1 : 1) * titleFs * 0.02, cols[i])); x += w + titleFs * 0.05;
             }
+            // the fat outline takes hundreds of strokes, so the title is painted once
+            cachedLayer("menutitle", titleFs + "|" + helloY, () =>
+            {
+                ctx.font = $"800 {titleFs}px \"Baloo 2\""; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = titleFs * 0.26;
+                ctx.strokeStyle = "#1c7fd6"; foreach (var l in letters) ctx.strokeText(l.ch, l.x, l.y + titleFs * 0.07); ctx.strokeStyle = "#ffffff"; foreach (var l in letters) ctx.strokeText(l.ch, l.x, l.y);
+                ctx.lineWidth = titleFs * 0.05; foreach (var l in letters) { ctx.fillStyle = ctx.strokeStyle = l.c; ctx.strokeText(l.ch, l.x, l.y); ctx.fillText(l.ch, l.x, l.y); }
+            });
         }
 
         // ---------- language switch, guarded for parents: hold the button, then solve a sum ----------
@@ -293,7 +300,7 @@ namespace Bublinky
         {
             ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rotDeg * Math.PI / 180, 0, Math.PI * 2);
             ctx.fillStyle = fill; ctx.fill();
-            if (stroke) { ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+            
         }
 
         static void DrawMascot()
@@ -307,11 +314,21 @@ namespace Bublinky
             ctx.restore();
             ctx.beginPath(); ctx.arc(50, 56, 36, 0, Math.PI * 2); ctx.fillStyle = "#d63e34"; ctx.fill();
             ctx.beginPath(); ctx.arc(50, 53, 36, 0, Math.PI * 2); ctx.fillStyle = "#ff5a4e"; ctx.fill();
-            Ell(35, 34, 9, 5, -35, "rgba(255,255,255,.55)", false);
-            Ell(39, 50, 5, 6.5, 0, INK, false); Ell(61, 50, 5, 6.5, 0, INK, false);
-            ctx.beginPath(); ctx.arc(41, 48, 1.8, 0, Math.PI * 2); ctx.arc(63, 48, 1.8, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
-            Ell(30, 62, 6, 3.6, 0, "rgba(255,255,255,.35)", false); Ell(70, 62, 6, 3.6, 0, "rgba(255,255,255,.35)", false);
-            ctx.beginPath(); ctx.moveTo(40, 62); ctx.quadraticCurveTo(50, 72, 60, 62); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.lineCap = "round"; ctx.stroke();
+            ctx.save(); ctx.translate(50, 53); drawBuddy("#ff5a4e", "#d63e34", "circle", 33, 0.5); ctx.restore();
+        }
+
+        /// <summary>Calm backdrop of the menu: sky, sun, slow clouds and round hills.</summary>
+        static void Backdrop()
+        {
+            cachedLayer("menuback", "m", () =>
+            {
+                double k = Math.min(W, H); Scenes.vfill(0, 0, W, H, "#2fa8ff", "#a8e6ff");
+                for (int i = 0; i < 9; i++) { double a = -Math.PI + (i + 0.5) * Math.PI / 9; ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.arc(W / 2, H, Math.hypot(W, H), a - 0.085, a + 0.085); ctx.closePath(); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill(); }
+                Scenes.ball(W * 0.9, H * 0.98, k * 0.42, k * 0.4, "#d2f58a", "#8fdc55", "#4fb95a"); Scenes.ball(W * 0.08, H * 0.98, k * 0.38, k * 0.3, "#e4fa9a", "#aee65c", "#66c455");
+                foreach (var (u, z) in new[] { (0.05, 0.16), (0.95, 0.18) }) Scenes.tree(u * W, H * 0.86, z * k, u > 0.5 ? "#35b95c" : "#3fc44f");
+                Scenes.hill(H * 0.87, H * 0.025, 1.2, 0.6, "#84dc3f", "#46b52f"); Scenes.bush(W * 0.02, H * 0.96, k * 0.08); Scenes.bush(W * 0.98, H * 0.96, k * 0.09);
+            });
+            double q = Math.min(W, H); for (int i = 0; i < 4; i++) Scenes.cloud(((i * 0.29 + t * 0.006 * (1 + i % 2)) % 1.3 - 0.15) * W, H * (0.1 + i * 0.17 % 0.45), q * (0.06 + i % 3 * 0.012));
         }
 
         static void DrawAlbumButton()
@@ -334,13 +351,14 @@ namespace Bublinky
 
         // ---------- tile icons (drawn once into small layers) ----------
         static readonly Dictionary<string, Layer> iconLayers = new Dictionary<string, Layer>();
+        static double iconAt;
         static readonly HashSet<string> iconFailed = new HashSet<string>();
 
         static Layer IconLayer(string game)
         {
             if (iconLayers.TryGetValue(game, out var l)) return l;
             if (iconFailed.Contains(game) || !MenuIcons.Has(game)) return null;
-            const int S = 128; int px = (int)Math.min(256, Math.round(S * Math.max(1.5, DPR * 1.6)));
+            const int S = 128; int px = (int)Math.min(448, Math.round(iconS * DPR * 1.15));
             l = new Layer(px, px);
             var main = ctx; ctx = l.x;
             try { ctx.ResetState(); ctx.setTransform(px / (double)S, 0, 0, px / (double)S, 0, 0); MenuIcons.Draw(game); }
@@ -361,11 +379,14 @@ namespace Bublinky
         {
             if (tl.y - scroll > H + 20 || tl.y + tl.h + 10 - scroll < -20) return;
             bool down = pressed == tl;
-            double push = down ? 6 : 0, rad = large ? 34 : 30;
-            rrect(ctx, tl.x, tl.y + 8, tl.w, tl.h, rad); ctx.fillStyle = tl.c; ctx.fill();
-            rrect(ctx, tl.x, tl.y + push, tl.w, tl.h, rad); ctx.fillStyle = tl.bg; ctx.fill();
-            bool ready = games.ContainsKey(tl.game);
-            double padT = large ? 18 : 14, cx = tl.x + tl.w / 2, iy = tl.y + push + padT + iconS / 2;
+            double push = down ? 5 : 0, rad = tl.w * 0.17, bw = Math.max(4, tl.w * 0.032), bandH = tileFs * 1.75;
+            bool ready = games.ContainsKey(tl.game); string lab = Toon.deep(tl.bg, 0.17);
+            Scenes.box(tl.x, tl.y + 9, tl.w, tl.h, rad, "rgba(20,70,130,.35)"); Scenes.box(tl.x, tl.y + push, tl.w, tl.h, rad, "#ffffff");
+            double ix0 = tl.x + bw, iy0 = tl.y + push + bw, iw = tl.w - bw * 2, ih = tl.h - bw * 2, cx = tl.x + tl.w / 2, iy = iy0 + tl.w * 0.05 + iconS / 2;
+            Scenes.box(ix0, iy0, iw, ih, rad - bw, lab);
+            // the picture area: a sunny spot behind the character
+            rrect(ctx, ix0, iy0, iw, ih - bandH + bw, rad - bw); ctx.fillStyle = tl.bg; ctx.fill();
+            PetArt.flat(cx, iy, iw * 0.42, iw * 0.42, shade(tl.bg, 0.22)); PetArt.flat(cx, iy, iw * 0.33, iw * 0.33, shade(tl.bg, 0.36));
             // wiggle: 3.2 s loop, delays like the CSS nth-child rules
             int n = tl.index + 1; double delay = n % 3 == 0 ? 2.2 : n % 2 == 0 ? 1.1 : 0;
             double p = ((t + delay) % 3.2) / 3.2, rot = 0, sc = 1;
@@ -381,15 +402,9 @@ namespace Bublinky
             else emoji(tl.icon, 0, 0, iconS * 0.82);
             ctx.globalAlpha = 1;
             ctx.restore();
-            string label = Lang.T(tl.label);
-            ctx.font = $"800 {tileFs}px \"Baloo 2\""; ctx.fillStyle = ready ? INK : "rgba(43,35,64,.45)"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-            double ty = iy + iconS / 2 + 6;
-            if (ctx.measureText(label).width > tl.w - 16 && label.Contains(" "))
-            {
-                int sp = label.IndexOf(' ');
-                ctx.fillText(label.Substring(0, sp), cx, ty); ctx.fillText(label.Substring(sp + 1), cx, ty + tileFs * 1.1);
-            }
-            else ctx.fillText(label, cx, ty + tileFs * 0.55);
+            string label = Lang.T(tl.label); double lf = tileFs; ctx.font = $"800 {lf}px \"Baloo 2\"";
+            double lw = ctx.measureText(label).width; if (lw > iw - 14) { lf *= (iw - 14) / lw; ctx.font = $"800 {lf}px \"Baloo 2\""; }
+            ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, cx, iy0 + ih - bandH / 2 + bw * 0.4);
         }
 
         static void DrawNote()

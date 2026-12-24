@@ -106,7 +106,7 @@ namespace Bublinky
         public override void draw()
         {
             double gy = by - B * 0.05; cachedLayer("scene", "winter|" + gy, () => winter(gy)); double kk = Math.min(W, H), sx = W * (W > H ? 0.17 : 0.16) + kk * 0.058, sy = gy - kk * 0.19; for (int i = 0; i < 4; i++) { double p = (t * 0.22 + i * 0.25) % 1; flat(sx + Math.sin(p * 5) * 8 + p * 20, sy - p * kk * 0.13, kk * (0.01 + p * 0.017), kk * (0.01 + p * 0.017), $"rgba(255,255,255,{0.8 * (1 - p)})"); }
-            double fs = Math.min(B * 1.35, W * 0.2), fx = Math.min(B * 2.7, W / 2 - fs * 0.5); for (int i = 0; i < friends.Count; i++) { double x = bx + (i == 0 ? -1 : 1) * fx, hy = Math.abs(Math.sin(cheer[i] * Math.PI * 2)) * Math.min(1, cheer[i]) * fs * 0.2; flat(x, by + B * 0.78, fs * 0.32, fs * 0.06, "rgba(120,165,210,.35)"); critter(friends[i], x, by + B * 0.78 - fs * 0.46 - hy, fs, Math.min(1, cheer[i])); }
+            double fs = Math.min(B * 1.35, W * 0.2), fx = Math.min(B * 2.7, W / 2 - fs * 0.5); for (int i = 0; i < friends.Count; i++) { double x = bx + (i == 0 ? -1 : 1) * fx, hy = Math.abs(Math.sin(cheer[i] * Math.PI * 2)) * Math.min(1, cheer[i]) * fs * 0.2; flat(x, by + B * 0.78, fs * 0.32, fs * 0.06, "rgba(120,165,210,.35)"); critter(friends[i], x, by + B * 0.78 - fs * 0.4 - hy, fs, Math.min(1, cheer[i])); }
             drawSnowman(); foreach (var b in thrown) soft(b.x, b.y, B * 0.13, B * 0.13, "#ffffff", 2);
             ctx.fillStyle = "#ffffff"; foreach (var f in flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); }
             if (balls >= 3 && !alive)

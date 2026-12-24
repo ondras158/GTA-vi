@@ -25,24 +25,22 @@ namespace Bublinky
             double n = now() / 1000; bool show = n < guide.until && !Is("paint") && rewardFx == null;
             guide.k += ((show ? 1 : 0) - guide.k) * Math.min(1, dt * 9); guide.jump = Math.max(0, guide.jump - dt * 1.5);
             if (guide.k < 0.02) return;
-            double R = 28 * U, x = 14 + R - (1 - guide.k) * R * 4, y = TOP + R - 2 - Math.abs(Math.sin(guide.jump * Math.PI * 3)) * 14;
+            double fs = Math.max(22, Math.min(38, Math.min(W, H) * 0.046)), R = fs * 1.55; if (guide.text.Length > 20) fs = Math.max(20, fs * 0.8); double x = 14 + R - (1 - guide.k) * R * 4, y = TOP + R - 2 - Math.abs(Math.sin(guide.jump * Math.PI * 3)) * 14;
             ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 3) * 0.06);
-            foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(sd * R * 0.42, R * 0.98, R * 0.26, R * 0.14, 0, 0, Math.PI * 2); ctx.fillStyle = "#d63e34"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#2b2340"; ctx.stroke(); }
-            foreach (var sd in new[] { -1, 1 }) { ctx.save(); ctx.translate(sd * R * 0.92, R * 0.15); ctx.rotate(sd * (0.6 + (sd > 0 ? Math.sin(t * 9) * 0.6 : 0))); ctx.beginPath(); ctx.ellipse(0, -R * 0.28, R * 0.16, R * 0.32, 0, 0, Math.PI * 2); ctx.fillStyle = "#ff5a4e"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#2b2340"; ctx.stroke(); ctx.restore(); }
+            foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(sd * R * 0.42, R * 0.98, R * 0.26, R * 0.14, 0, 0, Math.PI * 2); ctx.fillStyle = "#d63e34"; ctx.fill();}
+            foreach (var sd in new[] { -1, 1 }) { ctx.save(); ctx.translate(sd * R * 0.92, R * 0.15); ctx.rotate(sd * (0.6 + (sd > 0 ? Math.sin(t * 9) * 0.6 : 0))); ctx.beginPath(); ctx.ellipse(0, -R * 0.28, R * 0.16, R * 0.32, 0, 0, Math.PI * 2); ctx.fillStyle = "#ff5a4e"; ctx.fill(); ctx.restore(); }
             drawBuddy("#ff5a4e", "#d63e34", "circle", R, 0.5);
-            ctx.beginPath(); ctx.arc(R * 0.55, -R * 0.6, R * 0.1, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fill();
-            ctx.fillStyle = "#7a1d2e"; ctx.beginPath(); ctx.ellipse(0, R * 0.3, R * 0.17, R * (0.05 + 0.11 * Math.abs(Math.sin(t * 13))), 0, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
             ctx.globalAlpha = guide.k;
-            ctx.font = $"700 {Math.round(16 * U)}px Nunito";
-            double maxW = Math.min(W - R * 2 - 70, 320); var lines = wrapText(guide.text, maxW);
-            double bw = lines.Max(l => ctx.measureText(l).width) + 26, bh = lines.Count * 21 * U + 16;
-            double bx = x + R + 14, by = y - R * 0.55;
-            ctx.fillStyle = "rgba(43,35,64,.15)"; rrect(ctx, bx, by + 4, bw, bh, 16); ctx.fill();
-            ctx.fillStyle = "#fffdf7"; rrect(ctx, bx, by, bw, bh, 16); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(bx + 2, by + 10); ctx.lineTo(bx - 10, by + 22); ctx.lineTo(bx + 4, by + 26); ctx.fill();
-            ctx.fillStyle = "#2b2340"; ctx.textAlign = "left"; ctx.textBaseline = "top";
-            for (int i = 0; i < lines.Count; i++) ctx.fillText(lines[i], bx + 13, by + 9 + i * 21 * U);
+            ctx.font = $"800 {Math.round(fs)}px \"Baloo 2\"";
+            double maxW = Math.min(W - R * 2 - 28 - fs * 1.8, fs * 13); var lines = wrapText(guide.text, maxW);
+            double bw = lines.Max(l => ctx.measureText(l).width) + fs * 1.5, lh = fs * 1.25, bh = lines.Count * lh + fs * 0.9;
+            double bx = x + R + 16, by = Math.max(6, y - bh / 2), ty = Math.min(y, by + bh - fs * 0.9), rr = Math.min(bh / 2, fs * 0.95);
+            ctx.fillStyle = "rgba(43,35,64,.15)"; rrect(ctx, bx, by + 5, bw, bh, rr); ctx.fill();
+            ctx.fillStyle = "#fffdf7"; rrect(ctx, bx, by, bw, bh, rr); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(bx + 3, ty - fs * 0.42); ctx.lineTo(bx - 13, ty + 2); ctx.lineTo(bx + 3, ty + fs * 0.42); ctx.fill();
+            ctx.fillStyle = "#2b2340"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+            for (int i = 0; i < lines.Count; i++) ctx.fillText(lines[i], bx + fs * 0.75, by + fs * 0.45 + (i + 0.5) * lh);
             ctx.globalAlpha = 1;
         }
 
@@ -53,7 +51,7 @@ namespace Bublinky
             iris = Math.min(1, iris + dt * 1.8);
             double r = (1 - Math.pow(1 - iris, 3)) * Math.hypot(W, H) * 0.55;
             ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(W / 2, H / 2, Math.max(1, r), 0, Math.PI * 2, true);
-            ctx.fillStyle = "#ff7eb6"; ctx.fill("evenodd");
+            ctx.fillStyle = "#8b5cf6"; ctx.fill("evenodd");
             if (iris >= 1) iris = 0;
         }
 
@@ -66,6 +64,7 @@ namespace Bublinky
         static bool NO_MUSIC() => Is("xylo") || Is("cake");
         public static void MusicTick()
         {
+            if (Music.Tick(inGame && current != null ? current.id : "", soundOn && musicOn && !(inGame && NO_MUSIC()))) return;
             var A = Synth.I;
             if (A == null || !soundOn || !musicOn || !inGame || !Application.isFocused || NO_MUSIC()) { musicAt = 0; return; }
             double ct = A.CurrentTime;
@@ -131,7 +130,7 @@ namespace Bublinky
         public static readonly Dictionary<string, string> GAME_NAMES = new Dictionary<string, string> {
             { "bubbles", "Bublinky" }, { "animals", "Zvířátka" }, { "peek", "Kuk!" }, { "colors", "Barvičky" }, { "xylo", "Hudba" }, { "paint", "Malování" },
             { "feed", "Krmení" }, { "cars", "Autíčka" }, { "memory", "Pexeso" }, { "count", "Počítání" }, { "shadows", "Stíny" }, { "puzzle", "Skládačka" },
-            { "brands", "Značky aut" }, { "brandsSmall", "Značky aut" }, { "drawlearn", "Kreslení" }, { "bath", "Koupání" }, { "snowman", "Sněhulák" }, { "dress", "Oblékání" },
+            { "ride", "Veselá jízda" }, { "brandsSmall", "Značky aut" }, { "drawlearn", "Kreslení" }, { "bath", "Koupání" }, { "snowman", "Sněhulák" }, { "dress", "Oblékání" },
             { "doctor", "Doktor" }, { "wash", "Myčka" }, { "sortColors", "Uklízení" }, { "sortCats", "Třídění" }, { "cake", "Dort" }, { "garden", "Zahrádka" }, { "dots", "Spoj tečky" } };
 
         public static void Register(string name, Game g) { g.id = name; games[name] = g; }
@@ -169,6 +168,7 @@ namespace Bublinky
         /// <summary>A drawn animal for an emoji, falling back to the emoji sticker.</summary>
         public static void animalArt(string e, double x, double y, double size)
         {
+            if (Toon.Has(e) && !Ctx.lineArt) { Toon.face(e, x, y, size); return; }
             if (ART_BY_EMOJI.TryGetValue(e, out var n) && drawlearn != null && drawlearn.art(n, x, y, size)) return;
             emoji(e, x, y, size * 0.85);
         }

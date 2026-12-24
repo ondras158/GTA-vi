@@ -9,30 +9,47 @@ namespace Bublinky
     /// <summary>Uklízení / Třídění: drag things into the right box. By color for the little ones, by kind for 3–5.</summary>
     public sealed class Sort : Game
     {
+        const double TAU = Math.PI * 2;
         readonly string mode;
         public Sort(string mode) { this.mode = mode; }
         static readonly Kind[] COLOR_BOXES = KINDS.Where(k => new[] { "červená", "modrá", "žlutá", "zelená" }.Contains(k.name)).GroupBy(k => k.name).Select(g => g.First()).ToArray();
-        sealed class Cat { public string icon, n, c; public (string e, string n)[] items; }
+        sealed class Cat { public string n, c; public string[] show; public (string e, string n)[] items; }
         static readonly Cat[] CATS = {
-            new Cat { icon = "🍽️", n = "jídlo", c = "#ff8a2a", items = new[] { ("🍎", "Jablko"), ("🍌", "Banán"), ("🥕", "Mrkev"), ("🍓", "Jahoda"), ("🧀", "Sýr"), ("🍞", "Chleba"), ("🥦", "Brokolice"), ("🍐", "Hruška") } },
-            new Cat { icon = "🐾", n = "zvířátka", c = "#3cc46e", items = new[] { ("🐶", "Pejsek"), ("🐱", "Kočička"), ("🐰", "Králíček"), ("🐸", "Žabka"), ("🐻", "Medvěd"), ("🐵", "Opička") } },
-            new Cat { icon = "🚦", n = "doprava", c = "#3d8bff", items = new[] { ("🚗", "Auto"), ("🚌", "Autobus"), ("🚜", "Traktor"), ("🚀", "Raketa"), ("🚲", "Kolo"), ("✈️", "Letadlo") } },
-            new Cat { icon = "🧸", n = "hračky", c = "#a066ff", items = new[] { ("⚽", "Míč"), ("🪁", "Drak"), ("🎈", "Balónek"), ("🧩", "Skládačka"), ("🪀", "Jojo"), ("🎨", "Barvy") } },
+            new Cat { show = new[] { "🍎", "🍌" }, n = "jídlo", c = "#ff8a2a", items = new[] { ("🍎", "Jablko"), ("🍌", "Banán"), ("🥕", "Mrkev"), ("🍓", "Jahoda"), ("🧀", "Sýr"), ("🍞", "Chleba"), ("🥦", "Brokolice"), ("🍐", "Hruška") } },
+            new Cat { show = new[] { "🐶", "🐱" }, n = "zvířátka", c = "#3cc46e", items = new[] { ("🐶", "Pejsek"), ("🐱", "Kočička"), ("🐰", "Králíček"), ("🐸", "Žabka"), ("🐻", "Medvěd"), ("🐵", "Opička") } },
+            new Cat { show = new[] { "🚗", "🚌" }, n = "doprava", c = "#3d8bff", items = new[] { ("🚗", "Auto"), ("🚌", "Autobus"), ("🚜", "Traktor"), ("🚀", "Raketa"), ("🚲", "Kolo"), ("✈️", "Letadlo") } },
+            new Cat { show = new[] { "⚽", "blocks" }, n = "hračky", c = "#a066ff", items = new[] { ("⚽", "Míč"), ("🪁", "Drak"), ("🎈", "Balónek"), ("blocks", "Kostky"), ("rings", "Pyramida"), ("bucket", "Kyblík") } },
         };
-        static readonly int[][] LEVELS = { new[] { 2, 4 }, new[] { 3, 6 }, new[] { 4, 8 } };
-        sealed class Box { public object key; public string c, label, n; public double j, shake, open, x, y, w, h; }
-        sealed class It { public Box box; public Kind k; public string shape, n, e, state; public int slot; public double ak, @in, j, seed, s, hx, hy, x, y; }
+        static readonly int[][] LEVELS = { new[] { 2, 4 }, new[] { 2, 6 }, new[] { 3, 6 }, new[] { 4, 8 } };
+        sealed class Box { public object key; public string c, n; public string[] show; public double j, shake, open, x, y, w, h; }
+        sealed class It { public Box box; public Kind k; public string shape, n, e, state; public int slot; public double ak, @in, j, seed, s, hx, hy, x, y, bs; }
         sealed class Drag { public It it; public int id; public double dx, dy; }
-        int level; List<Box> boxes = new List<Box>(); List<It> items = new List<It>(); Drag drag; bool @lock;
+        int level; List<Box> boxes = new List<Box>(); List<It> items = new List<It>(); Drag drag; bool @lock; It hint; double hintT, idle, px, py, pw, ph;
 
+        // big boxes close together, the things in one tidy group right above them
         void layout()
         {
             int n = boxes.Count; if (n == 0) return;
-            double bw = Math.min((W - 32) / n - 12, 170), bh = bw * 0.78, by = H - SAFE_B - 18 - bh;
-            for (int i = 0; i < n; i++) { var b = boxes[i]; b.w = bw; b.h = bh; b.x = W * (i + 0.5) / n - bw / 2; b.y = by; }
-            double top = TOP + 4, bottom = by - 24; int cols = W > H ? 4 : (items.Count > 4 ? 3 : 2), rows = (items.Count + cols - 1) / cols;
-            double cw = (W - 32) / cols, ch = (bottom - top) / rows, s = Math.min(cw, ch) * 0.7;
-            foreach (var it in items) { it.s = s; it.hx = 16 + (it.slot % cols + 0.5) * cw; it.hy = top + (it.slot / cols + 0.5) * ch; if (it.state == "idle") { it.x = it.hx; it.y = it.hy; } }
+            int br = W < H && n > 3 ? 2 : 1, bc = (n + br - 1) / br; double peek = 0.42;
+            double bh = Math.min(H * (br == 2 ? 0.15 : W > H ? 0.37 : 0.24), 300), bw = Math.min((W - 24) / bc - 14, bh * 1.3); bh = Math.min(bh, bw * 1.15);
+            double pitch = Math.min((W - 24) / bc, bw * 1.22 + 14), step = bh * (1 + peek) + 8, bottom = H - SAFE_B - 14;
+            for (int i = 0; i < n; i++) { var b = boxes[i]; b.w = bw; b.h = bh; b.x = W / 2 + (i % bc - (bc - 1) / 2.0) * pitch - bw / 2; b.y = bottom - bh - (br - 1 - i / bc) * step; }
+            bool wide = W > H * 1.5; double gs = Math.max(22, Math.min(38, Math.min(W, H) * 0.046)), top = TOP + (wide ? 6 : gs * 3.1 + 12), h = Math.max(60, boxes[0].y - bh * peek - 8 - top), left = wide ? Math.min(W * 0.37, 28 + gs * 13.2) : 14, w = W - left - 24; int k = Math.max(1, items.Count), cols = 1; double cell = 0;
+            for (int c = 1; c <= k; c++) { double q = Math.min(w / c, h / ((k + c - 1) / c)); if (q > cell + 0.5 || (q > cell - 0.5 && k % c == 0)) { cell = q; cols = c; } }
+            int rows = (k + cols - 1) / cols; double cw = Math.min(w / cols, cell * 1.25), ch = Math.min(h / rows, cell * 1.12), s = cell * 0.78;
+            pw = cw * cols; ph = ch * rows; px = Math.max(left + 10, W / 2 - pw / 2); // the helper with its speech bubble sits at the left
+            py = top + (h - ph) / 2;
+            foreach (var it in items) { it.s = s; it.hx = px + (it.slot % cols + 0.5) * cw; it.hy = py + (it.slot / cols + 0.5) * ch; if (it.state == "idle") { it.x = it.hx; it.y = it.hy; } }
+            settle();
+        }
+        // tidied things stay visible: they peek out of their box side by side
+        void settle()
+        {
+            foreach (var b in boxes)
+            {
+                var mine = items.Where(q => q.box == b).ToList(); var got = mine.Where(q => q.state == "in").ToList(); double size = Math.min(b.h * 0.62, b.w * 0.86 / Math.max(2, mine.Count) * 1.25);
+                for (int i = 0; i < got.Count; i++) { var it = got[i]; it.bs = size; it.hx = b.x + b.w * (0.5 + (i - (got.Count - 1) / 2.0) * 0.86 / Math.max(2, mine.Count)); it.hy = b.y - size * (it.e != null && VEHICLE_BY_EMOJI.ContainsKey(it.e) ? 0.3 : 0.12); }
+            }
         }
         void round()
         {
@@ -45,70 +62,151 @@ namespace Bublinky
             else
             {
                 var cats = shuffle(CATS).Take(nb).ToList();
-                boxes = cats.Select(c => new Box { key = c, c = c.c, label = c.icon, n = c.n }).ToList();
-                items = Enumerable.Range(0, ni).Select(i => { var b = boxes[i % nb]; var (e, n) = pick(((Cat)b.key).items); return new It { box = b, e = e, n = n }; }).ToList();
+                boxes = cats.Select(c => new Box { key = c, c = c.c, show = c.show, n = c.n }).ToList();
+                var bags = boxes.Select(b => shuffle(((Cat)b.key).items).ToList()).ToList(); // no two same things in one round
+                items = Enumerable.Range(0, ni).Select(i => { var b = boxes[i % nb]; var (e, n) = bags[i % nb][i / nb]; return new It { box = b, e = e, n = n }; }).ToList();
             }
             var slots = shuffle(Enumerable.Range(0, items.Count)).ToList();
             for (int i = 0; i < items.Count; i++) { var it = items[i]; it.slot = slots[i]; it.state = "idle"; it.ak = 0; it.@in = 0; it.j = 0; it.seed = rand(0, 6); }
-            drag = null; @lock = false; layout();
+            drag = null; @lock = false; hint = null; idle = 0; layout();
             setTimeout(() => { if (current == this) say(mode == "color" ? "Ukliď hračky do krabic podle barvy." : "Roztřiď věci do správných krabic.", true); }, 500);
         }
-        Box boxAt(double x, double y) => boxes.FirstOrDefault(b => x > b.x - 14 && x < b.x + b.w + 14 && y > b.y - b.h * 0.6 && y < b.y + b.h + 10);
-        static void vfillBox(double w, double h, string c) { var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, shade(c, 0.1)); g.addColorStop(1, shade(c, -0.1)); rrect(ctx, 0, 0, w, h, 16); ctx.fillStyle = g; ctx.fill(); edge(c, 3); }
-        void drawItem(It it, double x, double y, double sc)
+        Box boxAt(double x, double y) => boxes.Where(b => x > b.x - 26 && x < b.x + b.w + 26 && y > b.y - b.h * 0.65 && y < b.y + b.h + 30).OrderBy(b => Math.hypot(x - b.x - b.w / 2, y - b.y - b.h * 0.4)).FirstOrDefault();
+        void showHint(It it) { hint = it; hintT = 0; idle = 0; }
+        static void thing(string e, double x, double y, double s) { if (toy(e, x, y, s)) return; if (ART_BY_EMOJI.ContainsKey(e)) critter(e, x, y, s * 1.05); else itemArt(e, x, y, s); }
+        void drawItem(It it, double x, double y, double sc, double size)
         {
             ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-            if (mode == "color") drawBuddy(it.k, it.shape, it.s * 0.42, it.seed);
-            else if (ART_BY_EMOJI.ContainsKey(it.e)) critter(it.e, 0, 0, it.s * 0.95);
-            else itemArt(it.e, 0, 0, it.s * 0.9);
+            if (mode == "color") drawBuddy(it.k, it.shape, size * 0.44, it.seed); else thing(it.e, 0, 0, size);
             ctx.restore();
         }
+
+        /// <summary>Glossy toys, to go with the food pictures.</summary>
+        static bool toy(string e, double x, double y, double s)
+        {
+            if (e != "⚽" && e != "🪁" && e != "🎈" && e != "blocks" && e != "rings" && e != "bucket") return false;
+            ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100);
+            switch (e)
+            {
+                case "⚽": // a beach ball in four colours
+                    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 42, 0, TAU); ctx.clip(); ctx.rotate(-0.35);
+                    string[] c4 = { "#ff5a4e", "#ffffff", "#3d8bff", "#ffffff", "#ffc21a", "#ffffff" };
+                    for (int i = 0; i < 6; i++) { double a0 = i * TAU / 6, a1 = (i + 1) * TAU / 6 + 0.01; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.quadraticCurveTo(Math.cos(a0 + 0.35) * 26 - 5, Math.sin(a0 + 0.35) * 26 - 6, Math.cos(a0) * 60, Math.sin(a0) * 60); ctx.lineTo(Math.cos((a0 + a1) / 2) * 90, Math.sin((a0 + a1) / 2) * 90); ctx.lineTo(Math.cos(a1) * 60, Math.sin(a1) * 60); ctx.quadraticCurveTo(Math.cos(a1 + 0.35) * 26 - 5, Math.sin(a1 + 0.35) * 26 - 6, -9, -12); ctx.closePath(); ctx.fillStyle = c4[i]; ctx.fill(); }
+                    ctx.restore(); ball(0, 0, 42.5, 42.5, "rgba(255,255,255,.5)", "rgba(255,255,255,0)", "rgba(40,20,90,.42)"); flat(-9, -14, 6, 5, "#ffffff", -0.35); flat(-17, -23, 9, 5, "rgba(255,255,255,.75)", -0.6);
+                    break;
+                case "🪁":
+                    ctx.translate(0, -8); ctx.rotate(0.3);
+                    ctx.beginPath(); ctx.moveTo(0, 38); ctx.quadraticCurveTo(-12, 46, -2, 54); ctx.quadraticCurveTo(6, 60, -4, 66); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#8a6bd6"; ctx.stroke();
+                    foreach (var (bx, by, bc) in new[] { (-6.0, 46.0, "#ff6fa8"), (1.0, 57.0, "#ffc21a") }) { poly(bc, 0, bx, by, bx - 9, by - 5, bx - 9, by + 5); poly(shade(bc, -0.12), 0, bx, by, bx + 9, by - 5, bx + 9, by + 5); ball(bx, by, 3, 3, "#ffffff", bc, shade(bc, -0.2)); }
+                    foreach (var (q, a, bb) in new[] { (new double[] { 0, -44, -30, -8, 0, -8 }, "#6fe08d", "#2fae5c"), (new double[] { 0, -44, 30, -8, 0, -8 }, "#ff8a78", "#ee3f3a"), (new double[] { 0, 38, -30, -8, 0, -8 }, "#6cb2ff", "#2c6fe6"), (new double[] { 0, 38, 30, -8, 0, -8 }, "#ffe06a", "#f5a50c") })
+                    { var g = ctx.createLinearGradient(-20, -44, 22, 38); g.addColorStop(0, a); g.addColorStop(1, bb); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = g; ctx.stroke(); }
+                    line("rgba(255,255,255,.75)", 2.4, 0, -42, 0, 36); line("rgba(255,255,255,.75)", 2.4, -28, -8, 28, -8);
+                    break;
+                case "🎈":
+                    ctx.beginPath(); ctx.moveTo(0, 28); ctx.quadraticCurveTo(-9, 36, 0, 42); ctx.quadraticCurveTo(7, 46, 1, 50); ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.strokeStyle = "#b98aa0"; ctx.stroke();
+                    poly("#d92f3c", 0, 0, 22, -7, 32, 7, 32); ball(0, -10, 31, 37, "#ffb3a6", "#ff4f52", "#c2203f"); flat(-13, -25, 6, 10, "rgba(255,255,255,.8)", 0.5); flat(-19, -9, 2.6, 4, "rgba(255,255,255,.55)", 0.2);
+                    break;
+                case "blocks":
+                    foreach (var (bx, by, bc) in new[] { (-21.0, 20.0, "#ff5a4e"), (21.0, 20.0, "#3d8bff"), (0.0, -21.0, "#ffc21a") })
+                    {
+                        var g = ctx.createLinearGradient(bx - 19, by - 19, bx + 19, by + 19); g.addColorStop(0, shade(bc, 0.35)); g.addColorStop(0.45, bc); g.addColorStop(1, shade(bc, -0.2)); rrect(ctx, bx - 20, by - 20, 40, 40, 8); ctx.fillStyle = g; ctx.fill();
+                        rrect(ctx, bx - 13, by - 13, 26, 26, 5); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fill(); flat(bx - 12, by - 16, 5, 1.8, "rgba(255,255,255,.75)");
+                    }
+                    flat(-21, 20, 8, 8, "#ffffff"); poly("#ffffff", 0, 21, 11, 12, 27, 30, 27); rrect(ctx, -7, -28, 14, 14, 3); ctx.fillStyle = "#ffffff"; ctx.fill();
+                    break;
+                case "rings":
+                    rrect(ctx, -5, -44, 10, 60, 5); ctx.fillStyle = "#e6a35a"; ctx.fill();
+                    foreach (var (ry, rw, rc) in new[] { (34.0, 40.0, "#3d8bff"), (18.0, 33.0, "#3cc46e"), (3.0, 26.0, "#ffc21a"), (-11.0, 19.0, "#ff8a2a") })
+                    { var g = ctx.createLinearGradient(-rw, ry - 8, rw * 0.5, ry + 10); g.addColorStop(0, shade(rc, 0.4)); g.addColorStop(0.5, rc); g.addColorStop(1, shade(rc, -0.2)); rrect(ctx, -rw, ry - 8.5, rw * 2, 17, 8.5); ctx.fillStyle = g; ctx.fill(); rrect(ctx, -rw + 7, ry - 5.5, rw * 0.6, 3.4, 1.7); ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.fill(); }
+                    ball(0, -31, 13, 13, "#ffb3a6", "#ff4f52", "#c2203f");
+                    break;
+                case "bucket":
+                    ctx.save(); ctx.translate(17, -20); ctx.rotate(0.45); rrect(ctx, -3.5, -30, 7, 42, 3.5); ctx.fillStyle = "#3cc46e"; ctx.fill(); rrect(ctx, -11, -36, 22, 8, 4); ctx.fillStyle = "#2fae5c"; ctx.fill(); ctx.restore();
+                    flat(0, -13, 34, 9, "#c98a10"); flat(-3, -14, 25, 8, "#ffe3a0"); flat(-10, -17, 12, 6, "#fff0c4");
+                    { var g = ctx.createLinearGradient(-34, 0, 34, 0); g.addColorStop(0, "#ff9d8c"); g.addColorStop(0.35, "#ff5a4e"); g.addColorStop(1, "#cf2f3d"); ctx.beginPath(); ctx.moveTo(-35, -13); ctx.quadraticCurveTo(0, 2, 35, -13); ctx.lineTo(26, 38); ctx.quadraticCurveTo(0, 48, -26, 38); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); }
+                    ctx.beginPath(); ctx.moveTo(-35, -13); ctx.quadraticCurveTo(0, 2, 35, -13); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.strokeStyle = "#ffb0a2"; ctx.stroke(); star(0, 20, 11, "#ffe06a"); flat(-23, 8, 2.8, 10, "rgba(255,255,255,.55)", -0.15);
+                    break;
+            }
+            ctx.restore(); return true;
+        }
+        static void star(double x, double y, double r, string c) { ctx.beginPath(); for (int i = 0; i < 10; i++) { double a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 == 0 ? r : r * 0.5; if (i == 0) ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
+
+        public override void debug(string arg) { level = int.Parse(arg.Substring(0, 1)); round(); foreach (var q in items) q.@in = 1; if (arg.Length > 1) { items[0].state = "in"; items[0].ak = 1; settle(); items[0].x = items[0].hx; items[0].y = items[0].hy; showHint(items[1]); } }
         public override void enter(bool demo) { level = 0; round(); }
         public override void resize() => layout();
         public override void update(double dt)
         {
+            if (!@lock && drag == null && hint == null) { idle += dt; if (idle > 6) { var q = items.FirstOrDefault(i => i.state == "idle"); if (q != null) showHint(q); } } // nobody moves: show where one thing goes
+            if (hint != null) { hintT += dt; if (hintT > 3.4 || hint.state == "in") { hint = null; idle = 0; } }
             foreach (var b in boxes) { b.j = Math.max(0, b.j - dt * 1.6); b.shake = Math.max(0, b.shake - dt * 2.5); b.open += ((drag != null && boxAt(drag.it.x, drag.it.y) == b ? 1 : 0) - b.open) * Math.min(1, dt * 10); }
             foreach (var it in items)
             {
                 it.@in = Math.min(1, it.@in + dt * 2); it.j = Math.max(0, it.j - dt * 2);
                 if (it.state == "back") { it.ak = Math.min(1, it.ak + dt * 3); it.x += (it.hx - it.x) * Math.min(1, dt * 10); it.y += (it.hy - it.y) * Math.min(1, dt * 10); if (it.ak >= 1) { it.state = "idle"; it.x = it.hx; it.y = it.hy; } }
-                if (it.state == "in") { it.ak = Math.min(1, it.ak + dt * 3); var b = it.box; it.x += (b.x + b.w / 2 - it.x) * Math.min(1, dt * 12); it.y += (b.y + b.h * 0.2 - it.y) * Math.min(1, dt * 12); }
+                if (it.state == "in") { it.ak = Math.min(1, it.ak + dt * 3); it.x += (it.hx - it.x) * Math.min(1, dt * 12); it.y += (it.hy - it.y) * Math.min(1, dt * 12); }
             }
+        }
+        // a calm room: nothing behind the things but a light board
+        void room(double fl)
+        {
+            string wall = mode == "color" ? "#ffe3ec" : "#d8f0ee"; vfill(0, 0, W, fl, shade(wall, 0.45), wall); vfill(0, fl, W, H - fl, "#f6c283", "#e09a52");
+            for (int i = 1; i < 4; i++) { double y = fl + (H - fl) * i / 4; line("rgba(120,70,30,.13)", 2, 0, y, W, y); } box(-4, fl - 9, W + 8, 11, 3, "#ffffff");
+            double m = 12; rrect(ctx, px - m, py - m + 5, pw + 2 * m, ph + 2 * m, 30); ctx.fillStyle = "rgba(60,60,110,.08)"; ctx.fill(); rrect(ctx, px - m, py - m, pw + 2 * m, ph + 2 * m, 30); ctx.fillStyle = "rgba(255,255,255,.72)"; ctx.fill();
+        }
+        void sign(Box b)
+        {
+            double fs = Math.min(b.h * 0.19, b.w * 0.158); string name = Lang.T(b.n).ToUpper();
+            if (b.show != null)
+            {
+                double m = b.w * 0.06, top = b.h * 0.09, ph2 = b.h * 0.62, z = Math.min(ph2 * 0.86, (b.w - 2 * m) * 0.5); rrect(ctx, m, top, b.w - 2 * m, ph2, 14); ctx.fillStyle = "#fffdf7"; ctx.fill();
+                var pic = artPic("sort|" + b.n, b.w - 2 * m, ph2, () => { for (int i = 0; i < 2; i++) thing(b.show[i], (b.w - 2 * m) * (0.27 + 0.46 * i), ph2 * 0.5, VEHICLE_BY_EMOJI.ContainsKey(b.show[i]) ? z * 0.86 : z); }); ctx.drawImage(pic, m, top, b.w - 2 * m, ph2);
+            }
+            else
+            {
+                double ey = b.h * 0.3, r = b.h * 0.1;
+                foreach (var ex in new[] { -1, 1 }) { flat(b.w / 2 + ex * r * 1.7, ey, r, r, "#ffffff"); flat(b.w / 2 + ex * r * 1.7, ey + r * 0.15, r * 0.58, r * 0.58, "#2b2340"); flat(b.w / 2 + ex * r * 1.7 - r * 0.2, ey - r * 0.15, r * 0.2, r * 0.2, "#ffffff"); flat(b.w / 2 + ex * r * 3.1, ey + r * 1.3, r * 0.7, r * 0.42, "rgba(255,255,255,.4)"); }
+                if (b.open > 0.15) flat(b.w / 2, b.h * 0.5, r * 1.1, r * 0.9 * b.open + 2, "#2b2340");
+                else { ctx.strokeStyle = "#2b2340"; ctx.lineWidth = Math.max(3, b.h * 0.025); ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(b.w / 2, b.h * 0.42, r, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+            }
+            ctx.font = $"800 {Math.round(fs)}px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = shade(b.c, -0.55); ctx.fillText(name, b.w / 2, b.h * 0.855 + 2); ctx.fillStyle = "#ffffff"; ctx.fillText(name, b.w / 2, b.h * 0.855);
         }
         public override void draw()
         {
-            double fl = boxes.Count > 0 ? boxes[0].y - boxes[0].h * 0.12 : H * 0.7; cachedLayer("scene", "sort|" + mode + fl, () => { playroom(fl, mode == "color" ? "#ffe3ec" : "#dff3e4"); rug(W / 2, H - SAFE_B - 14, W * 0.4, (H - fl) * 0.36); });
-            foreach (var b in boxes)
+            double fl = boxes.Count > 0 ? boxes[boxes.Count - 1].y + boxes[0].h * 0.35 : H * 0.7; cachedLayer("scene", $"sort|{mode}|{fl}|{px}|{py}|{pw}|{ph}", () => room(fl));
+            Box over = drag != null ? boxAt(drag.it.x, drag.it.y) : null, want = hint != null ? hint.box : drag != null && level < 2 ? drag.it.box : null;
+            void At(Box b, System.Action f)
             {
-                double sx = Math.sin(t * 35) * b.shake * 8, jy = -Math.abs(Math.sin(b.j * Math.PI * 2)) * 14;
-                ctx.save(); ctx.translate(b.x + sx, b.y + jy);
-                flat(b.w / 2, b.h + 4, b.w * 0.56, b.h * 0.08, "rgba(70,30,10,.22)"); double lid = b.open * b.h * 0.2; ctx.save(); ctx.translate(0, -b.h * 0.14 - lid); ctx.rotate(-b.open * 0.12); box(2, -b.h * 0.1, b.w - 4, b.h * 0.24, 10, shade(b.c, 0.12), 3); ctx.restore(); box(5, -b.h * 0.13, b.w - 10, b.h * 0.34, 12, shade(b.c, -0.5));
-                ctx.restore();
+                double sx = Math.sin(t * 35) * b.shake * 8, jy = -Math.abs(Math.sin(b.j * Math.PI * 2)) * 14 - (b == want ? Math.abs(Math.sin(t * 5)) * 9 : 0), k = 1 + b.open * 0.05;
+                ctx.save(); ctx.translate(b.x + b.w / 2 + sx, b.y + b.h + jy); ctx.scale(k, k); ctx.translate(-b.w / 2, -b.h); f(); ctx.restore();
             }
-            foreach (var it in items.Where(q => q.state == "in")) { double sc = Math.max(0, 1 - it.ak); if (sc > 0.02) drawItem(it, it.x, it.y, sc * 0.8); }
+            if (want != null) glow(want.x + want.w / 2, want.y + want.h * 0.45, want.w * 0.85, want.h * 0.95, "255,236,120", 0.95);
             foreach (var b in boxes)
             {
-                double sx = Math.sin(t * 35) * b.shake * 8, jy = -Math.abs(Math.sin(b.j * Math.PI * 2)) * 14;
-                ctx.save(); ctx.translate(b.x + sx, b.y + jy);
-                vfillBox(b.w, b.h, b.c); ctx.fillStyle = "rgba(255,255,255,.3)"; rrect(ctx, 9, 8, b.w - 18, b.h * 0.1, 6); ctx.fill(); foreach (var u in new[] { 0.09, 0.91 }) flat(b.w * u, b.h * 0.86, 4, 4, "rgba(255,255,255,.55)"); foreach (var u in new[] { 0.2, 0.8 }) flat(b.w * u, b.h * 0.58, b.h * 0.08, b.h * 0.05, "rgba(255,255,255,.35)");
-                double ey = b.h * 0.42;
-                foreach (var ex in new[] { 0.36, 0.64 }) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(b.w * ex, ey, b.h * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#2b2340"; ctx.beginPath(); ctx.arc(b.w * ex, ey + 2, b.h * 0.05, 0, Math.PI * 2); ctx.fill(); }
-                ctx.fillStyle = "#2b2340";
-                if (b.open > 0.15) { ctx.beginPath(); ctx.ellipse(b.w / 2, b.h * 0.68, b.w * 0.12, b.h * 0.1 * b.open + 2, 0, 0, Math.PI * 2); ctx.fill(); }
-                else { ctx.strokeStyle = "#2b2340"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(b.w / 2, b.h * 0.6, b.h * 0.1, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
-                if (b.label != null) { ctx.beginPath(); ctx.arc(b.w - b.h * 0.14, 4, b.h * 0.24, 0, Math.PI * 2); ctx.fillStyle = "#fffdf7"; ctx.fill(); edge(b.c, 3, 0); emoji(b.label, b.w - b.h * 0.14, 5, b.h * 0.3); }
-                ctx.restore();
+                flat(b.x + b.w / 2, b.y + b.h + 3, b.w * 0.55, b.h * 0.06, "rgba(70,30,10,.22)");
+
+                At(b, () => { box(b.w * 0.02, -b.h * 0.11, b.w * 0.96, b.h * 0.4, 14, shade(b.c, -0.12)); box(b.w * 0.06, -b.h * 0.06, b.w * 0.88, b.h * 0.34, 10, shade(b.c, -0.5)); });
+                foreach (var it in items) if (it.state == "in" && it.box == b) drawItem(it, it.x, it.y - Math.abs(Math.sin(b.j * Math.PI * 2)) * 20, 1 + (it.bs / it.s - 1) * Math.min(1, it.ak * 1.5), it.s);
+                At(b, () =>
+                {
+                    var g = ctx.createLinearGradient(0, 0, 0, b.h); g.addColorStop(0, shade(b.c, 0.16)); g.addColorStop(1, shade(b.c, -0.12)); rrect(ctx, 0, 0, b.w, b.h, 18); ctx.fillStyle = g; ctx.fill(); rrect(ctx, 10, b.h * 0.025, b.w - 20, b.h * 0.035, 4); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fill(); sign(b);
+                    if (b == want || b == over) { rrect(ctx, -3, -3, b.w + 6, b.h + 6, 20); ctx.lineWidth = 6; ctx.strokeStyle = "#ffffff"; ctx.stroke(); }
+                });
             }
             var rest = items.Where(q => q.state != "in").ToList();
             for (int i = 0; i < rest.Count; i++)
             {
                 var it = rest[i];
                 if (drag != null && drag.it == it) continue;
-                double g = easeBack(Math.min(1, Math.max(0, it.@in * 1.4 - i * 0.06)));
-                double hop = Math.abs(Math.sin(it.j * Math.PI * 2)) * 16;
-                drawItem(it, it.x, it.y - hop + (it.state == "idle" ? Math.sin(t * 2 + it.seed) * 3 : 0), g);
+                double g = easeBack(Math.min(1, Math.max(0, it.@in * 1.4 - i * 0.06))), hop = Math.abs(Math.sin(it.j * Math.PI * 2)) * 16;
+                if (it.state == "idle") flat(it.hx, it.hy + it.s * 0.5, it.s * 0.34, it.s * 0.05, "rgba(60,60,110,.13)");
+                drawItem(it, it.x, it.y - hop, g * (it == hint ? 1.06 + Math.sin(t * 6) * 0.06 : 1), it.s);
             }
-            if (drag != null) drawItem(drag.it, drag.it.x, drag.it.y, 1.12);
+            if (hint != null && hint.state == "idle")
+            { // dots walk from the thing to its box
+                double x0 = hint.hx, y0 = hint.hy + hint.s * 0.42, x1 = hint.box.x + hint.box.w / 2, y1 = hint.box.y - hint.box.h * 0.1, mx = x0 * 0.75 + x1 * 0.25, my = y1 - 6; const int N = 9;
+                for (int i = 0; i < N; i++) { double u = (i + (t * 1.6) % 1) / N, v = 1 - u, x = v * v * x0 + 2 * u * v * mx + u * u * x1, y = v * v * y0 + 2 * u * v * my + u * u * y1, r = Math.min(W, H) * 0.013 * (0.7 + 0.8 * u); flat(x, y, r + 3, r + 3, "#ffffff"); flat(x, y, r, r, hint.box.c); }
+            }
+            if (drag != null) drawItem(drag.it, drag.it.x, drag.it.y, 1.12, drag.it.s);
         }
         public override void down(double x, double y, int id)
         {
@@ -117,33 +215,35 @@ namespace Bublinky
             {
                 var it = items[i];
                 if (it.state != "idle" || Math.hypot(x - it.x, y - it.y) > it.s * 0.6) continue;
-                drag = new Drag { it = it, id = id, dx = it.x - x, dy = it.y - y }; it.state = "drag";
+                drag = new Drag { it = it, id = id, dx = it.x - x, dy = it.y - y }; it.state = "drag"; hint = null; idle = 0;
                 tone(600, 0.06, "sine", 0.09, 800); buzz(8);
                 return;
             }
+            var bx = boxes.FirstOrDefault(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h);
+            if (bx != null) { bx.j = 1; tone(520, 0.1, "sine", 0.1, 760); say(mode == "color" ? "Tahle krabice je " + bx.n + "." : "Sem patří " + bx.n + ".", true); }
         }
         public override void move(double x, double y, int id) { if (drag != null && drag.id == id) { drag.it.x = x + drag.dx; drag.it.y = y + drag.dy; } }
         public override void up(int id)
         {
             if (drag == null || drag.id != id) return;
             var it = drag.it; double moved = Math.hypot(it.x - it.hx, it.y - it.hy); drag = null;
-            if (moved < 12) { it.state = "idle"; it.j = 1; say(it.n, true); return; }
+            if (moved < 12) { it.state = "idle"; it.x = it.hx; it.y = it.hy; it.j = 1; say(it.n, true); showHint(it); return; }
             var b = boxAt(it.x, it.y);
             if (b != null && b == it.box)
             {
-                it.state = "in"; it.ak = 0; b.j = 1; buzz(15);
+                it.state = "in"; it.ak = 0; settle(); b.j = 1; buzz(15);
                 popSound(523 + boxes.IndexOf(b) * 120); say(mode == "color" ? it.n : it.n + "!", true);
                 burst(b.x + b.w / 2, b.y, "#ffffff", 10, 200);
                 if (items.All(q => q.state == "in"))
                 {
                     @lock = true;
-                    setTimeout(() => { foreach (var bb in boxes) bb.j = 1; fanfare(); confetti(4); say("Hurá! Všechno je uklizené.", true); reward(); }, 500);
+                    setTimeout(() => { foreach (var bb in boxes) bb.j = 1; hint = null; fanfare(); confetti(4); say("Hurá! Všechno je uklizené.", true); reward(); }, 500);
                     setTimeout(() => { if (current == this) { level = System.Math.Min(level + 1, LEVELS.Length - 1); round(); } }, 3600);
                 }
             }
             else
             {
-                if (b != null) { b.shake = 1; softNo(); say(mode == "color" ? "Tahle krabice je " + b.n + "." : it.n + " sem nepatří.", true); }
+                if (b != null) { b.shake = 1; softNo(); say(mode == "color" ? "Tahle krabice je " + b.n + "." : it.n + " sem nepatří.", true); setTimeout(() => { if (current == this && it.state == "idle" && drag == null) showHint(it); }, 700); }
                 it.state = "back"; it.ak = 0;
             }
         }
@@ -423,16 +523,7 @@ namespace Bublinky
             double lw = Math.max(2, s * 0.028); const string c = "#4b9df0"; ctx.save(); ctx.translate(x, y); ctx.rotate(-rot * 0.6); ctx.beginPath(); ctx.arc(s * 0.26, 0, s * 0.19, -1.35, 1.35); ctx.lineWidth = s * 0.09; ctx.lineCap = "round"; ctx.strokeStyle = shade(c, -0.4); ctx.stroke(); ctx.lineWidth = s * 0.05; ctx.strokeStyle = c; ctx.stroke();
             poly(c, lw, -s * 0.2, s * 0.14, -s * 0.5, -s * 0.2, -s * 0.44, -s * 0.25, -s * 0.18, -s * 0.03); soft(-s * 0.49, -s * 0.24, s * 0.055, s * 0.11, "#ffd23f", lw, 0.75); box(-s * 0.24, -s * 0.2, s * 0.5, s * 0.46, s * 0.09, c, lw); soft(s * 0.01, -s * 0.2, s * 0.24, s * 0.06, "#2f78c8", lw); ctx.fillStyle = "rgba(255,255,255,.35)"; rrect(ctx, -s * 0.18, -s * 0.08, s * 0.06, s * 0.26, s * 0.03); ctx.fill(); flower(s * 0.06, s * 0.06, s * 0.055, "#ffffff"); ctx.restore();
         }
-        static void garden(double st)
-        {
-            double k = Math.min(W, H); vfill(0, 0, W, st + 4, "#7fcbff", "#e6f7ff"); cloud(W * 0.36, H * 0.14, k * 0.06); cloud(W * 0.6, H * 0.23, k * 0.045); hill(st - k * 0.14, k * 0.03, 1.2, 0.4, "#c0e9aa"); hill(st - k * 0.08, k * 0.02, 1.7, 2.4, "#a6de8f"); for (int i = 0; i < 6; i++) tree(W * (0.05 + i * 0.18), st - k * 0.04, k * (0.09 + (i % 3) * 0.015), i % 2 == 0 ? "#7cc77a" : "#6cbf6c");
-            // garden shed with a round window
-            double hx = W * 0.12, w = k * 0.24, y = st + 4; if (W > H) { box(hx - w / 2, y - w * 0.8, w, w * 0.8, 3, "#8fc7e8", 2.5); for (int i = 1; i < 6; i++) line("rgba(40,90,130,.22)", 2, hx - w / 2 + i * w / 6, y - w * 0.78, hx - w / 2 + i * w / 6, y); poly("#e0705c", 2.5, hx - w * 0.62, y - w * 0.76, hx, y - w * 1.22, hx + w * 0.62, y - w * 0.76); box(hx - w * 0.17, y - w * 0.52, w * 0.34, w * 0.52, w * 0.08, "#fff6e4", 2.5); soft(hx, y - w * 0.93, w * 0.085, w * 0.085, "#fff0b0", 2.5); }
-            for (double x = W > H ? hx + w * 0.62 : 6; x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, st + 4); ctx.lineTo(x, st - 46); ctx.quadraticCurveTo(x + 11, st - 62, x + 22, st - 46); ctx.lineTo(x + 22, st + 4); ctx.closePath(); ctx.fillStyle = "#fffaf0"; ctx.fill(); edge("#fffaf0", 1.6, -0.25); } double fx = W > H ? hx + w * 0.62 : 0; box(fx, st - 36, W, 8, 3, "#fffaf0", 1.6); box(fx, st - 14, W, 8, 3, "#fffaf0", 1.6);
-            for (int i = 0; i < 9; i++) { double x = W * (0.24 + i * 0.09); line("#4fa85a", 3.5, x, st + 4, x, st - 14 - (i % 3) * 8); flower(x, st - 20 - (i % 3) * 8, k * 0.009, new[] { "#ff9ac8", "#ffffff", "#c58bff", "#ffc21a" }[i % 4]); }
-            vfill(0, st, W, H - st, "#9be07f", "#5cb655"); double bt = st + 12, bb = Math.min(H - 20, st + k * 0.26 + 60); box(-20, bt, W + 40, bb - bt, 10, "#c98f58", 3); vfill(-20, bt + 12, W + 40, bb - bt - 24, "#a8714a", "#8a5735"); for (int i = 0; i < 46; i++) flat((i * 83) % W, bt + 20 + (i * 47) % Math.max(1, bb - bt - 40), 4, 3, i % 3 == 0 ? "rgba(255,220,180,.25)" : "rgba(50,20,5,.2)"); for (double x = 60; x < W; x += 220) line("rgba(100,55,20,.4)", 2, x, bb - 10, x, bb - 2);
-            for (int i = 0; i < 20; i++) { double x = (i * 137 + 30) % W, yy = bb + 14 + (i * 59) % Math.max(1, H - bb - 16); if (i % 3 == 0) flower(x, yy, k * 0.008, i % 2 == 0 ? "#ffffff" : "#ffc21a"); else { line("#3f8f48", 2.5, x - 5, yy, x - 7, yy - 9); line("#3f8f48", 2.5, x, yy, x, yy - 12); line("#3f8f48", 2.5, x + 5, yy, x + 7, yy - 9); } }
-        }
+        static void garden(double st) => Scenes.vegetableGarden(st);
         /// <summary>Screenshots: "0" holes, "1" watering, "2" grown.</summary>
         public override void debug(string arg) { reset(); step = int.Parse(arg); foreach (var p in plots) { p.seed = step > 0 || p.x < W * 0.4; p.water = step == 2 ? 1 : step == 1 ? plots.IndexOf(p) * 0.3 : 0; p.grown = step == 2 ? 1 : 0; } if (step == 2) { plots[0].harvested = true; plots[0].fly = 1; basket = 1; } }
         public override void down(double x, double y, int id)

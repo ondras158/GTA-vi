@@ -55,12 +55,12 @@ namespace Bublinky
 
         // ---------- drawing in body units: (0, 0) = middle of the head, 1 = head radius, feet at y = 3.6 ----------
         const double LW = 0.05;
-        static void ink(string c, double k = -0.42) { ctx.lineWidth = LW; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = shade(c, k); ctx.stroke(); }
+        static void ink(string c, double k = -0.18) { ctx.lineWidth = LW; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = shade(c, k); ctx.stroke(); }
         static void fillInk(string c) { ctx.fillStyle = c; ctx.fill(); ink(c); }
         static void limb(double x0, double y0, double cx, double cy, double x1, double y1, double width, string c)
         {
             void p() { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke(); }
-            ctx.lineCap = "round"; ctx.lineWidth = width + LW * 2; ctx.strokeStyle = shade(c, -0.42); p(); ctx.lineWidth = width; ctx.strokeStyle = c; p();
+            ctx.lineCap = "round"; ctx.lineWidth = width + LW * 2; ctx.strokeStyle = shade(c, -0.18); p(); ctx.lineWidth = width; ctx.strokeStyle = c; p();
         }
         /// <summary>An arm or sleeve from the shoulder towards the hand; to = how far along it goes (1 = all the way).</summary>
         static void arm(int sd, (double x, double y) hand, double width, string c, double to)
@@ -183,8 +183,8 @@ namespace Bublinky
                 {
                     if (mood == "happy") { ctx.beginPath(); ctx.arc(ex, ey + 0.06, 0.13, 1.1 * Math.PI, 1.9 * Math.PI); ctx.stroke(); }
                     else if (blink) { ctx.beginPath(); ctx.moveTo(ex - 0.1, ey); ctx.lineTo(ex + 0.1, ey); ctx.stroke(); }
-                    else { flat(ex + lx, ey + ly, 0.115, 0.15, "#2b2340"); flat(ex + lx + 0.035, ey + ly - 0.055, 0.045, 0.05, "#fff"); flat(ex + lx - 0.035, ey + ly + 0.06, 0.02, 0.022, "#fff"); }
-                    ctx.beginPath(); ctx.lineWidth = 0.055; ctx.strokeStyle = shade(kid.hair, -0.15); double tilt = mood == "cold" || mood == "sad" ? 0.07 : mood == "hot" ? 0.05 : mood == "silly" ? sd * 0.08 : 0.01; ctx.moveTo(ex - sd * 0.13, -0.22 - tilt); ctx.quadraticCurveTo(ex, -0.29, ex + sd * 0.13, -0.22 + tilt); ctx.stroke();
+                    else { flat(ex + lx, ey + ly, 0.17, 0.22, "#2a1a3a"); flat(ex + lx, ey + ly + 0.1, 0.105, 0.075, "rgba(150,110,220,.55)"); flat(ex + lx + 0.05, ey + ly - 0.08, 0.073, 0.082, "#fff"); flat(ex + lx - 0.06, ey + ly + 0.075, 0.03, 0.032, "#fff"); }
+                    ctx.beginPath(); ctx.lineWidth = 0.055; ctx.strokeStyle = shade(kid.hair, -0.15); double tilt = mood == "cold" || mood == "sad" ? 0.07 : mood == "hot" ? 0.05 : mood == "silly" ? sd * 0.08 : 0.01; ctx.moveTo(ex - sd * 0.13, -0.29 - tilt); ctx.quadraticCurveTo(ex, -0.36, ex + sd * 0.13, -0.29 + tilt); ctx.stroke();
                 }
                 flat(sd * 0.62, 0.32, 0.16, 0.105, mood == "cold" ? "rgba(110,160,255,.55)" : mood == "hot" ? "rgba(255,80,60,.55)" : "rgba(255,120,140,.5)");
             }
@@ -249,35 +249,34 @@ namespace Bublinky
         static void hill(double y0, double amp, double ph, string c) { ctx.beginPath(); ctx.moveTo(0, H); for (double x = 0; x <= W + 24; x += 24) ctx.lineTo(x, y0 + Math.sin(x / Math.max(500, W) * TAU * 1.2 + ph) * amp); ctx.lineTo(W + 24, H); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
         void backdrop()
         {
-            double gy = groundY - Ks * 0.35, k = Ks; var sky = w == "rain" ? new[] { "#7f98b5", "#cddae6" } : w == "snow" ? new[] { "#8ec9f0", "#eaf7ff" } : new[] { "#4fbdf5", "#d8f3ff" };
+            double gy = groundY - Ks * 0.35, k = Ks; var sky = w == "rain" ? new[] { "#6f9fe0", "#cfe2fb" } : w == "snow" ? new[] { "#4f9ff2", "#cfeaff" } : new[] { "#2fb0ff", "#c4eeff" };
             var g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
             if (w == "rain")
             {
-                hill(gy - k * 0.9, k * 0.25, 0.5, "#8db59a"); hill(gy - k * 0.35, k * 0.16, 2.4, "#76a884");
+                hill(gy - k * 0.9, k * 0.25, 0.5, "#9fdb8a"); hill(gy - k * 0.35, k * 0.16, 2.4, "#7ccf6e");
                 double hx = Kx - Math.min(W * 0.36, k * 4.6), hs = k * 0.95, hy = gy - k * 0.15; ctx.fillStyle = "#f3d6b0"; ctx.fillRect(hx - hs, hy - hs * 1.3, hs * 2, hs * 1.4); ctx.beginPath(); ctx.moveTo(hx - hs * 1.25, hy - hs * 1.25); ctx.lineTo(hx, hy - hs * 2.3); ctx.lineTo(hx + hs * 1.25, hy - hs * 1.25); ctx.closePath(); ctx.fillStyle = "#c9574d"; ctx.fill(); ctx.fillStyle = "#8a5a3b"; rrect(ctx, hx - hs * 0.75, hy - hs * 0.85, hs * 0.55, hs * 0.95, 5); ctx.fill(); ctx.fillStyle = "#ffe48a"; rrect(ctx, hx + hs * 0.05, hy - hs * 0.9, hs * 0.65, hs * 0.55, 5); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx + hs * 0.375, hy - hs * 0.9); ctx.lineTo(hx + hs * 0.375, hy - hs * 0.35); ctx.stroke();
-                ctx.fillStyle = "#6a9f6d"; ctx.fillRect(0, gy, W, H - gy); ctx.fillStyle = "#c2b49a"; ctx.beginPath(); ctx.ellipse(Kx, groundY + k * 0.22, k * 4, k * 0.52, 0, 0, TAU); ctx.fill();
+                ctx.fillStyle = "#5cbf58"; ctx.fillRect(0, gy, W, H - gy); ctx.fillStyle = "#c2b49a"; ctx.beginPath(); ctx.ellipse(Kx, groundY + k * 0.22, k * 4, k * 0.52, 0, 0, TAU); ctx.fill();
                 foreach (var (u, v, r) in new[] { (0, 0.12, 1.3), (-2.4, 0.3, 0.7), (2.5, 0.22, 0.8) }) { flat(Kx + u * k, groundY + v * k, r * k, r * k * 0.17, "#5f9fcb"); flat(Kx + (u - 0.2 * r) * k, groundY + (v - 0.03) * k, r * k * 0.5, r * k * 0.05, "rgba(255,255,255,.5)"); }
             }
             else if (w == "snow")
             {
-                hill(gy - k * 1.0, k * 0.3, 1.2, "#cfe6f5"); hill(gy - k * 0.4, k * 0.18, 3.2, "#e2f1fb");
-                foreach (var (u, sc) in new[] { (-4.3, 1.0), (-3.2, 0.7), (3.4, 0.8), (4.5, 1.1) }) { double x = Kx + u * k, y = gy - k * 0.1, z = sc * k; ctx.fillStyle = "#7a5236"; ctx.fillRect(x - z * 0.1, y - z * 0.3, z * 0.2, z * 0.4); for (int i = 0; i < 3; i++) { double yy = y - z * (0.25 + i * 0.55), ww = z * (0.78 - i * 0.2); ctx.beginPath(); ctx.moveTo(x - ww, yy); ctx.lineTo(x, yy - z * 0.9); ctx.lineTo(x + ww, yy); ctx.closePath(); ctx.fillStyle = "#3f9a6b"; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - ww * 0.45, yy - z * 0.5); ctx.lineTo(x, yy - z * 0.9); ctx.lineTo(x + ww * 0.45, yy - z * 0.5); ctx.quadraticCurveTo(x, yy - z * 0.36, x - ww * 0.45, yy - z * 0.5); ctx.fillStyle = "#ffffff"; ctx.fill(); } }
+                hill(gy - k * 1.0, k * 0.3, 1.2, "#bfe0fb"); hill(gy - k * 0.4, k * 0.18, 3.2, "#e2f1fb");
+                foreach (var (u, sc) in new[] { (-4.3, 1.0), (-3.2, 0.7), (3.4, 0.8), (4.5, 1.1) }) { double x = Kx + u * k, y = gy - k * 0.1, z = sc * k; Scenes.pine(x, y, z * 1.25, true); }
                 ctx.fillStyle = "#ffffff"; ctx.fillRect(0, gy, W, H - gy); flat(Kx, groundY + k * 0.15, k * 3.4, k * 0.3, "#e9f4fc");
                 double sx = Kx + Math.min(W * 0.33, k * 2.6), sy = groundY + k * 0.05; soft(sx, sy - k * 0.38, k * 0.46, k * 0.42, "#ffffff", 2.5); soft(sx, sy - k * 0.98, k * 0.33, k * 0.31, "#ffffff", 2.5); foreach (var sd in new[] { -1, 1 }) flat(sx + sd * k * 0.11, sy - k * 1.03, k * 0.035, k * 0.045, INK); ctx.beginPath(); ctx.moveTo(sx, sy - k * 0.98); ctx.lineTo(sx - k * 0.3, sy - k * 0.9); ctx.lineTo(sx, sy - k * 0.89); ctx.closePath(); ctx.fillStyle = "#ff8a2a"; ctx.fill(); ctx.fillStyle = "#4a4458"; ctx.fillRect(sx - k * 0.3, sy - k * 1.27, k * 0.6, k * 0.07); ctx.fillRect(sx - k * 0.2, sy - k * 1.6, k * 0.4, k * 0.35); for (int i = 0; i < 2; i++) flat(sx, sy - k * (0.3 + i * 0.2), k * 0.035, k * 0.035, INK);
             }
             else
             {
-                double sea = gy - k * 0.9; ctx.fillStyle = "#2f9fd8"; ctx.fillRect(0, sea, W, H - sea); var sg = ctx.createLinearGradient(0, sea, 0, gy); sg.addColorStop(0, "rgba(255,255,255,.1)"); sg.addColorStop(1, "rgba(150,240,240,.7)"); ctx.fillStyle = sg; ctx.fillRect(0, sea, W, gy - sea + 10);
+                double sea = gy - k * 0.9; ctx.fillStyle = "#1f9cf0"; ctx.fillRect(0, sea, W, H - sea); var sg = ctx.createLinearGradient(0, sea, 0, gy); sg.addColorStop(0, "rgba(255,255,255,.1)"); sg.addColorStop(1, "rgba(150,240,240,.7)"); ctx.fillStyle = sg; ctx.fillRect(0, sea, W, gy - sea + 10);
                 double bx = Kx - Math.min(W * 0.34, k * 3.4); ctx.beginPath(); ctx.moveTo(bx - k * 0.5, sea + k * 0.02); ctx.lineTo(bx + k * 0.5, sea + k * 0.02); ctx.lineTo(bx + k * 0.34, sea + k * 0.2); ctx.lineTo(bx - k * 0.34, sea + k * 0.2); ctx.closePath(); ctx.fillStyle = "#ff5a4e"; ctx.fill(); ctx.beginPath(); ctx.moveTo(bx, sea - k * 0.85); ctx.lineTo(bx + k * 0.42, sea - k * 0.06); ctx.lineTo(bx, sea - k * 0.06); ctx.closePath(); ctx.fillStyle = "#ffffff"; ctx.fill();
-                hill(gy - k * 0.02, k * 0.07, 1, "#ffffff"); hill(gy + k * 0.05, k * 0.07, 1, "#f8dfa3"); ctx.fillStyle = "rgba(200,150,70,.35)"; for (int i = 0; i < 60; i++) ctx.fillRect((i * 197) % W, gy + k * 0.2 + (i * 83) % Math.max(20, H - gy - k * 0.2), 3, 3);
+                hill(gy - k * 0.02, k * 0.07, 1, "#ffffff"); hill(gy + k * 0.05, k * 0.07, 1, "#ffe08a"); ctx.fillStyle = "rgba(200,150,70,.35)"; for (int i = 0; i < 60; i++) ctx.fillRect((i * 197) % W, gy + k * 0.2 + (i * 83) % Math.max(20, H - gy - k * 0.2), 3, 3);
                 double px = Kx + Math.min(W * 0.4, k * 4.1), py = gy + k * 0.2; ctx.lineCap = "round"; ctx.strokeStyle = "#a5713f"; ctx.lineWidth = k * 0.24; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px - k * 0.1, py - k * 1.6, px - k * 0.5, py - k * 2.6); ctx.stroke(); for (int i = 0; i < 6; i++) { double a = -Math.PI * (0.02 + i * 0.19); ctx.save(); ctx.translate(px - k * 0.5, py - k * 2.6); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(k * 0.7, -k * 0.38 * (i < 3 ? 1 : -1), k * 1.35, k * 0.1 * (i < 3 ? 1 : -1)); ctx.quadraticCurveTo(k * 0.7, k * 0.1 * (i < 3 ? -1 : 1), 0, 0); ctx.closePath(); ctx.fillStyle = i % 2 == 0 ? "#38a85a" : "#4fc070"; ctx.fill(); ctx.restore(); }
                 double cx = Kx - Math.min(W * 0.33, k * 2.7), cy = groundY + k * 0.12; ctx.fillStyle = "#e8bf73"; ctx.fillRect(cx - k * 0.5, cy - k * 0.45, k, k * 0.45); foreach (var u in new[] { -0.5, 0.3 }) { ctx.fillRect(cx + (u - 0.05) * k, cy - k * 0.8, k * 0.3, k * 0.8); for (int i = 0; i < 2; i++) ctx.fillRect(cx + (u - 0.05 + i * 0.18) * k, cy - k * 0.92, k * 0.12, k * 0.14); } flat(cx, cy - k * 0.05, k * 0.14, k * 0.2, "#a97b38"); ctx.fillStyle = "#ff5a8c"; ctx.fillRect(cx - k * 0.42, cy - k * 1.2, k * 0.04, k * 0.35); ctx.beginPath(); ctx.moveTo(cx - k * 0.38, cy - k * 1.2); ctx.lineTo(cx - k * 0.08, cy - k * 1.1); ctx.lineTo(cx - k * 0.38, cy - k * 1.0); ctx.closePath(); ctx.fill();
             }
         }
         void sun(double x, double y, double r)
         {
-            ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.25); for (int i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.fillStyle = i % 2 == 0 ? "#ffd23f" : "#ffe27a"; ctx.beginPath(); ctx.moveTo(r * 1.1, -r * 0.17); ctx.lineTo(r * (1.5 + 0.08 * Math.sin(t * 4 + i)), 0); ctx.lineTo(r * 1.1, r * 0.17); ctx.closePath(); ctx.fill(); } ctx.restore();
-            soft(x, y, r, r, "#ffd23f", 0); foreach (var sd in new[] { -1, 1 }) { flat(x + sd * r * 0.32, y - r * 0.08, r * 0.09, r * 0.12, INK); flat(x + sd * r * 0.55, y + r * 0.2, r * 0.13, r * 0.09, "rgba(255,120,90,.5)"); } ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.28, 0.15 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = r * 0.07; ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.stroke();
+            Scenes.sunFace(x, y, r);
         }
 
         // ---------- loop ----------

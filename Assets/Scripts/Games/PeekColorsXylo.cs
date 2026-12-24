@@ -18,7 +18,7 @@ namespace Bublinky
         {
             int n = bushes.Count; bool landscape = W > H; if (n == 0) return;
             double r = Math.min(W / (n * 2.4), H * (landscape ? 0.2 : 0.15));
-            for (int i = 0; i < n; i++) { var b = bushes[i]; b.r = r; b.x = W * (i + 0.5) / n; b.y = H * (landscape ? 0.66 : 0.6); }
+            for (int i = 0; i < n; i++) { var b = bushes[i]; b.r = r; b.x = W * (i + 0.5) / n; b.y = landscape ? H * 0.66 : H * 0.87 - r; }
         }
         static AnimalDef freshAnimal(List<AnimalDef> except) => pick(LAND.Where(a => !except.Contains(a)).ToList());
         void addFly()
@@ -55,27 +55,6 @@ namespace Bublinky
                 if (!b.up && b.p < 0.02 && b.wasUp) { b.wasUp = false; b.a = freshAnimal(bushes.Select(x => x.a).ToList()); }
             }
         }
-        static readonly (double, double, double)[] blobs = { (-0.75, 0.25, 0.62), (0.75, 0.25, 0.62), (-0.4, -0.2, 0.7), (0.4, -0.2, 0.7), (0.0, -0.45, 0.72), (0.0, 0.3, 0.8) };
-        /// <summary>Other hiding places: 1 = a present box, 2 = a tree stump, 3 = a haystack. The animal comes up behind the front edge.</summary>
-        static void hide(int kind, double r)
-        {
-            double lw = Math.max(2.5, r * 0.03); flat(0, r * 1.02, r * 1.3, r * 0.16, "rgba(30,80,30,.2)");
-            if (kind == 1)
-            {
-                box(-r * 1.05, -r * 0.35, r * 2.1, r * 1.35, r * 0.08, "#7f9bff", lw); ctx.fillStyle = "rgba(255,255,255,.35)"; for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) flat((-0.82 + i * 0.41) * r, (-0.02 + j * 0.36) * r, r * 0.06, r * 0.06, "rgba(255,255,255,.5)");
-                box(-r * 0.17, -r * 0.35, r * 0.34, r * 1.35, 0, "#ff6fa0", lw * 0.7); box(-r * 1.17, -r * 0.62, r * 2.34, r * 0.36, r * 0.08, "#96adff", lw); box(-r * 0.19, -r * 0.62, r * 0.38, r * 0.36, 0, "#ff86b0", lw * 0.7); foreach (var sd in new[] { -1, 1 }) soft(sd * r * 0.24, -r * 0.3, r * 0.24, r * 0.13, "#ff6fa0", lw * 0.8, sd * -0.35); soft(0, -r * 0.3, r * 0.1, r * 0.1, "#ff86b0", lw * 0.8);
-            }
-            else if (kind == 2)
-            {
-                ctx.beginPath(); ctx.moveTo(-r * 0.92, -r * 0.45); ctx.bezierCurveTo(-r * 0.82, r * 0.3, -r * 0.95, r * 0.7, -r * 1.3, r); ctx.lineTo(r * 1.3, r); ctx.bezierCurveTo(r * 0.95, r * 0.7, r * 0.82, r * 0.3, r * 0.92, -r * 0.45); ctx.closePath(); ctx.fillStyle = "#a8764b"; ctx.fill(); edge("#a8764b", lw); foreach (var u in new[] { -0.55, -0.2, 0.2, 0.58 }) line("#85582f", lw * 0.9, u * r, -r * 0.1, u * r * 1.05, r * 0.3, u * r * 1.2, r * 0.75);
-                soft(0, -r * 0.45, r * 0.95, r * 0.24, "#e8c598", lw); ctx.lineWidth = lw * 0.7; ctx.strokeStyle = "#c79a66"; foreach (var k in new[] { 0.68, 0.38 }) { ctx.beginPath(); ctx.ellipse(0, -r * 0.45, r * 0.95 * k, r * 0.24 * k, 0, 0, Math.PI * 2); ctx.stroke(); } mushroom(-r * 0.98, r * 1.0, r * 0.45); mushroom(r * 1.02, r * 1.03, r * 0.34);
-            }
-            else
-            {
-                ctx.beginPath(); ctx.moveTo(-r * 1.2, r); ctx.bezierCurveTo(-r * 1.25, -r * 0.2, -r * 0.7, -r * 0.75, 0, -r * 0.78); ctx.bezierCurveTo(r * 0.7, -r * 0.75, r * 1.25, -r * 0.2, r * 1.2, r); ctx.closePath(); ctx.fillStyle = "#f5cf5e"; ctx.fill(); edge("#f5cf5e", lw);
-                for (int i = 0; i < 26; i++) { double u = (i * 0.618 % 1) * 1.9 - 0.95, v = -0.45 + (i * 0.37 % 1) * 1.35; if (Math.abs(u) > 0.62 + v * 0.45) continue; line(i % 2 == 0 ? "#d9a93a" : "#fff0a8", lw * 0.8, u * r, v * r, (u + 0.1) * r, (v + (i % 3 - 1) * 0.12) * r); } line("#c98a58", lw * 1.6, r * 0.98, r * 0.95, r * 0.7, -r * 0.55); foreach (var u in new[] { -0.12, 0.0, 0.12 }) line("#8b95a5", lw, r * (0.7 + u), -r * 0.62, r * (0.66 + u), -r * 0.92); line("#8b95a5", lw, r * 0.57, -r * 0.6, r * 0.83, -r * 0.64);
-            }
-        }
         public override void draw()
         {
             drawSky();
@@ -87,27 +66,12 @@ namespace Bublinky
                     double hop = Math.sin(b.hop * Math.PI * 3) * b.hop * r * 0.25;
                     ctx.save();
                     ctx.beginPath(); ctx.rect(b.x - r * 2, 0, r * 4, b.y + r * (b.kind == 0 ? 0.1 : b.kind == 1 ? 0 : -0.25)); ctx.clip();
-                    critter(b.a.e, b.x, b.y + r * 0.75 - b.p * r * 1.35 - Math.abs(hop), r * 1.85, b.hop > 0 ? 1 : b.p > 0.8 ? 0.45 : 0);
+                    critter(b.a.e, b.x, b.y + r * 0.75 - b.p * r * (b.kind == 0 ? 1.85 : b.kind == 3 ? 1.65 : 1.35) - Math.abs(hop), r * 1.85, b.hop > 0 ? 1 : b.p > 0.8 ? 0.45 : 0);
                     ctx.restore();
                 }
                 double sway = Math.sin(t * 1.5 + b.seed) * 0.02;
                 double sh = Math.sin(t * 40) * b.shake * r * 0.08;
-                ctx.save(); ctx.translate(b.x + sh, b.y); if (b.kind != 0) { hide(b.kind, r); ctx.restore(); continue; }
-                ctx.rotate(sway);
-                ctx.fillStyle = "#3f9a4a";
-                foreach (var (bx, by, br) in blobs) { ctx.beginPath(); ctx.arc(bx * r, by * r + r * 0.07, br * r, 0, Math.PI * 2); ctx.fill(); }
-                ctx.fillStyle = "#58b85c";
-                foreach (var (bx, by, br) in blobs) soft(bx * r, by * r, br * r, br * r, "#58b85c", 0);
-                ctx.fillStyle = "#7fd27a";
-                ctx.beginPath(); ctx.arc(-0.35 * r, -0.45 * r, 0.22 * r, 0, Math.PI * 2); ctx.fill();
-                var fl = new[] { "#ff7eb6", "#ffc21a", "#ffffff" };
-                var fp = new[] { (-0.6, 0.1), (0.5, -0.35), (0.2, 0.45), (-0.1, -0.7) };
-                for (int i = 0; i < fp.Length; i++)
-                {
-                    var (fx, fy) = fp[i];
-                    ctx.fillStyle = fl[i % 3]; ctx.beginPath(); ctx.arc(fx * r, fy * r, r * 0.09, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#ffd64d"; ctx.beginPath(); ctx.arc(fx * r, fy * r, r * 0.035, 0, Math.PI * 2); ctx.fill();
-                }
+                ctx.save(); ctx.translate(b.x + sh, b.y); if (b.kind == 0) ctx.rotate(sway); hideout(b.kind, r);
                 ctx.restore();
             }
             double fs = Math.max(44, baseR() * 0.85);

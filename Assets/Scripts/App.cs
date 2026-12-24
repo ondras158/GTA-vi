@@ -48,7 +48,7 @@ namespace Bublinky
             if (FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude).Length == 0) cg.AddComponent<AudioListener>();
 
             ctx = new Ctx(null);
-            Games.RegisterAll();
+            Games.RegisterAll(); StartCoroutine(warmVoices());
             Resize(true);
             current = games["bubbles"]; current.enter(true);
             lastTime = Time.realtimeSinceStartupAsDouble;
@@ -94,10 +94,10 @@ namespace Bublinky
             ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
             try
             {
-                current.update(dt); stepFx(dt);
-                current.draw();
+                // the menu covers the whole screen, so the game behind it rests
+                if (inGame) { current.update(dt); stepFx(dt); current.draw(); }
                 ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-                drawFx();
+                if (inGame) drawFx();
                 if (inGame) { drawGuide(dt); drawReward(dt); drawIris(dt); }
                 ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
                 if (!inGame) Menu.Draw(dt);
@@ -118,7 +118,7 @@ namespace Bublinky
                 var args = Environment.GetCommandLineArgs();
                 int i = Array.IndexOf(args, "-shots");
                 if (i < 0 || i + 1 >= args.Length) { shotList = new string[0]; return; }
-                shotList = args[i + 1].Split(',');
+                AudioListener.volume = 0; shotList = args[i + 1].Split(',');
                 int d = Array.IndexOf(args, "-shotdir");
                 shotDir = d >= 0 && d + 1 < args.Length ? args[d + 1] : Application.persistentDataPath;
                 System.IO.Directory.CreateDirectory(shotDir);
@@ -144,7 +144,7 @@ namespace Bublinky
         {
             if (inGame) goHome();
             if (what == "menu") return;
-            if (what == "sounds") { foreach (var k in realNames) Debug.Log("Bublinky: playReal " + k + " = " + playReal(k)); return; }
+            if (what == "sounds") { foreach (var k in realNames) Debug.Log("Bublinky: playReal " + k + " = " + playReal(k)); foreach (var k in voiceAnimals) Debug.Log("Bublinky: playVoice " + k + " = " + playVoice(k)); return; }
             if (what == "album") { Menu.albumOpen = true; return; }
             var parts = what.Split(new[] { ':' }, 2);
             startGame(parts[0]);
@@ -267,7 +267,7 @@ namespace Bublinky
             {
                 bool off = (b.kind == "sound" && !soundOn) || (b.kind == "music" && !musicOn);
                 ctx.globalAlpha = off ? 0.45 : 1;
-                ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,253,247,.8)"; ctx.fill();
+                string bc = b.kind == "home" ? "#ff8a1f" : b.kind == "sound" ? "#2f9cf5" : b.kind == "music" ? "#a05cf0" : "#3cc46e"; PetArt.flat(b.x, b.y + b.r * 0.1, b.r, b.r, "rgba(43,35,64,.25)"); PetArt.flat(b.x, b.y, b.r, b.r, "#ffffff"); PetArt.flat(b.x, b.y, b.r * 0.85, b.r * 0.85, shade(bc, -0.14)); PetArt.flat(b.x, b.y - b.r * 0.06, b.r * 0.83, b.r * 0.78, bc);
                 Icons.Draw(b.kind, b.x, b.y, b.r * (BtnSize >= 60 ? 28.0 / 60 : 24.0 / 48));
                 if (holdBtn == b)
                 {

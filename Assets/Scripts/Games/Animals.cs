@@ -88,8 +88,8 @@ namespace Bublinky
                 bool active = tb.i == hab;
                 ctx.beginPath(); ctx.arc(tb.x, tb.y, tb.r * (active ? 1 : 0.86), 0, Math.PI * 2);
                 ctx.fillStyle = active ? "#ffe7a3" : "#f1ecf9"; ctx.fill();
-                if (active) { ctx.lineWidth = 3; ctx.strokeStyle = "#2b2340"; ctx.stroke(); }
-                emoji(tb.h.icon, tb.x, tb.y + 1, tb.r * 1.15);
+                if (active) { ctx.lineWidth = 4; ctx.strokeStyle = "#ff9a1f"; ctx.stroke(); }
+                if (tb.i == 1) Scenes.tree(tb.x, tb.y + tb.r * 0.72, tb.r * 0.85); else Toon.face(new[] { "🐄", "", "🦁", "🐟" }[tb.i], tb.x, tb.y, tb.r * 1.5);
             }
         }
         public override void down(double x, double y, int id)
@@ -176,9 +176,9 @@ namespace Bublinky
         }
         public override void draw()
         {
-            cachedLayer("scene", "picnic|" + Ay, () => picnic(W / 2, Ay + As * 0.52 + (H - Ay - As * 0.52) * 0.42, Math.min(W * 0.56, H * 0.95), (H - Ay - As * 0.52) * 0.46)); sunFace(W * (W > H ? 0.34 : 0.55), TOP + 26, Math.min(W, H) * 0.05);
+            cachedLayer("scene", "picnic|" + Ay, () => picnic(W / 2, Ay + As * 0.52 + (H - Ay - As * 0.52) * 0.42, Math.min(W * 0.56, Math.max(H * 0.95, W * 0.34 + H * 0.17)), (H - Ay - As * 0.52) * 0.46)); butterflies(H * 0.42); sunFace(W * (W > H ? 0.34 : 0.55), TOP + 26, Math.min(W, H) * 0.05);
             double munch = chomp > 0 ? 1 + Math.abs(Math.sin(chomp * Math.PI * 5)) * 0.07 : 1, sx = Math.sin(t * 30) * shake * As * 0.05; bool flying = foods.Any(f => f.fly > 0 && f.fly < 1);
-            flat(Ax, Ay + As * 0.5, As * 0.36, As * 0.06, "rgba(43,35,64,.16)");
+            glow(Ax + As * 0.03, Ay + As * 0.5, As * 0.46, As * 0.09, "90,15,45", 0.5);
             ctx.save(); ctx.translate(Ax + sx, Ay + As * 0.5 - (chomp > 0 ? Math.abs(Math.sin(chomp * 9)) * As * 0.06 : 0)); ctx.scale(munch, 2 - munch); critter(cur.e, 0, -As * 0.5, As, flying ? 1 : chomp > 0 ? 0.6 : 0); ctx.restore();
             if (!@lock) { double qx = Ax + As * 0.5, qy = Ay - As * 0.34, qr = Math.max(20, As * 0.13) * (1 + Math.sin(t * 3) * 0.04); flat(qx - qr * 1.1, qy + qr * 1.15, qr * 0.2, qr * 0.2, "#fff"); flat(qx - qr * 0.8, qy + qr * 0.85, qr * 0.3, qr * 0.3, "#fff"); flat(qx, qy, qr * 1.15, qr, "#fff"); ctx.font = $"800 {Math.round(qr * 1.4)}px \"Baloo 2\""; ctx.fillStyle = "#ff8a2a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", qx, qy + 2); }
             foreach (var f in foods)
@@ -187,11 +187,11 @@ namespace Bublinky
                 double g = easeBack(f.@in);
                 if (f.fly == 0)
                 {
-                    flat(f.hx, f.hy + f.s * 0.43, f.s * 0.66 * g, f.s * 0.19 * g, "rgba(60,30,60,.16)"); soft(f.hx, f.hy + f.s * 0.38, f.s * 0.64 * g, f.s * 0.19 * g, "#ffffff", 2.5); flat(f.hx, f.hy + f.s * 0.37, f.s * 0.44 * g, f.s * 0.115 * g, "#dfeef9");
+                    plate(f.hx, f.hy + f.s * 0.38, f.s * 0.68 * g, f.s * 0.22 * g);
                 }
                 double shx = Math.sin(t * 35) * f.shake * f.s * 0.1;
                 ctx.save(); ctx.translate(f.x + shx, f.y + (f.fly > 0 ? 0 : f.ok && idle > 6 ? -Math.abs(Math.sin(t * 4)) * f.s * 0.22 : Math.sin(t * 2.4 + f.hx) * 3)); ctx.scale(g * (1 - f.fly * 0.4), g * (1 - f.fly * 0.4));
-                foodArt(f.e, 0, 0, f.s * 0.95); ctx.restore();
+                foodArt(f.e, 0, -f.s * 0.12, f.s * 1.12); ctx.restore();
             }
         }
         public override void down(double x, double y, int id)

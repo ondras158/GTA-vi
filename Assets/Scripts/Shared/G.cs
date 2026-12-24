@@ -152,7 +152,7 @@ namespace Bublinky
         public static readonly AnimalDef[] LAND = ANIMALS.Where(a => a.h != "water").ToArray();
 
         public static void animalTone(string type, double f1, double f2, double d, double vol, double vib, double delay) { if (Synth.I) Synth.I.Animal(type, f1, f2, d, vol, vib, delay); }
-        public static void animalSound(AnimalDef a) { for (int i = 0; i < a.rep; i++) animalTone(a.sndType, a.f1, a.f2, a.d, a.vol, a.vib, i * (a.d + 0.07)); }
+        public static void animalSound(AnimalDef a) { if (playVoice(a.e)) return; for (int i = 0; i < a.rep; i++) animalTone(a.sndType, a.f1, a.f2, a.d, a.vol, a.vib, i * (a.d + 0.07)); }
         public static void animalSay(AnimalDef a, string prefix = "")
         {
             animalSound(a);
@@ -200,23 +200,18 @@ namespace Bublinky
             shapePath(shape, r); ctx.fillStyle = ctx.strokeStyle = dark; ctx.stroke(); ctx.fill();
             ctx.restore();
             shapePath(shape, r); ctx.fillStyle = ctx.strokeStyle = color; ctx.stroke(); ctx.fill();
-            ctx.beginPath(); ctx.ellipse(-r * 0.38, -r * 0.42, r * 0.18, r * 0.1, -0.6, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
-            double fy = shape == "triangle" ? r * 0.18 : shape == "heart" ? -r * 0.05 : 0;
+            PetArt.flat(-r * 0.42, -r * 0.5, r * 0.2, r * 0.1, "rgba(255,255,255,.6)", -0.6);
+            double fy = shape == "triangle" ? r * 0.2 : shape == "heart" ? -r * 0.08 : 0;
             bool blink = ((t + seed) % 4) < 0.12;
-            ctx.fillStyle = "#2b2340";
             foreach (var s in new[] { -1, 1 })
             {
-                ctx.beginPath();
-                if (blink) ctx.ellipse(s * r * 0.3, fy - r * 0.08, r * 0.11, r * 0.025, 0, 0, Math.PI * 2);
-                else ctx.ellipse(s * r * 0.3, fy - r * 0.1, r * 0.1, r * 0.13, 0, 0, Math.PI * 2);
-                ctx.fill();
+                double ex = s * r * 0.31, ey = fy - r * 0.1;
+                if (blink) PetArt.flat(ex, ey, r * 0.16, r * 0.035, INK);
+                else { PetArt.flat(ex, ey, r * 0.165, r * 0.215, "#2a1a3a"); PetArt.flat(ex, ey + r * 0.1, r * 0.1, r * 0.07, "rgba(150,110,220,.55)"); PetArt.flat(ex + r * 0.05, ey - r * 0.08, r * 0.073, r * 0.08, "#ffffff"); PetArt.flat(ex - r * 0.06, ey + r * 0.07, r * 0.028, r * 0.03, "#ffffff"); }
+                PetArt.flat(s * r * 0.58, fy + r * 0.16, r * 0.13, r * 0.085, "rgba(255,255,255,.4)");
             }
-            if (!blink) { ctx.fillStyle = "#fff"; foreach (var s in new[] { -1, 1 }) { ctx.beginPath(); ctx.arc(s * r * 0.3 + r * 0.035, fy - r * 0.15, r * 0.035, 0, Math.PI * 2); ctx.fill(); } }
-            ctx.fillStyle = "rgba(255,255,255,.35)";
-            foreach (var s in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(s * r * 0.5, fy + r * 0.12, r * 0.11, r * 0.07, 0, 0, Math.PI * 2); ctx.fill(); }
-            ctx.beginPath(); ctx.arc(0, fy + r * 0.08, r * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
-            ctx.strokeStyle = "#2b2340"; ctx.lineWidth = Math.max(3, r * 0.07); ctx.lineCap = "round"; ctx.stroke();
+            double m = r * 0.18, my = fy + r * 0.19;
+            ctx.beginPath(); ctx.moveTo(-m, my); ctx.quadraticCurveTo(0, my + m * 0.3, m, my); ctx.bezierCurveTo(m * 0.95, my + m * 1.5, -m * 0.95, my + m * 1.5, -m, my); ctx.closePath(); ctx.fillStyle = "#8f1f45"; ctx.fill(); PetArt.flat(0, my + m * 0.86, m * 0.5, m * 0.25, "#ff6f91");
         }
 
         /// <summary>Emoji drawn as a die-cut sticker (white outline and soft shadow).</summary>
@@ -319,57 +314,22 @@ namespace Bublinky
         {
             cachedLayer("sky", "meadow", () =>
             {
-                var g = ctx.createLinearGradient(0, 0, 0, H);
-                g.addColorStop(0, "#8fd3ff"); g.addColorStop(0.75, "#dff4ff");
-                ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-                var glow = ctx.createRadialGradient(W * 0.2, H * 0.2, 0, W * 0.2, H * 0.2, Math.max(W, H) * 0.6);
-                glow.addColorStop(0, "rgba(255,244,200,.45)"); glow.addColorStop(1, "rgba(255,244,200,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-                Func<double, double> farY = x => H * 0.74 + Math.sin(x / W * Math.PI * 2.6 + 1.1) * H * 0.035;
-                ctx.beginPath(); ctx.moveTo(0, H); for (double x = 0; x <= W + 20; x += 20) ctx.lineTo(x, farY(x)); ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = "#c4ecb4"; ctx.fill();
-                for (int i = 0; i < 9; i++) { double x = (i * 173 + 60) % W, y = farY(x), r = Math.min(W, H) * 0.018; ctx.fillStyle = "#8fbf7f"; ctx.fillRect(x - 1.5, y - r * 1.2, 3, r * 1.4); ctx.beginPath(); ctx.arc(x, y - r * 1.6, r, 0, Math.PI * 2); ctx.fillStyle = "#9fd18c"; ctx.fill(); }
-                foreach (var hl in new[] { (c: "#9ee08a", h: 0.2, a: 0.06, f: 1.3, p: 0.4), (c: "#7ccf6b", h: 0.13, a: 0.045, f: 2.1, p: 2.0) })
-                {
-                    ctx.beginPath(); ctx.moveTo(0, H);
-                    for (double x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * (1 - hl.h) + Math.sin(x / W * Math.PI * hl.f + hl.p) * H * hl.a);
-                    ctx.lineTo(W, H); ctx.closePath(); var hg = ctx.createLinearGradient(0, H * (1 - hl.h - hl.a), 0, H); hg.addColorStop(0, shade(hl.c, 0.12)); hg.addColorStop(1, shade(hl.c, -0.12)); ctx.fillStyle = hg; ctx.fill();
-                }
-                foreach (var (bx, sc) in new[] { (W * 0.06, 1.0), (W * 0.95, 1.2), (W * 0.62, 0.8) })
-                {
-                    double by = H * 0.83 + Math.sin(bx / W * Math.PI * 1.3 + 0.4) * H * 0.06, r = Math.min(W, H) * 0.05 * sc;
-                    foreach (var (dx, dy, rr, c) in new[] { (-0.8, 0.1, 0.8, "#4f9f52"), (0.8, 0.1, 0.8, "#4f9f52"), (0.0, -0.3, 1.0, "#5fae52"), (-0.3, -0.5, 0.45, "#7fd27a") }) { ctx.beginPath(); ctx.arc(bx + dx * r, by + dy * r, rr * r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); }
-                }
-                ctx.strokeStyle = "rgba(60,140,60,.35)"; ctx.lineWidth = 2; ctx.lineCap = "round";
-                for (int i = 0; i < 70; i++) { double x = (i * 97 + 13) % W, y = H * 0.84 + ((i * 53) % Math.max(1, H * 0.15)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y - 7); ctx.moveTo(x + 4, y); ctx.lineTo(x + 5, y - 6); ctx.stroke(); }
-                var FL = new[] { "#ff7eb6", "#ffffff", "#ffc21a", "#a066ff" };
-                for (int i = 0; i < 14; i++)
-                {
-                    double x = (i * 131 + 40) % W, y = H * 0.87 + Math.sin(x / W * Math.PI * 2.1 + 2.0) * H * 0.045 + 14 + (i % 3) * 16;
-                    if (i % 2 == 1) { ctx.fillStyle = FL[i % 4]; for (int k = 0; k < 5; k++) { double a = k * Math.PI * 0.4; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
-                    else { ctx.strokeStyle = "#5fae52"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 5, y + 4); ctx.lineTo(x - 7, y - 6); ctx.moveTo(x, y + 4); ctx.lineTo(x, y - 9); ctx.moveTo(x + 5, y + 4); ctx.lineTo(x + 7, y - 6); ctx.stroke(); }
-                }
+                double k = Math.min(W, H); Scenes.vfill(0, 0, W, H, "#35b3ff", "#c9f0ff");
+                Scenes.ball(W * 0.86, H * 0.78, k * 0.36, k * 0.36, "#d2f58a", "#8fdc55", "#4fb95a"); Scenes.ball(W * 0.14, H * 0.8, k * 0.3, k * 0.26, "#e4fa9a", "#aee65c", "#66c455");
+                Scenes.hill(H * 0.76, H * 0.03, 1.1, 0.8, "#a6e653"); foreach (var (u, z) in new[] { (0.1, 0.12), (0.2, 0.09), (0.74, 0.1), (0.9, 0.14) }) Scenes.tree(u * W, H * 0.775, z * k, u > 0.5 ? "#35b95c" : "#3fc44f");
+                Scenes.hill(H * 0.83, H * 0.03, 1.4, 2.6, "#84dc3f", "#46b52f"); Scenes.bush(W * 0.03, H * 0.87, k * 0.075); Scenes.bush(W * 0.97, H * 0.89, k * 0.085); Scenes.bush(W * 0.6, H * 0.84, k * 0.05);
+                for (int i = 0; i < 12; i++) { double x = (i * 131 + 60) % W, y = H * 0.89 + (i * 47 % 9) * H * 0.011; Scenes.flower(x, y, k * 0.011, new[] { "#ffffff", "#ff7eb6", "#ffc21a", "#a066ff" }[i % 4]); }
             });
             if (!noSun)
             {
                 double sr = Math.min(W, H) * 0.065; Scenes.sunFace(W * (W > H ? 0.34 : 0.5), H * 0.16 + sr * 0.6, sr);
             }
-            foreach (var c in clouds)
-            {
-                double cx = ((c.x + t * c.v) % 1.3 - 0.15) * W, cy = c.y * H, s = c.s * Math.min(W, H) * 0.07;
-                ctx.fillStyle = "rgba(190,215,240,.75)"; ctx.beginPath(); ctx.ellipse(cx + s * 1.1, cy + s * 0.55, s * 1.9, s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.fillStyle = "rgba(255,255,255,.95)";
-            foreach (var c in clouds) { CloudShape(c, W, H * c.y, Math.min(W, H) * 0.07); ctx.fill(); }
+            foreach (var c in clouds) Scenes.cloud(((c.x + t * c.v) % 1.3 - 0.15) * W, c.y * H, c.s * Math.min(W, H) * 0.075);
             ctx.strokeStyle = "rgba(43,35,64,.45)"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
             for (int i = 0; i < 2; i++) { double bx = ((t * (18 + i * 6) + i * 300) % (W + 100)) - 50, by = H * (0.22 + i * 0.07), f = Math.sin(t * 8 + i) * 4; ctx.beginPath(); ctx.moveTo(bx - 9, by - f); ctx.quadraticCurveTo(bx - 4, by - 5, bx, by); ctx.quadraticCurveTo(bx + 4, by - 5, bx + 9, by - f); ctx.stroke(); }
         }
 
-        static void CloudShape(Cloud c, double w, double cy, double unit)
-        {
-            double cx = ((c.x + t * c.v) % 1.3 - 0.15) * w, s = c.s * unit;
-            ctx.beginPath();
-            ctx.arc(cx, cy, s, 0, Math.PI * 2); ctx.arc(cx + s * 1.1, cy - s * 0.35, s * 1.15, 0, Math.PI * 2);
-            ctx.arc(cx + s * 2.2, cy, s * 0.9, 0, Math.PI * 2); ctx.rect(cx, cy, s * 2.2, s * 0.9);
-        }
+        
 
         // ---------- Helpers shared by several games ----------
         public static void speechBubble(string text, double cx, double bottom, double fs, double alpha)
@@ -393,9 +353,9 @@ namespace Bublinky
             {
                 double x = W / 2 + (i - 2) * gap; bool filled = i < stars;
                 double sc = filled && i == stars - 1 ? 1 + Math.sin(pop * Math.PI) * 0.5 : 1;
-                starPath(x, y0, sr * sc);
-                ctx.fillStyle = filled ? "#ffc21a" : "rgba(255,255,255,.75)"; ctx.fill();
-                ctx.lineWidth = 3; ctx.strokeStyle = filled ? "#e09a00" : "rgba(43,35,64,.15)"; ctx.stroke();
+                starPath(x, y0 + 2, sr * sc); ctx.lineJoin = "round"; ctx.lineWidth = 13; ctx.strokeStyle = "rgba(43,35,64,.18)"; ctx.stroke(); starPath(x, y0, sr * sc); ctx.lineWidth = 11; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+                ctx.fillStyle = filled ? "#ffc21a" : "#d5dcea"; ctx.fill();
+                ctx.lineWidth = 4; ctx.strokeStyle = filled ? "#ffc21a" : "#d5dcea"; ctx.stroke();
             }
         }
         public static void balloonParty()

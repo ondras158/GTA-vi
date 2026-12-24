@@ -251,8 +251,8 @@ namespace Bublinky
                     if (isNext) { ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.9, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,194,26,.35)"; ctx.fill(); }
                     ctx.beginPath(); ctx.arc(p.x + (isNext ? Math.sin(t * 30) * wob * 4 : 0), p.y, r, 0, Math.PI * 2);
                     ctx.fillStyle = did ? (S.c == "#ffffff" ? "#7fb6ff" : S.c) : isNext ? "#ffc21a" : "#ffffff"; ctx.fill();
-                    ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
-                    if (!did && !isNext) { ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.35, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill(); }
+                    ctx.lineWidth = 4.5; ctx.strokeStyle = "#8b5cf6"; ctx.stroke();
+                    if (!did && !isNext) { ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.35, 0, Math.PI * 2); ctx.fillStyle = "#8b5cf6"; ctx.fill(); }
                     double dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy); if (d == 0) d = 1; double lx = p.x + dx / d * dr * 2.3, ly = p.y + dy / d * dr * 2.3;
                     ctx.font = $"800 {Math.round(dr * 1.45)}px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                     ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText((i + 1).ToString(), lx, ly);
@@ -262,7 +262,7 @@ namespace Bublinky
             double ny = navY();
             foreach (var (bd, bxx) in navBtns())
             {
-                ctx.beginPath(); ctx.arc(bxx, ny, 26, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+                ctx.beginPath(); ctx.arc(bxx, ny, 26, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#8b5cf6"; ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(bxx - bd * 6, ny - 10); ctx.lineTo(bxx + bd * 6, ny); ctx.lineTo(bxx - bd * 6, ny + 10); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
             }
             if (done && fill > 0.3) { ctx.font = "800 26px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK; ctx.fillText(S.n, W / 2, ny); }

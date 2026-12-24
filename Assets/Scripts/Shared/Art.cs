@@ -159,10 +159,25 @@ namespace Bublinky
             return c;
         }
 
+        /// <summary>A small picture painted once and then reused as an image.</summary>
+        static readonly Dictionary<string, Img> picCache = new Dictionary<string, Img>();
+        public static Img artPic(string name, double w, double h, Action paint)
+        {
+            string key = name + "|" + Math.round(w) + "|" + Math.round(h) + "|" + DPR;
+            if (picCache.TryGetValue(key, out var c)) return c;
+            var layer = new Layer((int)Math.ceil(w * DPR), (int)Math.ceil(h * DPR)); var main = ctx; ctx = layer.x;
+            try { ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); paint(); }
+            finally { ctx.ResetState(); ctx = main; }
+            layer.Freeze(); if (picCache.Count > 40) { foreach (var o in picCache.Values) (o as Layer)?.Release(); picCache.Clear(); }
+            return picCache[key] = layer;
+        }
+
         public static void foodArt(string e, double x, double y, double s)
         {
+            var pic = Emoji.Food(Emoji.Key(e));
+            if (pic != null) { ctx.drawImage(pic, x - s * 0.52, y - s * 0.52, s * 1.04, s * 1.04); return; }
             double lw = Math.max(2.5, s * 0.035);
-            Action<string> @out = fill => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = shade(fill, -0.45); ctx.lineJoin = "round"; ctx.stroke(); };
+            Action<string> @out = fill => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * 0.7; ctx.strokeStyle = shade(fill, -0.16); ctx.lineJoin = "round"; ctx.stroke(); };
             ctx.save(); ctx.translate(x, y);
             switch (e)
             {
@@ -245,7 +260,7 @@ namespace Bublinky
                 return color;
             };
             ctx.beginPath(); ctx.moveTo(-w * 0.42, top + 1); ctx.lineTo(-w * 0.12, -h / 2 + 2); ctx.quadraticCurveTo(0, -h / 2 - 2, w * 0.12, -h / 2 + 2); ctx.lineTo(w * 0.42, top + 1); ctx.closePath();
-            ctx.fillStyle = fillBody(); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke();
+            ctx.fillStyle = fillBody(); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = stripes == null ? shade(color, -0.2) : "rgba(43,35,64,.25)"; ctx.lineJoin = "round"; ctx.stroke();
             rrect(ctx, -w / 2, top, w, bh, w * 0.2); ctx.fillStyle = fillBody(); ctx.fill(); ctx.stroke();
             ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(-w / 2 + 1.5, top + bh * 0.28, w - 3, bh * 0.44);
             ctx.strokeStyle = "rgba(43,35,64,.4)"; ctx.lineWidth = 1.5;

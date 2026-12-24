@@ -213,7 +213,7 @@ namespace Bublinky
         }
         public override void draw()
         {
-            cachedLayer("scene", "memory", () => { tabletop("#e9c08b"); double m = Math.min(W, H) * 0.03; box(m, TOP - 14, W - m * 2, H - TOP + 14 - m, 30, "#8ccba0", 3); ctx.setLineDash(new double[] { 12, 10 }); rrect(ctx, m + 10, TOP - 4, W - m * 2 - 20, H - TOP - 6 - m, 24); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke(); ctx.setLineDash(new double[0]); });
+            cachedLayer("scene", "memory", () => { tabletop("#e9c08b"); double m = Math.min(W, H) * 0.03; box(m, TOP - 14, W - m * 2, H - TOP + 14 - m, 30, "#5fd3a0", 3); ctx.setLineDash(new double[] { 12, 10 }); rrect(ctx, m + 10, TOP - 4, W - m * 2 - 20, H - TOP - 6 - m, 24); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke(); ctx.setLineDash(new double[0]); });
             for (int i = 0; i < cards.Count; i++)
             {
                 var c = cards[i];
@@ -321,7 +321,7 @@ namespace Bublinky
             cachedLayer("scene", "count|" + this.ah, () =>
             {
                 double ax = this.ax - 22, ay = this.ay - 22, aw = this.aw + 44, ah = this.ah + 44;
-                playroom(ay + ah + 26, "#dff0ff"); box(ax - 4, ay - 4, aw + 8, ah + 16, 22, "rgba(60,40,20,.18)"); box(ax, ay, aw, ah, 20, "#c98f58", 3); box(ax + 12, ay + 12, aw - 24, ah - 24, 12, "#3f8f72", 2); vfill(ax + 16, ay + 16, aw - 32, ah - 32, "#4aa283", "#3a866b");
+                playroom(ay + ah + 26, "#dff0ff"); box(ax - 4, ay - 4, aw + 8, ah + 16, 22, "rgba(60,40,20,.18)"); box(ax, ay, aw, ah, 20, "#c98f58", 3); box(ax + 12, ay + 12, aw - 24, ah - 24, 12, "#1f8a6c", 2); vfill(ax + 16, ay + 16, aw - 32, ah - 32, "#2fb58c", "#1f9474");
                 for (int i = 0; i < 9; i++) flat(ax + 40 + (i * 0.37 % 1) * (aw - 80), ay + 40 + (i * 0.61 % 1) * (ah - 80), aw * 0.07, 9, "rgba(255,255,255,.045)", -0.2); box(ax + aw * 0.5 - 90, ay + ah - 5, 180, 12, 5, "#e6b680", 2); foreach (var (u, c) in new[] { (-50, "#ffffff"), (-14, "#ffd23f"), (24, "#ff9ac8") }) box(ax + aw * 0.5 + u, ay + ah - 12, 26, 8, 4, c, 1.5);
             });
             double s = objSize();

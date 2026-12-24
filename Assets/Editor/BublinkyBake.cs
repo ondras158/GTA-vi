@@ -210,7 +210,7 @@ namespace Bublinky.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("Resources/Emoji") && !assetPath.Contains("Resources/Sticker") && !assetPath.Contains("Resources/Logos")) return;
+            if (!assetPath.Contains("Resources/Emoji") && !assetPath.Contains("Resources/Sticker") && !assetPath.Contains("Resources/Logos") && !assetPath.Contains("Resources/Food")) return;
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Default;
             ti.alphaIsTransparency = true;

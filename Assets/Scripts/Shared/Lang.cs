@@ -84,6 +84,7 @@ namespace Bublinky
             P(@"(.+) jako (.+)", "{1} ako {2}"),
             P(@"Tahle krabice je (.+)", "Táto krabica je {1}"),
             P(@"(.+) sem nepatří", "{1} sem nepatrí"),
+            P(@"Sem patří (.+)", "Sem patrí {1}"),
             P(@"(.+) dort", "{1} torta"),
             P(@"Poslouchej: (.+)", "Počúvaj: {1}"),
         };
@@ -100,6 +101,30 @@ namespace Bublinky
 
         // Czech=Slovak, one per line. A capitalized or punctuated form is found through the plain one.
         const string SK = @"
+Jablíčko=Jabĺčko
+Bonbon=Cukrík
+Sušenka=Sušienka
+Jahoda=Jahoda
+Třešně=Čerešne
+Med=Med
+Mrkev=Mrkva
+Hvězdička=Hviezdička
+Balónek=Balónik
+Banán=Banán
+Veselá jízda=Veselá jazda
+Kam pojedeme?=Kam pôjdeme?
+Vyber si auto!=Vyber si auto!
+Drž prst a jeď!=Drž prst a jazdi!
+Juchú!=Juchú!
+Hop!=Hop!
+Hurá, jsme v cíli!=Hurá, sme v cieli!
+Kde je čí stín?=Kde je čí tieň?
+Louka=Lúka
+Sladká země=Sladká krajina
+Moře=More
+Závodní auto=Pretekárske auto
+Velká kola=Veľké kolesá
+Zmrzlinové auto=Zmrzlinové auto
 Kreslení=Kreslenie
 Malování=Maľovanie
 Autíčka=Autíčka
@@ -536,6 +561,9 @@ Chleba=Chlieb
 Brokolice=Brokolica
 Kolo=Bicykel
 Míč=Lopta
+Kostky=Kocky
+Pyramida=Pyramída
+Kyblík=Vedierko
 Barvy=Farby
 Ukliď hračky do krabic podle barvy.=Uprac hračky do krabíc podľa farby.
 Roztřiď věci do správných krabic.=Roztrieď veci do správnych krabíc.
