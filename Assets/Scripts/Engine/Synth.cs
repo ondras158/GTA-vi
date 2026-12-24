@@ -232,7 +232,7 @@ namespace Bublinky
         }
 
         /// <summary>Play an imported AudioClip (the recorded vehicle sounds); a new sound in the same group fades the previous one out.</summary>
-        public void PlayClip(AudioClip clip, double vol, string group)
+        public void PlayClip(AudioClip clip, double vol, string group, double pitch = 1)
         {
             if (!soundOn || clip == null) return;
             if (group != null && groupSrc.TryGetValue(group, out var prev) && prev.isPlaying)
@@ -241,10 +241,11 @@ namespace Bublinky
                 else prev.Stop();
             }
             var src = Source(); fading.Remove(src);
-            src.clip = clip; src.volume = (float)Math.Min(1, vol); src.panStereo = 0; src.loop = false; src.PlayDelayed(0.02f);
+            src.clip = clip; src.volume = (float)Math.Min(1, vol); src.panStereo = 0; src.loop = false; src.pitch = (float)pitch; src.PlayDelayed(0.02f);
             if (group != null) groupSrc[group] = src;
         }
 
+        public void StopGroup(string group) { if (groupSrc.TryGetValue(group, out var s) && s.isPlaying) s.Stop(); }
         public void StopAll() { lock (gate) { voices.Clear(); pending.Clear(); } foreach (var a in pool) a.Stop(); }
 
         // ---------- browser playback: pre-rendered clips on a pool of AudioSources ----------
@@ -258,7 +259,7 @@ namespace Bublinky
 
         AudioSource Source()
         {
-            foreach (var a in pool) if (!a.isPlaying) return a;
+            foreach (var a in pool) if (!a.isPlaying) { a.pitch = 1; return a; }
             if (webHost == null) { webHost = new GameObject("WebAudio"); webHost.transform.SetParent(transform, false); }
             if (pool.Count < 28) { var a = webHost.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 0; pool.Add(a); return a; }
             var old = pool[0]; pool.RemoveAt(0); pool.Add(old); old.Stop(); return old;

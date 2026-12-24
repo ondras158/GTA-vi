@@ -61,10 +61,13 @@ namespace Bublinky
             }
         }
         static void cheeks(double du, double v, double r = 0.05) { foreach (var sd in new[] { -1, 1 }) F(sd * du, v, r, r * 0.7, BLUSH); }
+        /// <summary>A talking mouth: 0 nearly shut to 1 wide open; -1 = the usual smile.</summary>
+        public static double talk = -1;
         static void grin(double u, double v, double w, bool open = true)
         {
+            double d = talk < 0 ? 1 : 0.45 + talk * 0.95;
             if (!open) { C(EYE, 0.016, u - w, v, u, v + w * 1.1, u + w, v); return; }
-            ctx.beginPath(); ctx.moveTo(X + (u - w) * S, Y + v * S); ctx.quadraticCurveTo(X + u * S, Y + (v + w * 0.3) * S, X + (u + w) * S, Y + v * S); ctx.bezierCurveTo(X + (u + w * 0.95) * S, Y + (v + w * 1.5) * S, X + (u - w * 0.95) * S, Y + (v + w * 1.5) * S, X + (u - w) * S, Y + v * S); ctx.closePath(); ctx.fillStyle = "#8f1f45"; ctx.fill(); F(u, v + w * 0.86, w * 0.5, w * 0.25, "#ff6f91");
+            ctx.beginPath(); ctx.moveTo(X + (u - w) * S, Y + v * S); ctx.quadraticCurveTo(X + u * S, Y + (v + w * 0.3 * Math.min(1, d)) * S, X + (u + w) * S, Y + v * S); ctx.bezierCurveTo(X + (u + w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w) * S, Y + v * S); ctx.closePath(); ctx.fillStyle = "#8f1f45"; ctx.fill(); F(u, v + w * 0.86 * d, w * 0.5, w * 0.25 * d, "#ff6f91");
         }
 
         // ---------- animals ----------

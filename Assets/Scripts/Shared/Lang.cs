@@ -589,6 +589,7 @@ Jezdi prstem nad záhonkem.=Jazdi prstom nad záhonom.
 Sluníčko svítí a všechno roste!=Slniečko svieti a všetko rastie!
 Teď sklidíme úrodu.=Teraz pozbierame úrodu.
 Košík je plný.=Košík je plný.
+Telefon=Telefón
 ";
     }
 }
