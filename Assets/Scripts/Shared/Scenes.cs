@@ -16,17 +16,6 @@ namespace Bublinky
         public static void edge(string c, double lw, double k = -0.4) { ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (Ctx.lineArt) ctx.strokeStyle = shade(c, k); else { ctx.lineWidth = lw * 0.8; ctx.strokeStyle = shade(c, k * 0.4); } ctx.stroke(); }
         public static void poly(string c, double lw, params double[] p) { ctx.beginPath(); for (int i = 0; i < p.Length; i += 2) { if (i == 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[i], p[i + 1]); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); if (lw > 0) edge(c, lw); }
         public static void line(string c, double w, params double[] p) { ctx.beginPath(); for (int i = 0; i < p.Length; i += 2) { if (i == 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[i], p[i + 1]); } ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = c; ctx.stroke(); }
-        public static void pine(double x, double y, double z, bool snow, string c = "#2fae7a")
-        {
-            rrect(ctx, x - z * 0.09, y - z * 0.35, z * 0.18, z * 0.42, z * 0.05); ctx.fillStyle = "#a0623a"; ctx.fill();
-            for (int i = 0; i < 3; i++)
-            {
-                double yy = y - z * (0.22 + i * 0.44), w = z * (0.62 - i * 0.14), r = z * 0.1; string col = shade(c, i * 0.09);
-                ctx.lineJoin = "round"; ctx.lineWidth = r * 2; ctx.beginPath(); ctx.moveTo(x - w + r, yy - r); ctx.lineTo(x + w - r, yy - r); ctx.lineTo(x, yy - z * 0.72); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = col; ctx.fill(); ctx.stroke();
-                if (snow) { double q = w * 0.42; ctx.lineWidth = r * 1.5; ctx.beginPath(); ctx.moveTo(x - q, yy - z * 0.46); ctx.lineTo(x + q, yy - z * 0.46); ctx.lineTo(x, yy - z * 0.74); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = "#ffffff"; ctx.fill(); ctx.stroke(); }
-            }
-        }
-        public static void mushroom(double x, double y, double s) { box(x - s * 0.16, y - s * 0.5, s * 0.32, s * 0.5, s * 0.1, "#fff3dc", 2); ctx.beginPath(); ctx.moveTo(x - s * 0.5, y - s * 0.42); ctx.bezierCurveTo(x - s * 0.45, y - s * 1.1, x + s * 0.45, y - s * 1.1, x + s * 0.5, y - s * 0.42); ctx.closePath(); ctx.fillStyle = "#ff5a4e"; ctx.fill(); edge("#ff5a4e", 2); flat(x - s * 0.2, y - s * 0.62, s * 0.09, s * 0.08, "#fff"); flat(x + s * 0.18, y - s * 0.68, s * 0.1, s * 0.08, "#fff"); flat(x, y - s * 0.85, s * 0.07, s * 0.05, "#fff"); }
         /// <summary>The cream-coloured tray behind a row of n toolbar items.</summary>
         public static void tray(int n) { var a = toolbarPos(n, 0); var b = toolbarPos(n, n - 1); rrect(ctx, a.x - a.r - 16, a.y - a.r - 10, b.x - a.x + a.r * 2 + 32, a.r * 2 + 20, 30); ctx.fillStyle = "rgba(255,253,247,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(90,120,165,.25)"; ctx.stroke(); }
 
@@ -90,43 +79,6 @@ namespace Bublinky
         }
 
         // ---------- where the animals live ----------
-        public static void habitat(string h, double hz)
-        {
-            double k = Math.min(W, H), gh = H - hz;
-            if (h == "water")
-            {
-                // under the sea
-                vfill(0, 0, W, H, "#46d8f2", "#1a78dc"); for (int i = 0; i < 5; i++) { double x = W * (0.05 + i * 0.22); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + W * 0.07, 0); ctx.lineTo(x + W * 0.02, H); ctx.lineTo(x - W * 0.12, H); ctx.closePath(); ctx.fillStyle = "rgba(255,255,255,.09)"; ctx.fill(); }
-                hill(H * 0.62, H * 0.04, 1.4, 0.6, "#2f9cf0"); hill(H * 0.74, H * 0.03, 1.1, 2.6, "#2388e2"); hill(H * 0.86, H * 0.015, 1.6, 1, "#ffe08a", "#f5bf55");
-                foreach (var (u, c, z) in new[] { (0.06, "#ff7e9a", 1.0), (0.93, "#ff9f43", 1.15), (0.52, "#c58bff", 0.7) }) { double x = u * W, y = H * 0.885, z1 = z * k * 0.13; foreach (var (a, l) in new[] { (-0.75, 0.75), (-0.3, 1.0), (0.2, 1.1), (0.65, 0.8) }) { line(shade(c, -0.3), z1 * 0.24, x, y, x + Math.sin(a) * z1 * l, y - Math.cos(a) * z1 * l); line(c, z1 * 0.18, x, y, x + Math.sin(a) * z1 * l, y - Math.cos(a) * z1 * l); } }
-                for (int i = 0; i < 6; i++) { double x = (i * 211 + 90) % W, y = H * 0.93 + (i % 2) * k * 0.02; flat(x, y, k * 0.02, k * 0.013, i % 2 == 0 ? "#ffd0c0" : "#ffffff"); } starPath(W * 0.3, H * 0.93, k * 0.03); ctx.fillStyle = "#ff8a5c"; ctx.fill();
-                return;
-            }
-            if (h == "farm") vfill(0, 0, W, hz + 4, "#3fb8ff", "#c4eeff"); else if (h == "forest") vfill(0, 0, W, hz + 4, "#45cfe0", "#d6fbe4"); else vfill(0, 0, W, hz + 4, "#ff9d5c", "#ffe9a8");
-            cloud(W * 0.42, Math.max(40, hz * 0.3), k * 0.055); cloud(W * 0.68, Math.max(60, hz * 0.45), k * 0.045);
-            if (h == "farm")
-            {
-                hill(hz - k * 0.06, k * 0.035, 1.2, 0.4, "#b4ec5c"); hill(hz - k * 0.01, k * 0.02, 1.7, 2.2, "#8fdf4a"); for (int i = 0; i < 5; i++) tree(W * (0.03 + i * 0.13), hz + 2, k * 0.05, "#3fc44f");
-                double bx = W * 0.8, w = k * 0.26, y = hz + k * 0.02; box(bx - w / 2, y - w * 0.72, w, w * 0.72, 3, "#ff4f45", 2.5); for (int i = 1; i < 7; i++) line("rgba(120,30,25,.25)", 2, bx - w / 2 + i * w / 7, y - w * 0.7, bx - w / 2 + i * w / 7, y - 3);
-                poly("#b5303a", 2.5, bx - w * 0.6, y - w * 0.68, bx - w * 0.4, y - w * 1.0, bx, y - w * 1.2, bx + w * 0.4, y - w * 1.0, bx + w * 0.6, y - w * 0.68); flat(bx, y - w * 0.9, w * 0.09, w * 0.09, "#fff3d6");
-                box(bx - w * 0.2, y - w * 0.44, w * 0.4, w * 0.44, 2, "#fff6e8", 2); line("#e0574a", 4, bx - w * 0.2, y - w * 0.44, bx + w * 0.2, y); line("#e0574a", 4, bx + w * 0.2, y - w * 0.44, bx - w * 0.2, y);
-                double hx = bx - w * 0.95; foreach (var (u, v) in new[] { (-0.2, 0.0), (0.2, 0.0), (0.0, -0.3) }) { soft(hx + u * w, y - w * 0.12 + v * w * 0.75, w * 0.17, w * 0.14, "#f2cc5a", 2); line("#cf9f34", 2, hx + u * w - w * 0.08, y - w * 0.12 + v * w * 0.75, hx + u * w + w * 0.07, y - w * 0.14 + v * w * 0.75); }
-                vfill(0, hz + k * 0.015, W, H, "#84dc3f", "#46b52f"); foreach (var (dy, col) in new[] { (k * 0.008, "rgba(40,110,30,.25)"), (0.0, "#ffffff") }) { box(-5, hz - k * 0.022 + dy, W + 10, k * 0.017, 4, col); box(-5, hz + k * 0.016 + dy, W + 10, k * 0.017, 4, col); for (double x = k * 0.02; x < W; x += k * 0.105) box(x, hz - k * 0.052 + dy, k * 0.034, k * 0.105, k * 0.017, col); }
-                double py = hz + gh * 0.88; flat(W * 0.5, py, k * 0.22, k * 0.035, "#8fd0ee"); flat(W * 0.47, py - 2, k * 0.1, k * 0.008, "rgba(255,255,255,.6)");
-            }
-            else if (h == "forest")
-            {
-                for (int i = 0; i < 12; i++) pine(W * (i + 0.3) / 11.5, hz + 4, k * (0.13 + (i * 7 % 4) * 0.018), false, "#8fe0b4"); for (int i = 0; i < 8; i++) pine(W * (i + 0.6) / 7.6, hz + k * 0.03, k * (0.16 + (i * 5 % 3) * 0.03), false, i % 2 == 0 ? "#22a56b" : "#35b97a");
-                vfill(0, hz + k * 0.02, W, H, "#63d158", "#2f9f4c"); hill(hz + gh * 0.75, k * 0.012, 1.3, 1, "#52c24d", "#2a9446");
-                double lx = W * 0.5, ly = hz + gh * 0.84; box(lx - k * 0.16, ly - k * 0.035, k * 0.32, k * 0.075, k * 0.035, "#9a6b45", 2.5); soft(lx + k * 0.15, ly, k * 0.032, k * 0.04, "#e6c194", 2.5); flat(lx + k * 0.15, ly, k * 0.014, k * 0.018, "#c79a66"); mushroom(lx - k * 0.2, ly + k * 0.05, k * 0.07); mushroom(lx - k * 0.255, ly + k * 0.055, k * 0.045); bush(W * 0.02, hz + gh * 0.25, k * 0.07); bush(W * 0.98, hz + gh * 0.3, k * 0.08);
-            }
-            else
-            {
-                hill(hz - k * 0.05, k * 0.03, 1.1, 0.6, "#ffc760"); hill(hz, k * 0.015, 1.5, 2.4, "#ffb646"); foreach (var (u, z) in new[] { (0.84, 1.0), (0.05, 0.75) }) { double x = u * W, y = hz + k * 0.03, q = z * k * 0.24; line("#8a5a35", q * 0.09, x, y, x - q * 0.06, y - q * 0.7); line("#8a5a35", q * 0.06, x - q * 0.03, y - q * 0.4, x + q * 0.25, y - q * 0.75); soft(x - q * 0.1, y - q * 0.8, q * 0.5, q * 0.15, "#5cc23f", 0); soft(x + q * 0.28, y - q * 0.86, q * 0.36, q * 0.12, "#7ad44a", 0); }
-                vfill(0, hz + k * 0.02, W, H, "#ffd766", "#f0a93a"); double px = W * 0.5, py = hz + gh * 0.86; flat(px, py, k * 0.24, k * 0.04, "#d99f45"); flat(px, py, k * 0.21, k * 0.032, "#6fc3e6"); flat(px - k * 0.05, py - 3, k * 0.08, k * 0.007, "rgba(255,255,255,.6)"); soft(W * 0.27, py + k * 0.03, k * 0.045, k * 0.03, "#b9a68f", 2); soft(W * 0.31, py + k * 0.04, k * 0.03, k * 0.02, "#cdbca6", 2);
-            }
-            for (int i = 0; i < 26; i++) { double x = (i * 137 + 31) % W, y = hz + k * 0.07 + (i * 67) % Math.max(1, gh - k * 0.1); if (h == "zoo" ? i % 2 == 0 : i % 3 != 0) { string c = h == "zoo" ? "#b98a3a" : "#3f8f48"; line(c, 2.5, x - 5, y, x - 7, y - 8); line(c, 2.5, x, y, x, y - 11); line(c, 2.5, x + 5, y, x + 7, y - 8); } else if (h != "zoo") flower(x, y, k * 0.006, new[] { "#ffffff", "#ff9ac8", "#ffc21a" }[i / 3 % 3]); }
-        }
         /// <summary>The few things in a habitat that move.</summary>
         public static void habitatLife(string h, double hz)
         {
@@ -154,16 +106,6 @@ namespace Bublinky
         public static void tabletop(string c = "#f5bd74")
         {
             ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); double n = 7, ph = H / n; for (int i = 0; i < n; i++) { vfill(0, i * ph, W, ph, shade(c, i % 2 == 0 ? 0.1 : 0.03), c); line(shade(c, -0.2), 2, 0, i * ph, W, i * ph); double x = (i * 311 + 120) % W; ctx.lineWidth = 2; ctx.strokeStyle = shade(c, -0.12); for (int j = 1; j <= 3; j++) { ctx.beginPath(); ctx.ellipse(x, (i + 0.5) * ph, 16 * j, 5 * j, 0, 0, TAU); ctx.stroke(); } line(shade(c, -0.13), 2, x + 90, (i + 0.35) * ph, x + 260, (i + 0.38) * ph); }
-        }
-        /// <summary>A snowy evening-blue landscape with a cottage; gy = where the snow in front begins.</summary>
-        public static void winter(double gy)
-        {
-            double k = Math.min(W, H); vfill(0, 0, W, gy + 20, "#4f9ff2", "#cfeaff"); cloud(W * 0.35, H * 0.13, k * 0.06); cloud(W * 0.7, H * 0.2, k * 0.05); poly("#c5dcf0", 0, W * 0.02, gy, W * 0.2, gy - k * 0.42, W * 0.4, gy); poly("#d3e6f5", 0, W * 0.5, gy, W * 0.72, gy - k * 0.48, W * 0.96, gy); poly("#ffffff", 0, W * 0.2, gy - k * 0.42, W * 0.243, gy - k * 0.33, W * 0.21, gy - k * 0.35, W * 0.18, gy - k * 0.32, W * 0.157, gy - k * 0.32); poly("#ffffff", 0, W * 0.72, gy - k * 0.48, W * 0.77, gy - k * 0.38, W * 0.73, gy - k * 0.4, W * 0.69, gy - k * 0.37, W * 0.67, gy - k * 0.37);
-            hill(gy - k * 0.09, k * 0.03, 1.3, 0.8, "#dcecf8"); for (int i = 0; i < 7; i++) pine(W * (i + 0.4) / 6.8, gy - k * 0.03 + (i % 2) * k * 0.02, k * (0.12 + (i * 3 % 4) * 0.022), true, i % 2 == 0 ? "#2fae7a" : "#249a74");
-            double hx = W * (W > H ? 0.17 : 0.16), w = k * 0.21, y = gy + k * 0.045; box(hx - w / 2, y - w * 0.6, w, w * 0.62, 3, "#c98a58", 2.5); for (int i = 1; i < 4; i++) line("rgba(90,45,20,.3)", 2, hx - w / 2, y - w * 0.6 + i * w * 0.155, hx + w / 2, y - w * 0.6 + i * w * 0.155); box(hx + w * 0.2, y - w * 1.15, w * 0.15, w * 0.35, 2, "#b0604c", 2); poly("#a8513f", 2.5, hx - w * 0.62, y - w * 0.56, hx, y - w * 1.12, hx + w * 0.62, y - w * 0.56);
-            ctx.beginPath(); ctx.moveTo(hx - w * 0.66, y - w * 0.54); ctx.lineTo(hx, y - w * 1.18); ctx.lineTo(hx + w * 0.66, y - w * 0.54); ctx.quadraticCurveTo(hx + w * 0.5, y - w * 0.52, hx + w * 0.42, y - w * 0.66); ctx.quadraticCurveTo(hx + w * 0.2, y - w * 0.72, hx, y - w * 0.95); ctx.quadraticCurveTo(hx - w * 0.2, y - w * 0.72, hx - w * 0.42, y - w * 0.66); ctx.quadraticCurveTo(hx - w * 0.5, y - w * 0.52, hx - w * 0.66, y - w * 0.54); ctx.closePath(); ctx.fillStyle = "#ffffff"; ctx.fill();
-            box(hx - w * 0.36, y - w * 0.4, w * 0.25, w * 0.2, 3, "#ffe07a", 3); box(hx + w * 0.06, y - w * 0.42, w * 0.22, w * 0.43, 3, "#7a4a30", 2);
-            hill(gy, k * 0.014, 1.2, 0.3, "#ffffff", "#dcebf8");
         }
     }
 }
