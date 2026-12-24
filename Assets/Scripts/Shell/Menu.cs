@@ -12,6 +12,7 @@ namespace Bublinky
         sealed class Tile { public string game, icon, label, bg, c; public double x, y, w, h; public int index; }
         static readonly Tile[] tiles = {
             T("drawlearn", "🖌️", "Kreslení", "#ff6fa8", "#ffffff"), T("paint", "🖍️", "Malování", "#ffb21f", "#ffffff"),
+            T("phone", "📞", "Telefon", "#2fc9a5", "#ffffff"),
             T("cars", "🚗", "Autíčka", "#35b3ff", "#ffffff"), T("ride", "🏁", "Veselá jízda", "#8b6cf5", "#ffffff"),
             T("brandsSmall", "🚘", "Lehké značky", "#ff6b5c", "#ffffff"), T("animals", "🐮", "Zvířátka", "#5ccf3f", "#ffffff"),
             T("feed", "🥕", "Krmení", "#ffc62e", "#ffffff"), T("memory", "🃏", "Pexeso", "#ff6fa8", "#ffffff"),
@@ -69,8 +70,8 @@ namespace Bublinky
             for (int i = 0; i < tiles.Length; i++)
             {
                 var tl = tiles[i]; tl.index = i;
-                int r = i / cols, c = i % cols;
-                tl.w = tw; tl.h = th; tl.x = panelX + c * (tw + tg); tl.y = y + r * (th + tg);
+                int r = i / cols, c = i % cols, last = tiles.Length % cols;
+                tl.w = tw; tl.h = th; tl.x = panelX + (c + (last > 0 && i >= tiles.Length - last ? (cols - last) / 2.0 : 0)) * (tw + tg); tl.y = y + r * (th + tg);
             }
             int rows = (tiles.Length + cols - 1) / cols;
             y += rows * th + (rows - 1) * tg + 8 + gap;

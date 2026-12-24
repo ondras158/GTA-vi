@@ -23,6 +23,17 @@ namespace Bublinky.EditorTools
         }
     }
 
+    /// <summary>The lines of the animals in the phone: small, and loaded only when they are needed.</summary>
+    public sealed class PhoneVoiceImport : AssetPostprocessor
+    {
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.Contains("/Resources/PhoneVoice/")) return;
+            var a = (AudioImporter)assetImporter; a.forceToMono = true; a.loadInBackground = true;
+            var s = a.defaultSampleSettings; s.loadType = AudioClipLoadType.DecompressOnLoad; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.4f; s.preloadAudioData = false; a.defaultSampleSettings = s;
+        }
+    }
+
     /// <summary>Writes the list of tracks before every build.</summary>
     public sealed class MusicList : IPreprocessBuildWithReport
     {

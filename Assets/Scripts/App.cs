@@ -52,7 +52,7 @@ namespace Bublinky
             Resize(true);
             current = games["bubbles"]; current.enter(true);
             lastTime = Time.realtimeSinceStartupAsDouble;
-            VX.Warm();
+            VX.Warm(); Voice.Init();
         }
 
         void Resize(bool force)
@@ -86,6 +86,7 @@ namespace Bublinky
             RunTimers();
             MusicTick();
             HandleInput();
+            if (Time.frameCount % 15 == 0) { var go = Voice.HashGame(); if (go != null) Begin(go); }
             if (Input.GetKeyDown(KeyCode.Escape)) OnBack();
 
             Gfx.Target(screenRT);

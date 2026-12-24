@@ -11,7 +11,7 @@ namespace Bublinky
         static readonly string[] ALL = { "menu", "jazda", "zvieratka", "kreslenie", "voda", "hlavolam", "zima", "tanec" };
         static readonly Dictionary<string, string> MOOD = new Dictionary<string, string> {
             { "ride", "jazda" }, { "cars", "jazda" }, { "brandsSmall", "jazda" },
-            { "animals", "zvieratka" }, { "feed", "zvieratka" }, { "peek", "zvieratka" }, { "garden", "zvieratka" },
+            { "animals", "zvieratka" }, { "feed", "zvieratka" }, { "peek", "zvieratka" }, { "garden", "zvieratka" }, { "phone", "zvieratka" },
             { "paint", "kreslenie" }, { "drawlearn", "kreslenie" }, { "colors", "kreslenie" },
             { "bath", "voda" }, { "wash", "voda" }, { "bubbles", "voda" },
             { "memory", "hlavolam" }, { "shadows", "hlavolam" }, { "puzzle", "hlavolam" }, { "dots", "hlavolam" }, { "count", "hlavolam" }, { "sortCats", "hlavolam" }, { "sortColors", "hlavolam" },

@@ -30,6 +30,7 @@ namespace Bublinky
             G.Register("drawlearn", new DrawLearn());
             G.Register("ride", new Ride());
             G.Register("brandsSmall", new Brands(true));
+            G.Register("phone", new Phone());
         }
     }
 }
