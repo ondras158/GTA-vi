@@ -27,6 +27,8 @@ namespace Bublinky
         public virtual void clear() { }
         /// <summary>The child goes back to the menu.</summary>
         public virtual void leave() { }
+        /// <summary>The home button: true when the game only went one step back inside itself.</summary>
+        public virtual bool back() => false;
         /// <summary>Picture library (Kreslení): draw a named picture, false when unknown.</summary>
         public virtual bool art(string name, double x, double y, double s) => false;
         public virtual bool hasMove => false;

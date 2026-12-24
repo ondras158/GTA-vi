@@ -26,7 +26,7 @@ namespace Bublinky
             var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, $"rgba({rgb},{a.ToString(System.Globalization.CultureInfo.InvariantCulture)})"); g.addColorStop(0.45, $"rgba({rgb},{(a * 0.55).ToString(System.Globalization.CultureInfo.InvariantCulture)})"); g.addColorStop(1, $"rgba({rgb},0)");
             ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.restore();
         }
-        static void hfill(double x, double y, double w, double h, double r, params string[] c) { var g = ctx.createLinearGradient(x, 0, x + w, 0); for (int i = 0; i < c.Length; i++) g.addColorStop(i / (c.Length - 1.0), c[i]); rrect(ctx, x, y, w, h, r); ctx.fillStyle = g; ctx.fill(); }
+        public static void hfill(double x, double y, double w, double h, double r, params string[] c) { var g = ctx.createLinearGradient(x, 0, x + w, 0); for (int i = 0; i < c.Length; i++) g.addColorStop(i / (c.Length - 1.0), c[i]); rrect(ctx, x, y, w, h, r); ctx.fillStyle = g; ctx.fill(); }
         static string leafLight(string c) => mix(c, "#efff8a", 0.5);
         static string leafDark(string c) => mix(c, "#0a5a48", 0.5);
 
