@@ -1,6 +1,6 @@
 // Keeps the whole game in the browser's cache so it also starts without internet.
 // The cache name changes with every build, so a new version replaces the old one.
-const CACHE = "bublinkytest-{{{ PRODUCT_VERSION }}}-{{{ DATA_FILENAME }}}";
+const CACHE = "bublinky-{{{ PRODUCT_VERSION }}}-{{{ DATA_FILENAME }}}";
 const FILES = [
   "./",
   "index.html",
@@ -23,7 +23,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith("bublinkytest-") && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("bublinky-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
