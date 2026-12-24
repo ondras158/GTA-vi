@@ -51,6 +51,18 @@
         document.addEventListener("visibilitychange", function () { if (!document.hidden) ctxs.forEach(function (c) { c.resume().catch(function () {}); }); });
       })();
 
+      // the music stops when the phone is locked or another app or tab is in front
+      (function () {
+        var Real = window.AudioContext || window.webkitAudioContext, all = [];
+        if (!Real) return;
+        var Wrapped = function (o) { var c = new Real(o); all.push(c); return c; };
+        Wrapped.prototype = Real.prototype;
+        window.AudioContext = window.webkitAudioContext = Wrapped;
+        document.addEventListener("visibilitychange", function () {
+          all.forEach(function (c) { if (c.state !== "closed") (document.hidden ? c.suspend() : c.resume()).catch(function () { }); });
+        });
+      })();
+
       // offline: the service worker keeps every file of the game after the first visit
       if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("ServiceWorker.js"); });
 
@@ -58,9 +70,9 @@
       var buildUrl = "Build";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/b5687eced7891d071f839792256f4e3e.data.unityweb",
-        frameworkUrl: buildUrl + "/7c409edc164e28147cdf26a39fb49c70.framework.js.unityweb",
-        codeUrl: buildUrl + "/b6853c79c5d8aceebefabbf6a806b6cb.wasm.unityweb",
+        dataUrl: buildUrl + "/bed959db6a25626aff98bc7ae22e36e1.data.unityweb",
+        frameworkUrl: buildUrl + "/64e495f2c9ed68795293d041464c1bd7.framework.js.unityweb",
+        codeUrl: buildUrl + "/e8235a26ef53437745c33cc123eb97c2.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Bublinky",
         productName: "Bublinky",
@@ -72,7 +84,7 @@
         },
       };
       var script = document.createElement("script");
-      script.src = buildUrl + "/d5937beaf044a4492c5350b3e5838a1d.loader.js";
+      script.src = buildUrl + "/8294324499c67db8f515e04e84db5c32.loader.js";
       script.onload = function () {
         createUnityInstance(canvas, config, function (p) {
           document.getElementById("fill").style.width = Math.round(100 * p) + "%";

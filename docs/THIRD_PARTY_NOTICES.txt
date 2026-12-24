@@ -1,0 +1,109 @@
+﻿Bublinky (Unity) - third-party material
+
+Emoji images (Assets/Resources/Emoji, Assets/Resources/Sticker, emoji_dl):
+  Noto Emoji by Google, https://github.com/googlefonts/noto-emoji
+  Licensed under the Apache License, Version 2.0.
+
+Car logos (Assets/Resources/Logos): taken from logos.json of the original web game.
+
+------------------------------------------------------------------------
+Vehicle sound recordings (Assets/Resources/CarSounds)
+Source: Wikimedia Commons, https://commons.wikimedia.org
+Each file here is a short excerpt of the original (its loudest stretch), faded in and out and volume-normalized.
+
+- horn.wav: "Car Horn.wav" by 15HPanska_Ruttner_Jan, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Car_Horn.wav
+- drive.ogg: "Parkhaus Einsteigen und wegfahren 01.ogg" by Huhu Uet, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Parkhaus_Einsteigen_und_wegfahren_01.ogg
+- siren.ogg: "WWS Fireenginesiren.ogg" by Work With Sounds / Konrad Gutkowski, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_Fireenginesiren.ogg
+- police.ogg: "Whelen.ogg" by Heggyhomolit, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Whelen.ogg
+- amb.wav: "AmbulanceSound1.wav" by Demircimehmed, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:AmbulanceSound1.wav
+- moto.ogg: "Jawa250 motorbike exhaust sound.ogg" by Viktor Khodyeyev, public domain
+  https://commons.wikimedia.org/wiki/File:Jawa250_motorbike_exhaust_sound.ogg
+- tractor.ogg: "WWS TractorUrsusC328driving.ogg" by Work With Sounds / Museum of Municipal Engineering, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC328driving.ogg
+- bus.ogg: "WWS CityBusMANSG220engine.ogg" by Work With Sounds / Technical Museum of Stockholm, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_CityBusMANSG220engine.ogg
+- plane.ogg: "2011-06-05 19-32 Berlin TXL Airplane Flyover plus Wingtip Vortex.ogg" by Fritz Schlüter, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:2011-06-05_19-32_Berlin_TXL_Airplane_Flyover_plus_Wingtip_Vortex.ogg
+- heli.wav: "Helicopter flying overhead.wav" by Doggo19292, Attribution (credit the author)
+  https://commons.wikimedia.org/wiki/File:Helicopter_flying_overhead.wav
+
+
+Fluent Emoji (food and plant pictures in Assets/Resources/Food; the flags were removed from the bamboo picture)
+https://github.com/microsoft/fluentui-emoji - MIT License, Copyright (c) Microsoft Corporation.
+Full text: Assets/Resources/Food/LICENSE-FluentEmoji-MIT.txt
+
+Baloo 2 (font in Assets/Resources/Fonts)
+https://github.com/EkType/Baloo2 - SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors.
+Full text: Assets/Resources/Fonts/Baloo2-OFL.txt
+
+------------------------------------------------------------------------
+Animal sound recordings (Assets/Resources/AnimalSounds)
+Source: Wikimedia Commons, https://commons.wikimedia.org, unless noted.
+Each file here is a short excerpt of the original, filtered, faded in and out and levelled in volume.
+Excerpts of CC BY-SA recordings stay under the licence of their original.
+Licence texts: https://creativecommons.org/licenses/
+hippo.wav is the grunting of a boar and croc.wav is an alligator.
+bubbles, munch, hop and claws (.wav) were made for this game and contain no recordings.
+
+- cow.wav: "Single Cow Moo.ogg" by MichaeltheFox8621, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Single_Cow_Moo.ogg
+- pig.wav: "Pig grunt - Erdie.ogg" by erdie, CC BY 3.0
+  https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg
+- sheep.wav: "Sheep bleating.ogg" by earthcalling, public domain
+  https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg
+- goat.wav: "Herd of goats bleating.ogg" by stephan, public domain
+  https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg
+- hen.wav: "Chickens demanding food.ogg" by alys, public domain
+  https://commons.wikimedia.org/wiki/File:Chickens_demanding_food.ogg
+- horse.wav: "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga" by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga
+- zebra.wav: "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga" by Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga
+- dog.wav: "Barking of a dog.ogg" by Amada44, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg
+- cat.wav: "Meow of a Siamese cat - freemaster2.wav" by freemaster2, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Meow_of_a_Siamese_cat_-_freemaster2.wav
+- duck.wav: "Anas platyrhynchos - Mallard - XC62258.ogg" by Jonathon Jongsma, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_-_Mallard_-_XC62258.ogg
+- owl.wav: "Strix aluco - Tawny Owl XC86915.mp3" by Alexander Kurthy, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC86915.mp3
+- bear.wav: grizzly bear recording by the National Park Service (Yellowstone sound library), public domain
+  https://www.nps.gov/subjects/bears/sounds.htm
+- hedgehog.wav: "Hedgehog O.ogg" by Ullus, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Hedgehog_O.ogg
+- squirrel.wav: "Grey Squirrel (Sciurus carolinensis) (W1CDR0001470 BD12).ogg" by Aubrey John Williams / The British Library Board, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Grey_Squirrel_(Sciurus_carolinensis)_(W1CDR0001470_BD12).ogg
+- fox.wav: "Bellender Fuchs.ogg" by Jugrü, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Bellender_Fuchs.ogg
+- wolf.wav: "Wolf howls.ogg" by U.S. Fish and Wildlife Service, public domain
+  https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
+- bee.wav: "Bee buzzing sound (animal noises).opus" by Free Sounds Library User Spanac, CC BY 3.0
+  https://commons.wikimedia.org/wiki/File:Bee_buzzing_sound_(animal_noises).opus
+- mouse.wav: "Ultrasonic-Songs-of-Male-Mice-pbio.0030386.sa002.ogg" by Holy T, Guo Z, CC BY 3.0
+  https://commons.wikimedia.org/wiki/File:Ultrasonic-Songs-of-Male-Mice-pbio.0030386.sa002.ogg
+- elephant.wav: "Elephant voice - trumpeting.ogg" by தகவலுழவன், CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg
+- lion.wav: "Lion raring-sound1TamilNadu178.ogg" by த*உழவன், public domain
+  https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg
+- monkey.wav: "Pant-hoot call made by a male chimpanzee.ogg" by Pawel Fedurek et al., CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg
+- tiger.wav: "439280 schots angry-tiger.wav" by schots, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav
+- hippo.wav: "Boar.Grwls(1).ogg" by GrWolf1129, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Boar.Grwls(1).ogg
+- croc.wav: "Alligatorbellowedit.ogg" by Borisblue, public domain
+  https://commons.wikimedia.org/wiki/File:Alligatorbellowedit.ogg
+- frog.wav: "Single Frog Croak.oga" by MichaeltheFox8621, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Single_Frog_Croak.oga
+- whale.wav: "Humpback-Whale-Song-and-Foraging-Behavior-on-an-Antarctic-Feeding-Ground-pone.0051214.s001.oga" by Stimpert A, Peavey L, Friedlaender A, Nowacek D, CC BY 2.5
+  https://commons.wikimedia.org/wiki/File:Humpback-Whale-Song-and-Foraging-Behavior-on-an-Antarctic-Feeding-Ground-pone.0051214.s001.oga
+- penguin.wav: "Vocal-individuality-cues-in-the-African-penguin-(Spheniscus-demersus)-a-source-filter-theory-srep17255-s2.oga" by Favaro L, Gamba M, Alfieri C, Pessani D, McElligott A, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Vocal-individuality-cues-in-the-African-penguin-(Spheniscus-demersus)-a-source-filter-theory-srep17255-s2.oga
+- dolphin.wav: "161691 felixblume dolphin-screaming-underwater-in-caribbean-sea-mexico.wav" by The user Felix.Blume https://freesound.org/people/felix.blume/, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:161691_felixblume_dolphin-screaming-underwater-in-caribbean-sea-mexico.wav
+=== end of animal sounds ===
