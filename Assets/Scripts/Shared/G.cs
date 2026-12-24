@@ -152,7 +152,7 @@ namespace Bublinky
         public static readonly AnimalDef[] LAND = ANIMALS.Where(a => a.h != "water").ToArray();
 
         public static void animalTone(string type, double f1, double f2, double d, double vol, double vib, double delay) { if (Synth.I) Synth.I.Animal(type, f1, f2, d, vol, vib, delay); }
-        public static void animalSound(AnimalDef a) { for (int i = 0; i < a.rep; i++) animalTone(a.sndType, a.f1, a.f2, a.d, a.vol, a.vib, i * (a.d + 0.07)); }
+        public static void animalSound(AnimalDef a) { if (playVoice(a.e)) return; for (int i = 0; i < a.rep; i++) animalTone(a.sndType, a.f1, a.f2, a.d, a.vol, a.vib, i * (a.d + 0.07)); }
         public static void animalSay(AnimalDef a, string prefix = "")
         {
             animalSound(a);

@@ -48,7 +48,7 @@ namespace Bublinky
             if (FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude).Length == 0) cg.AddComponent<AudioListener>();
 
             ctx = new Ctx(null);
-            Games.RegisterAll();
+            Games.RegisterAll(); StartCoroutine(warmVoices());
             Resize(true);
             current = games["bubbles"]; current.enter(true);
             lastTime = Time.realtimeSinceStartupAsDouble;
@@ -144,7 +144,7 @@ namespace Bublinky
         {
             if (inGame) goHome();
             if (what == "menu") return;
-            if (what == "sounds") { foreach (var k in realNames) Debug.Log("Bublinky: playReal " + k + " = " + playReal(k)); return; }
+            if (what == "sounds") { foreach (var k in realNames) Debug.Log("Bublinky: playReal " + k + " = " + playReal(k)); foreach (var k in voiceAnimals) Debug.Log("Bublinky: playVoice " + k + " = " + playVoice(k)); return; }
             if (what == "album") { Menu.albumOpen = true; return; }
             var parts = what.Split(new[] { ':' }, 2);
             startGame(parts[0]);
