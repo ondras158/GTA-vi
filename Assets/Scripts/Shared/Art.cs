@@ -159,6 +159,19 @@ namespace Bublinky
             return c;
         }
 
+        /// <summary>A small picture painted once and then reused as an image.</summary>
+        static readonly Dictionary<string, Img> picCache = new Dictionary<string, Img>();
+        public static Img artPic(string name, double w, double h, Action paint)
+        {
+            string key = name + "|" + Math.round(w) + "|" + Math.round(h) + "|" + DPR;
+            if (picCache.TryGetValue(key, out var c)) return c;
+            var layer = new Layer((int)Math.ceil(w * DPR), (int)Math.ceil(h * DPR)); var main = ctx; ctx = layer.x;
+            try { ctx.ResetState(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); paint(); }
+            finally { ctx.ResetState(); ctx = main; }
+            layer.Freeze(); if (picCache.Count > 40) { foreach (var o in picCache.Values) (o as Layer)?.Release(); picCache.Clear(); }
+            return picCache[key] = layer;
+        }
+
         public static void foodArt(string e, double x, double y, double s)
         {
             var pic = Emoji.Food(Emoji.Key(e));

@@ -84,6 +84,7 @@ namespace Bublinky
             P(@"(.+) jako (.+)", "{1} ako {2}"),
             P(@"Tahle krabice je (.+)", "Táto krabica je {1}"),
             P(@"(.+) sem nepatří", "{1} sem nepatrí"),
+            P(@"Sem patří (.+)", "Sem patrí {1}"),
             P(@"(.+) dort", "{1} torta"),
             P(@"Poslouchej: (.+)", "Počúvaj: {1}"),
         };
@@ -560,6 +561,9 @@ Chleba=Chlieb
 Brokolice=Brokolica
 Kolo=Bicykel
 Míč=Lopta
+Kostky=Kocky
+Pyramida=Pyramída
+Kyblík=Vedierko
 Barvy=Farby
 Ukliď hračky do krabic podle barvy.=Uprac hračky do krabíc podľa farby.
 Roztřiď věci do správných krabic.=Roztrieď veci do správnych krabíc.
