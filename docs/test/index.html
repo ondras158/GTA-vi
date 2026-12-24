@@ -78,7 +78,7 @@
         }
         var silent = null;
         function unlock() {
-          try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+          try { if (navigator.audioSession) navigator.audioSession.type = window.bubMic ? "play-and-record" : "playback"; } catch (e) {}
           if (!silent) { silent = new Audio("data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="); silent.loop = true; silent.setAttribute("playsinline", ""); }
           var p = silent.play(); if (p && p.catch) p.catch(function () {});
           ctxs.forEach(function (c) { if (c.state !== "running") c.resume().catch(function () {}); });
@@ -134,9 +134,9 @@
       var buildUrl = "Build";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/1b1e7796c093cf32da083561cc82acee.data.unityweb",
-        frameworkUrl: buildUrl + "/64e495f2c9ed68795293d041464c1bd7.framework.js.unityweb",
-        codeUrl: buildUrl + "/e8235a26ef53437745c33cc123eb97c2.wasm.unityweb",
+        dataUrl: buildUrl + "/153221239ffcfb011bd68fc693c02e82.data.unityweb",
+        frameworkUrl: buildUrl + "/29366c10952668ead8fe0990dac23baf.framework.js.unityweb",
+        codeUrl: buildUrl + "/fc5fe81bb7f12895b21b9dd35d48c4eb.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Bublinky",
         productName: "Bublinky",
@@ -148,7 +148,7 @@
         },
       };
       var script = document.createElement("script");
-      script.src = buildUrl + "/8294324499c67db8f515e04e84db5c32.loader.js";
+      script.src = buildUrl + "/a2f6f96883e54841df3ad9d6210da3b0.loader.js";
       script.onerror = function () { loading.fail("skontrolujte internet a skúste to znova."); };
       script.onload = function () {
         createUnityInstance(canvas, config, loading.progress).then(loading.done).catch(loading.fail);
