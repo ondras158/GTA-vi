@@ -1,0 +1,42 @@
+﻿Bublinky (Unity) - third-party material
+
+Emoji images (Assets/Resources/Emoji, Assets/Resources/Sticker, emoji_dl):
+  Noto Emoji by Google, https://github.com/googlefonts/noto-emoji
+  Licensed under the Apache License, Version 2.0.
+
+Car logos (Assets/Resources/Logos): taken from logos.json of the original web game.
+
+------------------------------------------------------------------------
+Vehicle sound recordings (Assets/Resources/CarSounds)
+Source: Wikimedia Commons, https://commons.wikimedia.org
+Each file here is a short excerpt of the original (its loudest stretch), faded in and out and volume-normalized.
+
+- horn.wav: "Car Horn.wav" by 15HPanska_Ruttner_Jan, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Car_Horn.wav
+- drive.ogg: "Parkhaus Einsteigen und wegfahren 01.ogg" by Huhu Uet, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Parkhaus_Einsteigen_und_wegfahren_01.ogg
+- siren.ogg: "WWS Fireenginesiren.ogg" by Work With Sounds / Konrad Gutkowski, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_Fireenginesiren.ogg
+- police.ogg: "Whelen.ogg" by Heggyhomolit, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Whelen.ogg
+- amb.wav: "AmbulanceSound1.wav" by Demircimehmed, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:AmbulanceSound1.wav
+- moto.ogg: "Jawa250 motorbike exhaust sound.ogg" by Viktor Khodyeyev, public domain
+  https://commons.wikimedia.org/wiki/File:Jawa250_motorbike_exhaust_sound.ogg
+- tractor.ogg: "WWS TractorUrsusC328driving.ogg" by Work With Sounds / Museum of Municipal Engineering, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC328driving.ogg
+- bus.ogg: "WWS CityBusMANSG220engine.ogg" by Work With Sounds / Technical Museum of Stockholm, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_CityBusMANSG220engine.ogg
+- plane.ogg: "2011-06-05 19-32 Berlin TXL Airplane Flyover plus Wingtip Vortex.ogg" by Fritz Schlüter, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:2011-06-05_19-32_Berlin_TXL_Airplane_Flyover_plus_Wingtip_Vortex.ogg
+- heli.wav: "Helicopter flying overhead.wav" by Doggo19292, Attribution (credit the author)
+  https://commons.wikimedia.org/wiki/File:Helicopter_flying_overhead.wav
+
+
+Fluent Emoji (food and plant pictures in Assets/Resources/Food; the flags were removed from the bamboo picture)
+https://github.com/microsoft/fluentui-emoji - MIT License, Copyright (c) Microsoft Corporation.
+Full text: Assets/Resources/Food/LICENSE-FluentEmoji-MIT.txt
+
+Baloo 2 (font in Assets/Resources/Fonts)
+https://github.com/EkType/Baloo2 - SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors.
+Full text: Assets/Resources/Fonts/Baloo2-OFL.txt
