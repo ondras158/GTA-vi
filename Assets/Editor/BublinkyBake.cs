@@ -28,6 +28,7 @@ namespace Bublinky.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
             PlayerSettings.companyName = "Bublinky";
             PlayerSettings.productName = "Bublinky";
+            PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false; // our own loading screen instead
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
