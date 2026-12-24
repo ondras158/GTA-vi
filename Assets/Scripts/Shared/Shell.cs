@@ -64,6 +64,7 @@ namespace Bublinky
         static bool NO_MUSIC() => Is("xylo") || Is("cake");
         public static void MusicTick()
         {
+            if (Music.Tick(inGame && current != null ? current.id : "", soundOn && musicOn && !(inGame && NO_MUSIC()))) return;
             var A = Synth.I;
             if (A == null || !soundOn || !musicOn || !inGame || !Application.isFocused || NO_MUSIC()) { musicAt = 0; return; }
             double ct = A.CurrentTime;

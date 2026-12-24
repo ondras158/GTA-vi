@@ -32,7 +32,7 @@ namespace Bublinky
             if (Synth.I == null) return false;
             var clip = realClip(name);
             if (clip == null) return false;
-            if (Synth.soundOn) Synth.I.PlayClip(clip, vol, "veh_" + name);
+            if (Synth.soundOn) { Synth.I.PlayClip(clip, vol, "veh_" + name); Music.Duck(clip.length); }
             return true;
         }
 
