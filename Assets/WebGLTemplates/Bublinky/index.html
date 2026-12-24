@@ -51,6 +51,18 @@
         document.addEventListener("visibilitychange", function () { if (!document.hidden) ctxs.forEach(function (c) { c.resume().catch(function () {}); }); });
       })();
 
+      // the music stops when the phone is locked or another app or tab is in front
+      (function () {
+        var Real = window.AudioContext || window.webkitAudioContext, all = [];
+        if (!Real) return;
+        var Wrapped = function (o) { var c = new Real(o); all.push(c); return c; };
+        Wrapped.prototype = Real.prototype;
+        window.AudioContext = window.webkitAudioContext = Wrapped;
+        document.addEventListener("visibilitychange", function () {
+          all.forEach(function (c) { if (c.state !== "closed") (document.hidden ? c.suspend() : c.resume()).catch(function () { }); });
+        });
+      })();
+
       // offline: the service worker keeps every file of the game after the first visit
       if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("ServiceWorker.js"); });
 

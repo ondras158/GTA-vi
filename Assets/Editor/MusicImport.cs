@@ -10,12 +10,15 @@ namespace Bublinky.EditorTools
     /// <summary>Background tracks: compressed in memory, loaded only when needed.</summary>
     public sealed class MusicImport : AssetPostprocessor
     {
+        public override uint GetVersion() => 2;
         void OnPreprocessAudio()
         {
             if (!assetPath.Contains("/Resources/Music/")) return;
             var a = (AudioImporter)assetImporter; a.loadInBackground = true;
+            a.forceToMono = true; // half the download; keep the loudness as it was measured
+            var so = new SerializedObject(a); var norm = so.FindProperty("m_Normalize"); if (norm != null) { norm.boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); }
             var s = a.defaultSampleSettings;
-            s.loadType = AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.4f; s.preloadAudioData = false;
+            s.loadType = AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.25f; s.preloadAudioData = false;
             a.defaultSampleSettings = s;
         }
     }
