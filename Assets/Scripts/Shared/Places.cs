@@ -98,6 +98,32 @@ namespace Bublinky
             foreach (var (u, v, w) in new[] { (-0.35, -0.2, 0.3), (0.3, 0.25, 0.24), (-0.1, 0.5, 0.18) }) flat(x + u * rx, y + v * ry, w * rx, ry * 0.07, "rgba(255,255,255,.75)");
         }
 
+        // ---------- the vegetable garden ----------
+        static void shed(double x, double y, double w)
+        {
+            glow(x + w * 0.05, y, w * 0.75, w * 0.1, "15,70,30", 0.5); shape(lin(x - w * 0.5, 0, x + w * 0.5, 0, "#8fdcff", "#45b4f0", "#2580c8"), x - w * 0.47, y, x - w * 0.47, y - w * 0.74, x, y - w * 1.12, x + w * 0.47, y - w * 0.74, x + w * 0.47, y);
+            for (int i = 1; i < 8; i++) { double u = -0.47 + i * 0.1175, top = 1.12 - Math.abs(u) * 0.81; line("rgba(15,70,140,.24)", w * 0.012, x + u * w, y, x + u * w, y - w * top); line("rgba(255,255,255,.2)", w * 0.009, x + u * w + w * 0.013, y, x + u * w + w * 0.013, y - w * top); }
+            foreach (var (lw, c, o) in new[] { (0.13, "rgba(20,50,110,.28)", -0.06), (0.135, "#a52a45", 0.0), (0.115, "#ee5450", 0.012), (0.04, "#ffa08e", 0.045) }) { ctx.beginPath(); ctx.moveTo(x - w * 0.58, y - w * (0.7 + o)); ctx.lineTo(x, y - w * (1.17 + o)); ctx.lineTo(x + w * 0.58, y - w * (0.7 + o)); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = w * lw; ctx.strokeStyle = c; ctx.stroke(); }
+            flat(x, y - w * 0.83, w * 0.115, w * 0.115, "#fffaf0"); ball(x, y - w * 0.83, w * 0.085, w * 0.085, "#fffbd8", "#ffdf7a", "#f0ac3c"); line("#fffaf0", w * 0.02, x - w * 0.085, y - w * 0.83, x + w * 0.085, y - w * 0.83); line("#fffaf0", w * 0.02, x, y - w * 0.915, x, y - w * 0.745);
+            box(x - w * 0.2, y - w * 0.58, w * 0.4, w * 0.58, w * 0.06, "#fffaf0"); hfill(x - w * 0.165, y - w * 0.545, w * 0.33, w * 0.545, w * 0.035, "#ffd59a", "#eaa862", "#b97238"); foreach (var u in new[] { -0.055, 0.055 }) line("rgba(120,60,20,.3)", w * 0.012, x + u * w, y - w * 0.53, x + u * w, y - w * 0.01); ball(x + w * 0.11, y - w * 0.27, w * 0.022, w * 0.022, "#fffbd0", "#ffd23f", "#c98a1c");
+            foreach (var sd in new[] { -1, 1 }) { double px = x + sd * w * 0.34; hfill(px - w * 0.075, y - w * 0.12, w * 0.15, w * 0.14, w * 0.03, "#ffb48c", "#e97c4e", "#aa4a34"); ball(px, y - w * 0.15, w * 0.1, w * 0.07, "#c8f06a", "#5cbf48", "#2a8840"); foreach (var (u, v, c) in new[] { (-0.05, -0.17, "#ff8fc4"), (0.045, -0.18, "#ffd23f"), (0.0, -0.22, "#ffffff") }) flower(px + u * w, y + v * w, w * 0.02, c); }
+        }
+        /// <summary>The backdrop of Záhradka; st = the line where the bed begins.</summary>
+        public static void vegetableGarden(double st)
+        {
+            double k = Math.min(W, H); bool land = W > H; ctx.fillStyle = lin(0, 0, 0, st + 4, "#2f9df5", "#86d3ff", "#eafaf0"); ctx.fillRect(0, 0, W, st + 4); glow(W * 0.82, TOP + k * 0.085, k * 0.6, k * 0.45, "255,250,205", 0.55); cloud(W * 0.36, H * 0.14, k * 0.06); cloud(W * 0.6, H * 0.23, k * 0.045);
+            hill(st - k * 0.15, k * 0.035, 1.2, 0.4, "#a5e2d0", "#8fd8b4"); hill(st - k * 0.09, k * 0.022, 1.7, 2.4, "#a4e487", "#7fd06a"); for (int i = 0; i < 7; i++) tree(W * (0.05 + i * 0.155), st - k * 0.05 + (i % 2) * k * 0.012, k * (0.085 + (i * 5 % 3) * 0.014), i % 2 == 0 ? "#4cc04f" : "#74cf5c"); hill(st - k * 0.035, k * 0.008, 1.5, 1.2, "#a8e657", "#6fcb45");
+            double hx = W * 0.12, w = k * 0.25; fence(land ? hx + w * 0.4 : k * 0.02, W, st - k * 0.004, k * 0.095); if (land) shed(hx, st + 2, w);
+            for (int i = 0; i < 12; i++) { double x = W * ((land ? 0.27 : 0.04) + i * (land ? 0.062 : 0.085)), z = k * (0.04 + (i * 5 % 3) * 0.008); if (i % 3 == 2) tuft(x, st + 2, z * 0.8); else bloom(x, st + 2, z * 1.3, new[] { "#ff8fc4", "#ffffff", "#b48bff", "#ffc21a" }[i % 4]); }
+            // the bed between two boards, grass in front
+            ctx.fillStyle = lin(0, st, 0, H, "#8fdf4a", "#43b040"); ctx.fillRect(0, st, W, H - st); double bt = st + 12, bb = Math.min(H - 20, st + k * 0.26 + 60);
+            glow(W / 2, bb + 4, W * 0.75, k * 0.03, "15,70,30", 0.5); ctx.fillStyle = lin(0, bt, 0, bb, "#7d4a2a", "#b0703f", "#9a5c33", "#75401f"); ctx.fillRect(0, bt, W, bb - bt);
+            for (int i = 0; i < 12; i++) glow((i * 0.237 + 0.07) % 1 * W, bt + (0.2 + (i * 0.381 % 1) * 0.65) * (bb - bt), k * 0.16, k * 0.03, i % 2 == 0 ? "255,200,140" : "50,20,5", i % 2 == 0 ? 0.22 : 0.25);
+            for (int i = 0; i < 60; i++) { double x = (i * 0.6180339 + 0.1) % 1 * W, y = bt + 16 + (i * 0.7548777 % 1) * Math.max(1, bb - bt - 32), r = k * (0.004 + (i % 4) * 0.0018); flat(x, y + r * 0.35, r * 1.4, r, "rgba(50,20,5,.3)"); flat(x, y, r * 1.3, r * 0.9, i % 5 == 0 ? "#c9a184" : "#a5663b"); }
+            foreach (double y in new[] { bt, bb }) { double h = k * 0.026; ctx.fillStyle = lin(0, y + h * 0.3, 0, y + h, "rgba(50,20,5,.4)", "rgba(50,20,5,0)"); ctx.fillRect(0, y + h * 0.3, W, h * 0.7); vbox(-20, y - h / 2, W + 40, h, h * 0.3, "#f5c78c", "#d79a5c", "#a4683a"); for (double x = k * 0.3; x < W; x += k * 0.42) { line("rgba(90,45,15,.45)", 2, x, y - h * 0.42, x, y + h * 0.42); foreach (var sd in new[] { -1, 1 }) flat(x + sd * h * 0.35, y, h * 0.1, h * 0.1, "#8a5430"); } }
+            for (int i = 0; i < 26; i++) { double x = (i * 0.6180339 + 0.06) % 1 * W, y = bb + k * 0.045 + (i * 0.7548777 + 0.3) % 1 * Math.max(1, H - bb - k * 0.05); if (i % 3 == 0) bloom(x, y, k * 0.045, new[] { "#ffffff", "#ffc21a", "#ff8fc4" }[i / 3 % 3]); else tuft(x, y, k * 0.03); }
+        }
+
         // ---------- where the animals live ----------
         public static void habitat(string h, double hz)
         {
