@@ -6,6 +6,7 @@ const FILES = [
   "index.html",
   "manifest.webmanifest",
   "TemplateData/icons/icon.svg",
+  "TemplateData/logo.png",
   "TemplateData/icons/icon-180.png",
   "TemplateData/icons/icon-192.png",
   "TemplateData/icons/icon-512.png",
