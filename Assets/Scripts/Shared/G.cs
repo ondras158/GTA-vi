@@ -315,7 +315,7 @@ namespace Bublinky
             cachedLayer("sky", "meadow", () =>
             {
                 double k = Math.min(W, H); Scenes.vfill(0, 0, W, H, "#35b3ff", "#c9f0ff");
-                PetArt.flat(W * 0.86, H * 0.78, k * 0.36, k * 0.36, "#9be35a"); PetArt.flat(W * 0.86, H * 0.8, k * 0.34, k * 0.35, "#86d84a"); PetArt.flat(W * 0.14, H * 0.8, k * 0.3, k * 0.26, "#b4ec5c");
+                Scenes.ball(W * 0.86, H * 0.78, k * 0.36, k * 0.36, "#d2f58a", "#8fdc55", "#4fb95a"); Scenes.ball(W * 0.14, H * 0.8, k * 0.3, k * 0.26, "#e4fa9a", "#aee65c", "#66c455");
                 Scenes.hill(H * 0.76, H * 0.03, 1.1, 0.8, "#a6e653"); foreach (var (u, z) in new[] { (0.1, 0.12), (0.2, 0.09), (0.74, 0.1), (0.9, 0.14) }) Scenes.tree(u * W, H * 0.775, z * k, u > 0.5 ? "#35b95c" : "#3fc44f");
                 Scenes.hill(H * 0.83, H * 0.03, 1.4, 2.6, "#84dc3f", "#46b52f"); Scenes.bush(W * 0.03, H * 0.87, k * 0.075); Scenes.bush(W * 0.97, H * 0.89, k * 0.085); Scenes.bush(W * 0.6, H * 0.84, k * 0.05);
                 for (int i = 0; i < 12; i++) { double x = (i * 131 + 60) % W, y = H * 0.89 + (i * 47 % 9) * H * 0.011; Scenes.flower(x, y, k * 0.011, new[] { "#ffffff", "#ff7eb6", "#ffc21a", "#a066ff" }[i % 4]); }

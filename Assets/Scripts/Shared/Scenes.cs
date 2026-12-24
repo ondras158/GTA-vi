@@ -6,7 +6,7 @@ namespace Bublinky
 {
     /// <summary>Whole animals and the scenery behind the games. Everything has soft outlines in a darker shade of its own colour.
     /// The backdrops do not move, so games paint them once: cachedLayer("scene", key, …).</summary>
-    public static class Scenes
+    public static partial class Scenes
     {
         const double TAU = Math.PI * 2;
 
@@ -16,19 +16,6 @@ namespace Bublinky
         public static void edge(string c, double lw, double k = -0.4) { ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (Ctx.lineArt) ctx.strokeStyle = shade(c, k); else { ctx.lineWidth = lw * 0.8; ctx.strokeStyle = shade(c, k * 0.4); } ctx.stroke(); }
         public static void poly(string c, double lw, params double[] p) { ctx.beginPath(); for (int i = 0; i < p.Length; i += 2) { if (i == 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[i], p[i + 1]); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); if (lw > 0) edge(c, lw); }
         public static void line(string c, double w, params double[] p) { ctx.beginPath(); for (int i = 0; i < p.Length; i += 2) { if (i == 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[i], p[i + 1]); } ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = c; ctx.stroke(); }
-        public static void hill(double y0, double amp, double waves, double ph, string c, string c2 = null)
-        {
-            // a big soft wave with a lighter rim along its top
-            void wave(double dy) { ctx.beginPath(); ctx.moveTo(0, H); for (double x = 0; x <= W + 20; x += 20) ctx.lineTo(x, y0 + dy + Math.sin(x / W * TAU * waves + ph) * amp); ctx.lineTo(W + 20, H); ctx.closePath(); }
-            wave(0); ctx.fillStyle = shade(c, 0.28); ctx.fill(); wave(Math.min(W, H) * 0.012);
-            if (c2 == null) ctx.fillStyle = c; else { var g = ctx.createLinearGradient(0, y0 - amp, 0, H); g.addColorStop(0, c); g.addColorStop(1, c2); ctx.fillStyle = g; }
-            ctx.fill();
-        }
-        public static void cloud(double x, double y, double s, string c = "#ffffff")
-        {
-            foreach (var (dy, col) in new[] { (s * 0.13, "rgba(120,190,245,.35)"), (0.0, c) }) { ctx.fillStyle = col; foreach (var (u, v, r) in new[] { (-1.05, 0.1, 0.5), (-0.4, -0.22, 0.74), (0.45, -0.1, 0.62), (1.1, 0.16, 0.44) }) { ctx.beginPath(); ctx.arc(x + u * s, y + v * s + dy, r * s, 0, TAU); ctx.fill(); } rrect(ctx, x - 1.5 * s, y + dy, 3.0 * s, s * 0.6, s * 0.3); ctx.fill(); }
-        }
-        public static void flower(double x, double y, double r, string c) { for (int i = 0; i < 5; i++) { double a = i * TAU / 5; flat(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.8, r * 0.8, c); } flat(x, y, r * 0.6, r * 0.6, c == "#ffc21a" ? "#ffffff" : "#ffd23f"); }
         public static void pine(double x, double y, double z, bool snow, string c = "#2fae7a")
         {
             rrect(ctx, x - z * 0.09, y - z * 0.35, z * 0.18, z * 0.42, z * 0.05); ctx.fillStyle = "#a0623a"; ctx.fill();
@@ -39,26 +26,7 @@ namespace Bublinky
                 if (snow) { double q = w * 0.42; ctx.lineWidth = r * 1.5; ctx.beginPath(); ctx.moveTo(x - q, yy - z * 0.46); ctx.lineTo(x + q, yy - z * 0.46); ctx.lineTo(x, yy - z * 0.74); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = "#ffffff"; ctx.fill(); ctx.stroke(); }
             }
         }
-        public static void tree(double x, double y, double z, string c = "#3fc44f")
-        {
-            // a lollipop tree: a plump trunk and one round crown with a light and a shaded side
-            rrect(ctx, x - z * 0.1, y - z * 0.95, z * 0.2, z * 1.0, z * 0.08); ctx.fillStyle = "#b06f3e"; ctx.fill(); rrect(ctx, x + z * 0.02, y - z * 0.95, z * 0.08, z * 1.0, z * 0.04); ctx.fillStyle = "#96592f"; ctx.fill();
-            flat(x, y - z * 1.12, z * 0.62, z * 0.62, shade(c, -0.16)); flat(x - z * 0.05, y - z * 1.17, z * 0.55, z * 0.55, c); flat(x - z * 0.2, y - z * 1.34, z * 0.24, z * 0.2, shade(c, 0.25), -0.5);
-            flat(x + z * 0.2, y - z * 1.02, z * 0.06, z * 0.06, shade(c, 0.22)); flat(x + z * 0.05, y - z * 0.86, z * 0.05, z * 0.05, shade(c, 0.22));
-        }
-        public static void bush(double x, double y, double r, string c = "#35b548")
-        {
-            foreach (var (u, v, k) in new[] { (-0.85, 0.15, 0.68), (0.85, 0.15, 0.68), (0.0, -0.2, 0.95) }) { flat(x + u * r, y + v * r, k * r, k * r, shade(c, -0.12)); flat(x + u * r - k * r * 0.07, y + v * r - k * r * 0.1, k * r * 0.88, k * r * 0.88, c); }
-            flat(x - r * 0.3, y - r * 0.6, r * 0.26, r * 0.17, shade(c, 0.28), -0.5); flat(x + r * 0.75, y - r * 0.05, r * 0.08, r * 0.08, "#ff6f91"); flat(x - r * 0.75, y + r * 0.12, r * 0.08, r * 0.08, "#ffd12e"); flat(x + r * 0.15, y - r * 0.05, r * 0.08, r * 0.08, "#ffffff");
-        }
         public static void mushroom(double x, double y, double s) { box(x - s * 0.16, y - s * 0.5, s * 0.32, s * 0.5, s * 0.1, "#fff3dc", 2); ctx.beginPath(); ctx.moveTo(x - s * 0.5, y - s * 0.42); ctx.bezierCurveTo(x - s * 0.45, y - s * 1.1, x + s * 0.45, y - s * 1.1, x + s * 0.5, y - s * 0.42); ctx.closePath(); ctx.fillStyle = "#ff5a4e"; ctx.fill(); edge("#ff5a4e", 2); flat(x - s * 0.2, y - s * 0.62, s * 0.09, s * 0.08, "#fff"); flat(x + s * 0.18, y - s * 0.68, s * 0.1, s * 0.08, "#fff"); flat(x, y - s * 0.85, s * 0.07, s * 0.05, "#fff"); }
-        public static void sunFace(double x, double y, double r, double joy = 0)
-        {
-            double p = 1 + 0.03 * Math.sin(t * 2); r *= 1.18; flat(x, y, r * 1.62 * p, r * 1.62 * p, "rgba(255,240,150,.35)"); flat(x, y, r * 1.35 * p, r * 1.35 * p, "rgba(255,226,90,.55)");
-            ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.15); for (int i = 0; i < 10; i++) { ctx.rotate(TAU / 10); flat(r * (1.12 + joy * 0.15), 0, r * 0.17, r * 0.13, "#ffb81f"); } ctx.restore(); flat(x, y, r, r, "#ffd12e"); flat(x - r * 0.12, y - r * 0.12, r * 0.82, r * 0.82, "#ffdd4d");
-            foreach (var sd in new[] { -1, 1 }) { double ex = x + sd * r * 0.34, ey = y - r * 0.08; if ((t % 4.3) < 0.13) flat(ex, ey, r * 0.15, r * 0.035, INK); else { flat(ex, ey, r * 0.15, r * 0.2, INK); flat(ex + r * 0.05, ey - r * 0.08, r * 0.065, r * 0.07, "#ffffff"); } flat(x + sd * r * 0.62, y + r * 0.24, r * 0.15, r * 0.1, "rgba(255,95,90,.45)"); }
-            ctx.beginPath(); ctx.moveTo(x - r * 0.2, y + r * 0.22); ctx.quadraticCurveTo(x, y + r * 0.3, x + r * 0.2, y + r * 0.22); ctx.quadraticCurveTo(x, y + r * 0.72, x - r * 0.2, y + r * 0.22); ctx.closePath(); ctx.fillStyle = "#b5324c"; ctx.fill();
-        }
         /// <summary>The cream-coloured tray behind a row of n toolbar items.</summary>
         public static void tray(int n) { var a = toolbarPos(n, 0); var b = toolbarPos(n, n - 1); rrect(ctx, a.x - a.r - 16, a.y - a.r - 10, b.x - a.x + a.r * 2 + 32, a.r * 2 + 20, 30); ctx.fillStyle = "rgba(255,253,247,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(90,120,165,.25)"; ctx.stroke(); }
 
@@ -186,13 +154,6 @@ namespace Bublinky
         public static void tabletop(string c = "#f5bd74")
         {
             ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); double n = 7, ph = H / n; for (int i = 0; i < n; i++) { vfill(0, i * ph, W, ph, shade(c, i % 2 == 0 ? 0.1 : 0.03), c); line(shade(c, -0.2), 2, 0, i * ph, W, i * ph); double x = (i * 311 + 120) % W; ctx.lineWidth = 2; ctx.strokeStyle = shade(c, -0.12); for (int j = 1; j <= 3; j++) { ctx.beginPath(); ctx.ellipse(x, (i + 0.5) * ph, 16 * j, 5 * j, 0, 0, TAU); ctx.stroke(); } line(shade(c, -0.13), 2, x + 90, (i + 0.35) * ph, x + 260, (i + 0.38) * ph); }
-        }
-        /// <summary>A sunny picnic meadow with a chequered blanket whose middle is at (cx, cy).</summary>
-        public static void picnic(double cx, double cy, double rx, double ry)
-        {
-            double k = Math.min(W, H), hz = H * 0.42; vfill(0, 0, W, hz + k * 0.1, "#3fb8ff", "#c9f0ff"); cloud(W * 0.4, H * 0.12, k * 0.06); cloud(W * 0.72, H * 0.2, k * 0.05); hill(hz, k * 0.03, 1.2, 0.5, "#b4ec5c"); hill(hz + k * 0.05, k * 0.025, 1.6, 2.4, "#8fdf4a"); tree(W * 0.07, hz + k * 0.11, k * 0.2); tree(W * 0.93, hz + k * 0.1, k * 0.23, "#35b95c"); hill(hz + k * 0.1, k * 0.012, 1, 1, "#7ad83f", "#44b32f");
-            ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy + 5, rx, ry, 0, 0, TAU); ctx.fillStyle = "rgba(30,90,30,.2)"; ctx.fill(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.clip(); double q = rx / 7; ctx.fillStyle = "rgba(255,60,90,.55)"; for (int i = -7; i < 7; i += 2) ctx.fillRect(cx + i * q, cy - ry, q, ry * 2); double qy = ry / 3.5; for (int i = 0; i < 7; i += 2) ctx.fillRect(cx - rx, cy - ry + i * qy, rx * 2, qy); ctx.restore(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = "#e8707c"; ctx.stroke();
-            for (int i = 0; i < 16; i++) { double x = (i * 151 + 40) % W, y = hz + k * 0.15 + (i * 71) % Math.max(1, H - hz - k * 0.17); if (Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2) > 1.15) flower(x, y, k * 0.007, new[] { "#ffffff", "#ff9ac8", "#ffc21a", "#c58bff" }[i % 4]); }
         }
         /// <summary>A snowy evening-blue landscape with a cottage; gy = where the snow in front begins.</summary>
         public static void winter(double gy)

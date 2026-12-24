@@ -324,7 +324,7 @@ namespace Bublinky
             {
                 double k = Math.min(W, H); Scenes.vfill(0, 0, W, H, "#2fa8ff", "#a8e6ff");
                 for (int i = 0; i < 9; i++) { double a = -Math.PI + (i + 0.5) * Math.PI / 9; ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.arc(W / 2, H, Math.hypot(W, H), a - 0.085, a + 0.085); ctx.closePath(); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill(); }
-                PetArt.flat(W * 0.9, H * 0.98, k * 0.42, k * 0.4, "#9be35a"); PetArt.flat(W * 0.08, H * 0.98, k * 0.38, k * 0.3, "#b4ec5c");
+                Scenes.ball(W * 0.9, H * 0.98, k * 0.42, k * 0.4, "#d2f58a", "#8fdc55", "#4fb95a"); Scenes.ball(W * 0.08, H * 0.98, k * 0.38, k * 0.3, "#e4fa9a", "#aee65c", "#66c455");
                 foreach (var (u, z) in new[] { (0.05, 0.16), (0.95, 0.18) }) Scenes.tree(u * W, H * 0.86, z * k, u > 0.5 ? "#35b95c" : "#3fc44f");
                 Scenes.hill(H * 0.87, H * 0.025, 1.2, 0.6, "#84dc3f", "#46b52f"); Scenes.bush(W * 0.02, H * 0.96, k * 0.08); Scenes.bush(W * 0.98, H * 0.96, k * 0.09);
             });

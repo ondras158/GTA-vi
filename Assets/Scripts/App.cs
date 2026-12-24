@@ -118,7 +118,7 @@ namespace Bublinky
                 var args = Environment.GetCommandLineArgs();
                 int i = Array.IndexOf(args, "-shots");
                 if (i < 0 || i + 1 >= args.Length) { shotList = new string[0]; return; }
-                shotList = args[i + 1].Split(',');
+                AudioListener.volume = 0; shotList = args[i + 1].Split(',');
                 int d = Array.IndexOf(args, "-shotdir");
                 shotDir = d >= 0 && d + 1 < args.Length ? args[d + 1] : Application.persistentDataPath;
                 System.IO.Directory.CreateDirectory(shotDir);
