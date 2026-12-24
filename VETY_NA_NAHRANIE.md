@@ -72,3 +72,10 @@ Najjednoduchšie je nahrať všetko naraz v tomto poradí a medzi vetami nechať
 | 53 | osem | c8.wav |
 | 54 | deväť | c9.wav |
 
+## Papagáj
+
+| č. | veta | názov súboru |
+|---|---|---|
+| 55 | Hahaha! To bolo smiešne! | smiesne.wav |
+| 56 | Ešte raz! Ešte raz! | esteraz.wav |
+| 57 | Haló! Povedz mi niečo! | haloo.wav |

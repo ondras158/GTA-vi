@@ -12,46 +12,42 @@ namespace Bublinky
         public string shown => Lang.sk ? sk : cz;
     }
 
-    /// <summary>Speech of the animals in the phone. In this order: a family recording from Resources/PhoneVoice (key.wav, the list is in VETY_NA_NAHRANIE.md),
-    /// the voice built into the device, and a cheerful babble when there is neither.</summary>
+    /// <summary>Speech of the animals in the phone, always in Slovak. Every animal has its own recordings in Resources/PhoneVoice/(animal)
+    /// (made by Tools/make_voices.py); a family recording PhoneVoice/(key).wav goes first, see VETY_NA_NAHRANIE.md.</summary>
     public static class Voice
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void BubVoiceInit();
-        [DllImport("__Internal")] static extern int BubTtsHas(string lang);
-        [DllImport("__Internal")] static extern void BubTtsSay(string text, string lang, float pitch, float rate, float vol);
-        [DllImport("__Internal")] static extern int BubTtsState();
-        [DllImport("__Internal")] static extern void BubTtsStop();
         [DllImport("__Internal")] static extern int BubHash(byte[] buf, int size);
 #else
         static void BubVoiceInit() { }
-        static int BubTtsHas(string lang) => 0;
-        static void BubTtsSay(string text, string lang, float pitch, float rate, float vol) { }
-        static int BubTtsState() => 0;
-        static void BubTtsStop() { }
         static int BubHash(byte[] buf, int size) => 0;
 #endif
         static double Now => Time.realtimeSinceStartupAsDouble;
-        static double start, end, limit, basePitch; static bool tts; static int failed; static Line line;
+        static double start, end, rate = 1, basePitch; static Line line; static AudioClip waiting;
 
         public static void Init() { BubVoiceInit(); }
         static readonly byte[] hash = new byte[128];
         /// <summary>The game asked for in the address (#hra=phone), once per change; otherwise null.</summary>
         public static string HashGame() => BubHash(hash, hash.Length) == 0 ? null : System.Text.Encoding.UTF8.GetString(hash, 0, Array.IndexOf(hash, (byte)0));
 
-        public static void Say(Line l, double pitch)
+        /// <summary>who = the folder of the animal; pitch is used for family recordings and the babble.</summary>
+        public static void Say(Line l, string who, double pitch)
         {
-            Stop(); line = l; basePitch = pitch; start = Now;
-            var clip = Resources.Load<AudioClip>("PhoneVoice/" + (Lang.sk ? "" : "cz_") + l.key);
-            if (clip != null) { double p = Mathf.Clamp((float)pitch, 0.75f, 1.45f); if (Synth.I) Synth.I.PlayClip(clip, 1, "speech", p); end = start + clip.length / p; return; }
-            string first = Lang.sk ? "sk" : "cs", second = Lang.sk ? "cs" : "sk", lang = failed >= 2 || !Synth.soundOn ? null : BubTtsHas(first) == 1 ? first : BubTtsHas(second) == 1 ? second : null;
-            if (lang == null) { Babble(); return; }
-            string text = lang == "sk" ? l.sk : l.cz; tts = true; limit = start + 3 + text.Length * 0.16;
-            BubTtsSay(text, lang, (float)pitch, 0.95f, 1);
+            Stop(); line = l; basePitch = pitch; start = Now; rate = 1;
+            var clip = Resources.Load<AudioClip>("PhoneVoice/" + l.key); if (clip != null) rate = Math.Max(0.85, Math.Min(1.45, pitch)); else clip = Resources.Load<AudioClip>("PhoneVoice/" + who + "/" + l.key);
+            if (clip == null) { Babble(); return; }
+            waiting = clip; if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData(); Begin();
+        }
+        /// <summary>The recording starts as soon as it is unpacked.</summary>
+        static void Begin()
+        {
+            if (waiting.loadState == AudioDataLoadState.Loaded) { if (Synth.I) Synth.I.PlayClip(waiting, 1, "speech", rate); start = Now; end = start + 0.05 + waiting.length / rate; waiting = null; }
+            else if (waiting.loadState == AudioDataLoadState.Failed || Now - start > 4) { waiting = null; Babble(); }
         }
         static void Babble()
         {
-            tts = false; int n = 0; bool v = false; foreach (char c in line.shown.ToLowerInvariant()) { bool w = "aáäeéěiíoóôuúůyý".IndexOf(c) >= 0; if (w && !v) n++; v = w; }
+            int n = 0; bool v = false; foreach (char c in line.sk.ToLowerInvariant()) { bool w = "aáäeéiíoóôuúyý".IndexOf(c) >= 0; if (w && !v) n++; v = w; }
             n = Mathf.Clamp(n, 1, 16); double f = 330 * basePitch;
             for (int i = 0; i < n; i++) { double q = f * (0.85 + UnityEngine.Random.value * 0.4) * (i == n - 1 ? 1.15 : 1); G.tone(q, 0.15, "triangle", 0.16, q * (0.9 + UnityEngine.Random.value * 0.35), i * 0.17); }
             start = Now; end = start + n * 0.17 + 0.1;
@@ -61,22 +57,14 @@ namespace Bublinky
             get
             {
                 if (line == null) return false;
-                if (tts)
-                {
-                    int s = BubTtsState();
-                    // a voice that does not start (offline, blocked) is replaced by the babble
-                    if (s == 3 || (s == 1 && Now - start > 2.5)) { failed++; BubTtsStop(); Babble(); return true; }
-                    if (s == 2) failed = 0;
-                    if (s == 0 || Now > limit) { if (s != 0) BubTtsStop(); tts = false; line = null; return false; }
-                    return true;
-                }
+                if (waiting != null) { Begin(); return true; }
                 if (Now < end) return true;
                 line = null; return false;
             }
         }
         /// <summary>How far the mouth is open now, 0 to 1; -1 = not speaking.</summary>
-        public static double Mouth => !Busy || (tts && BubTtsState() != 2) ? -1 : Math.Max(0, Math.Min(1, 0.45 + 0.4 * Math.Sin(Now * 21) + 0.25 * Math.Sin(Now * 13.3)));
-        public static void Stop() { if (tts) BubTtsStop(); else if (line != null && Synth.I) Synth.I.StopGroup("speech"); tts = false; line = null; }
+        public static double Mouth => !Busy || waiting != null ? -1 : Math.Max(0, Math.Min(1, 0.45 + 0.4 * Math.Sin(Now * 21) + 0.25 * Math.Sin(Now * 13.3)));
+        public static void Stop() { if (line != null && Synth.I) Synth.I.StopGroup("speech"); waiting = null; line = null; }
     }
 
     /// <summary>The microphone for the parrot. The sound stays in the page's memory: it is never stored or sent.</summary>
@@ -90,7 +78,7 @@ namespace Bublinky
         [DllImport("__Internal")] static extern int BubMicHeard();
         [DllImport("__Internal")] static extern int BubMicHearing();
         [DllImport("__Internal")] static extern float BubMicLevel();
-        [DllImport("__Internal")] static extern float BubMicPlay(float rate, float vol);
+        [DllImport("__Internal")] static extern float BubMicPlay(int effect, float vol);
         [DllImport("__Internal")] static extern float BubMicMouth();
 #else
         static void BubMicStart() { }
@@ -100,7 +88,7 @@ namespace Bublinky
         static int BubMicHeard() => 0;
         static int BubMicHearing() => 0;
         static float BubMicLevel() => 0;
-        static float BubMicPlay(float rate, float vol) => 0;
+        static float BubMicPlay(int effect, float vol) => 0;
         static float BubMicMouth() => -1;
 #endif
         static bool used;
@@ -114,8 +102,8 @@ namespace Bublinky
         public static int Heard => used ? BubMicHeard() : 0;
         public static bool Hearing => used && BubMicHearing() == 1;
         public static double Level => used ? BubMicLevel() : 0;
-        /// <summary>Repeats the last thing in a funny voice; returns its length in seconds.</summary>
-        public static double Play(double rate) => BubMicPlay((float)rate, Synth.soundOn ? 1 : 0);
+        /// <summary>Repeats the last thing in one of eight funny voices (see BubVoice.jslib); returns its length in seconds.</summary>
+        public static double Play(int effect) => BubMicPlay(effect, Synth.soundOn ? 1 : 0);
         public static double Mouth => used ? BubMicMouth() : -1;
     }
 }

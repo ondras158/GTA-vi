@@ -1,22 +1,15 @@
-// The phone game in the browser: the animals speak with the voice built into the device, and the parrot repeats the child.
+// The phone game in the browser: the parrot repeats the child, and calls wait until the child has spoken.
 // What the microphone hears stays in the memory of this page: nothing is saved and nothing is sent anywhere.
 var BubVoiceLib = {
   $BV: {
-    tts: 0, utter: null, unlocked: false,
-    mic: 0, stream: null, ac: null, src: null, node: null, mute: null, mode: 0, floor: 0.006, level: 0, heard: 0, rec: null, pre: [], quiet: 0, loud: 0, len: 0, clip: null, play: null, playAt: 0, playRate: 1, env: null, ask: 0,
-    voice: function (lang) {
-      if (!window.speechSynthesis) return null;
-      var all = speechSynthesis.getVoices(), best = null;
-      for (var i = 0; i < all.length; i++) {
-        if (all[i].lang.toLowerCase().replace("_", "-").indexOf(lang) !== 0) continue;
-        if (!all[i].localService && navigator.onLine === false) continue;
-        if (!best || (all[i].localService && !best.localService)) best = all[i];
-      }
-      return best;
+    mic: 0, stream: null, ac: null, src: null, node: null, mute: null, mode: 0, floor: 0.006, level: 0, heard: 0, rec: null, pre: [], quiet: 0, loud: 0, len: 0, clip: null, play: null, env: null, ask: 0,
+    stopPlay: function () {
+      var p = BV.play; if (!p) return; BV.play = null; clearTimeout(p.timer);
+      p.all.forEach(function (s) { try { s.stop(); } catch (e) {} }); try { p.out.disconnect(); } catch (e) {}
     },
     stopMic: function () {
       BV.ask++; BV.mic = 0; BV.mode = 0; BV.level = 0; BV.rec = null; BV.pre = []; window.bubMic = false;
-      if (BV.play) { try { BV.play.stop(); } catch (e) {} BV.play = null; }
+      BV.stopPlay();
       if (BV.node) { BV.node.onaudioprocess = null; try { BV.node.disconnect(); BV.src.disconnect(); BV.mute.disconnect(); } catch (e) {} BV.node = null; }
       if (BV.stream) { BV.stream.getTracks().forEach(function (t) { t.stop(); }); BV.stream = null; }
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
@@ -49,30 +42,8 @@ var BubVoiceLib = {
   },
 
   BubVoiceInit: function () {
-    if (!window.speechSynthesis) return;
-    speechSynthesis.getVoices();
-    // iPhones speak only after something was "said" directly in a touch
-    var unlock = function () {
-      if (BV.unlocked) return; BV.unlocked = true;
-      try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
-      ["touchend", "click"].forEach(function (n) { document.removeEventListener(n, unlock, true); });
-    };
-    ["touchend", "click"].forEach(function (n) { document.addEventListener(n, unlock, true); });
-    document.addEventListener("visibilitychange", function () { if (document.hidden) { speechSynthesis.cancel(); BV.stopMic(); } });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) BV.stopMic(); });
   },
-  BubTtsHas: function (lang) { return BV.voice(UTF8ToString(lang)) ? 1 : 0; },
-  BubTtsSay: function (text, lang, pitch, rate, vol) {
-    var v = BV.voice(UTF8ToString(lang)); if (!v) { BV.tts = 3; return; }
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(UTF8ToString(text)); u.voice = v; u.lang = v.lang; u.pitch = pitch; u.rate = rate; u.volume = vol;
-    BV.utter = u; BV.tts = 1;
-    u.onstart = function () { if (BV.utter === u) BV.tts = 2; };
-    u.onend = function () { if (BV.utter === u) BV.tts = 0; };
-    u.onerror = function () { if (BV.utter === u) BV.tts = 3; };
-    speechSynthesis.speak(u); speechSynthesis.resume();
-  },
-  BubTtsState: function () { return BV.tts; },
-  BubTtsStop: function () { BV.utter = null; BV.tts = 0; if (window.speechSynthesis) speechSynthesis.cancel(); },
 
   BubMicStart: function () {
     if (BV.mic === 1 || BV.mic === 2) return;
@@ -94,15 +65,47 @@ var BubVoiceLib = {
   BubMicHeard: function () { return BV.heard; },
   BubMicHearing: function () { return BV.rec ? 1 : 0; },
   BubMicLevel: function () { return BV.level; },
-  BubMicPlay: function (rate, vol) {
-    if (!BV.clip || !BV.ac) return 0;
-    var s = BV.ac.createBufferSource(), g = BV.ac.createGain(); s.buffer = BV.clip; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(BV.ac.destination);
-    BV.play = s; BV.playAt = BV.ac.currentTime; BV.playRate = rate; s.onended = function () { if (BV.play === s) BV.play = null; }; s.start();
-    return BV.clip.duration / rate;
+  // Funny voices: 0 parrot, 1 mouse, 2 giant, 3 robot, 4 echo, 5 under water, 6 backwards, 7 a song made of what the child said
+  BubMicPlay: function (effect, vol) {
+    var ac = BV.ac, clip = BV.clip; if (!clip || !ac) return 0;
+    BV.stopPlay();
+    var now = ac.currentTime + 0.02, all = [], len = clip.duration, dur = len, out = ac.createGain(), comp = ac.createDynamicsCompressor(), an = ac.createAnalyser();
+    out.gain.value = vol; an.fftSize = 512; out.connect(comp); comp.connect(an); an.connect(ac.destination);
+    var src = function (buf, rate, to) { var s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; s.connect(to); all.push(s); return s; };
+    var lfo = function (type, freq, depth, param) { var o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = freq; g.gain.value = depth; o.connect(g); g.connect(param); o.start(now); all.push(o); };
+    var filter = function (type, freq, q, gain, to) { var f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; f.gain.value = gain; f.connect(to); return f; }, s;
+    if (effect === 1) { s = src(clip, 1.8, out); s.start(now); dur = len / 1.8; }
+    else if (effect === 2) { s = src(clip, 0.72, filter("lowshelf", 260, 1, 5, out)); s.start(now); dur = len / 0.72; }
+    else if (effect === 3) {
+      var ring = ac.createGain(), comb = ac.createDelay(0.1), fb = ac.createGain(); ring.gain.value = 0.25; comb.delayTime.value = 0.009; fb.gain.value = 0.6;
+      s = src(clip, 1.06, ring); lfo("square", 48, 0.75, ring.gain); ring.connect(out); ring.connect(comb); comb.connect(fb); fb.connect(comb); comb.connect(out); s.start(now); dur = len / 1.06;
+    }
+    else if (effect === 4) {
+      var d = ac.createDelay(1), f = ac.createGain(); d.delayTime.value = 0.34; f.gain.value = 0.55; s = src(clip, 1.12, out); s.connect(d); d.connect(f); f.connect(d); f.connect(out); s.start(now); dur = len / 1.12 + 1.5;
+    }
+    else if (effect === 5) { var lp = filter("lowpass", 900, 4, 0, out); lfo("sine", 3.1, 450, lp.frequency); s = src(clip, 1.15, lp); lfo("sine", 6.5, 0.24, s.playbackRate); s.start(now); dur = len / 1.15; }
+    else if (effect === 6) {
+      var n = clip.length, r = ac.createBuffer(1, n, clip.sampleRate), a = clip.getChannelData(0), b = r.getChannelData(0); for (var i = 0; i < n; i++) b[i] = a[n - 1 - i];
+      s = src(r, 1.25, out); s.start(now); dur = len / 1.25;
+    }
+    else if (effect === 7) {
+      // the loudest bit of the recording becomes the instrument
+      var tune = [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0], beat = 0.3, best = 0, at = 0, w = 7, e = BV.env;
+      for (var k = 0; k < e.length; k++) { var sum = 0; for (var m = k; m < Math.min(e.length, k + w); m++) sum += e[m]; if (sum > best) { best = sum; at = k; } }
+      var from = Math.max(0, at / 20 - 0.03), when = now;
+      tune.forEach(function (semi, i) {
+        var hold = i % 7 === 6 ? beat * 2 : beat, rate = 1.1 * Math.pow(2, semi / 12), g = ac.createGain(), q = src(clip, rate, g), l = Math.min(hold * 0.95, (len - from) / rate); g.connect(out);
+        g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + 0.015); g.gain.setValueAtTime(1, when + Math.max(0.02, l - 0.05)); g.gain.linearRampToValueAtTime(0, when + l); q.start(when, from, l * rate + 0.02); when += hold;
+      });
+      dur = when - now;
+    }
+    else { var hs = filter("highshelf", 2500, 1, 6, out); s = src(clip, 1.42, hs); lfo("sine", 13, 0.07, s.playbackRate); s.start(now); dur = len / 1.42; }
+    BV.play = { all: all, out: out, an: an, data: new Uint8Array(512), timer: setTimeout(function () { BV.stopPlay(); }, dur * 1000 + 120) };
+    return dur;
   },
   BubMicMouth: function () {
-    if (!BV.play || !BV.env) return -1;
-    var i = Math.floor((BV.ac.currentTime - BV.playAt) * BV.playRate * 20); return i < BV.env.length ? BV.env[i] : 0;
+    if (!BV.play) return -1;
+    var d = BV.play.data, m = 0; BV.play.an.getByteTimeDomainData(d); for (var i = 0; i < d.length; i += 2) m = Math.max(m, Math.abs(d[i] - 128)); return m / 128;
   },
   // "#hra=phone:1" in the address opens a game directly (used for testing); returns 1 + writes the text when it changed
   BubHash: function (buf, size) {

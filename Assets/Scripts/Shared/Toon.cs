@@ -70,6 +70,36 @@ namespace Bublinky
             ctx.beginPath(); ctx.moveTo(X + (u - w) * S, Y + v * S); ctx.quadraticCurveTo(X + u * S, Y + (v + w * 0.3 * Math.min(1, d)) * S, X + (u + w) * S, Y + v * S); ctx.bezierCurveTo(X + (u + w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w) * S, Y + v * S); ctx.closePath(); ctx.fillStyle = "#8f1f45"; ctx.fill(); F(u, v + w * 0.86 * d, w * 0.5, w * 0.25 * d, "#ff6f91");
         }
 
+        // ---------- the talking parrot of the phone ----------
+        /// <summary>A bright parrot in a box of size s, its feet at y + s * 0.4. flap = 0 to 1 lifts the wings; hat = the funny voice it wears (see Phone).</summary>
+        public static void parrot(double x, double y, double s, double flap, int hat, bool headOnly = false)
+        {
+            const string RED = "#ff4d4d"; ctx.save(); at(x, y, s);
+            if (!headOnly)
+            {
+                double sw = Math.sin(t * 3) * 0.02; C("#2f7bff", 0.07, 0.05, 0.3, 0.07, 0.42, 0.09 + sw, 0.55); C("#ffc52e", 0.07, -0.05, 0.3, -0.07, 0.42, -0.09 + sw, 0.55); C(RED, 0.08, 0, 0.3, 0, 0.45, sw, 0.6);
+                foreach (var sd in new[] { -1, 1 })
+                {
+                    ctx.save(); ctx.translate(x + sd * 0.17 * s, y + 0.06 * s); ctx.rotate(-sd * (0.12 + flap * 1.9)); at(0, 0, s);
+                    O(sd * 0.05, 0.2, 0.062, 0.15, "#2f7bff", -sd * 0.12); O(sd * 0.045, 0.14, 0.072, 0.14, "#36c26a", -sd * 0.12); O(sd * 0.03, 0.07, 0.078, 0.11, "#ffc52e", -sd * 0.12); ctx.restore(); at(x, y, s);
+                }
+                O(0, 0.16, 0.195, 0.24, RED); F(0, 0.2, 0.12, 0.165, "#ffd98a"); foreach (var sd in new[] { -1, 1 }) for (int i = -1; i <= 1; i++) F(sd * 0.085 + i * 0.03, 0.395, 0.02, 0.032, "#6b5a78");
+            }
+            if (hat != 1 && hat != 4) for (int i = -1; i <= 1; i++) C(i == 0 ? "#ffc52e" : i < 0 ? "#36c26a" : "#2f7bff", 0.055, i * 0.04, -0.34, i * 0.08, -0.43, i * 0.13 + Math.sin(t * 4 + i) * 0.01, -0.47 + Math.abs(i) * 0.04);
+            if (hat == 1) foreach (var sd in new[] { -1, 1 }) { O(sd * 0.21, -0.36, 0.115, 0.115, "#aebbd2"); F(sd * 0.21, -0.355, 0.07, 0.07, "#ffb0c4"); }
+            if (hat == 2) foreach (var sd in new[] { -1, 1 }) { O(sd * 0.2, -0.35, 0.085, 0.085, "#b06a35"); F(sd * 0.2, -0.345, 0.048, 0.048, "#e8a86c"); }
+            O(0, -0.17, 0.265, 0.23, hat == 3 ? "#b9c6da" : RED); foreach (var sd in new[] { -1, 1 }) F(sd * 0.12, -0.165, 0.105, 0.115, "#fffaf0");
+            eyes(0.115, -0.18, 0.05, 1.3); foreach (var sd in new[] { -1, 1 }) F(sd * 0.185, -0.085, 0.045, 0.03, BLUSH);
+            // the beak: the lower half drops when it talks
+            double o = talk < 0 ? 0.25 : talk; F(0, -0.05 + o * 0.035, 0.05, 0.035 + o * 0.05, "#8f1f45"); F(0, -0.035 + o * 0.06, 0.03, 0.02 + o * 0.015, "#ff6f91"); O(0, -0.018 + o * 0.095, 0.045, 0.022, "#f08a00");
+            ctx.beginPath(); ctx.moveTo(X - 0.075 * S, Y - 0.095 * S); ctx.quadraticCurveTo(X, Y - 0.2 * S, X + 0.075 * S, Y - 0.095 * S); ctx.quadraticCurveTo(X + 0.06 * S, Y - 0.03 * S, X, Y + 0.012 * S); ctx.quadraticCurveTo(X - 0.06 * S, Y - 0.03 * S, X - 0.075 * S, Y - 0.095 * S); ctx.closePath(); ctx.fillStyle = "#ffb21f"; ctx.fill(); F(-0.025, -0.115, 0.02, 0.012, "rgba(255,255,255,.7)", -0.5);
+            if (hat == 3) { C("#6b7890", 0.022, 0, -0.39, 0, -0.45, 0, -0.5); F(0, -0.52, 0.035, 0.035, t % 0.6 < 0.3 ? "#ff453a" : "#ffd12e"); foreach (var sd in new[] { -1, 1 }) O(sd * 0.27, -0.17, 0.035, 0.06, "#6b7890"); }
+            if (hat == 4) { ctx.beginPath(); ctx.arc(X, Y - 0.27 * S, 0.24 * S, Math.PI, TAU); ctx.closePath(); ctx.fillStyle = "#ffc52e"; ctx.fill(); O(0, -0.27, 0.28, 0.028, "#f08a00"); F(0, -0.38, 0.06, 0.06, "#8a93a8"); F(0, -0.38, 0.042, 0.042, "#fffbe0"); }
+            if (hat == 5) { foreach (var sd in new[] { -1, 1 }) { ctx.beginPath(); ctx.ellipse(X + sd * 0.118 * S, Y - 0.18 * S, 0.11 * S, 0.11 * S, 0, 0, TAU); ctx.fillStyle = "rgba(120,215,255,.32)"; ctx.fill(); ctx.lineWidth = 0.024 * S; ctx.strokeStyle = "#1f8fd6"; ctx.stroke(); } C("#ff9a3d", 0.035, 0.28, 0.0, 0.36, -0.1, 0.31, -0.42); }
+            if (hat == 7) { C("#2a1a3a", 0.03, -0.24, -0.2, 0, -0.22, 0.24, -0.2); foreach (var sd in new[] { -1, 1 }) { starPath(X + sd * 0.12 * S, Y - 0.175 * S, 0.125 * S); ctx.fillStyle = "#2a1a3a"; ctx.fill(); F(sd * 0.12 - 0.03, -0.2, 0.025, 0.014, "rgba(255,255,255,.75)", -0.6); } }
+            ctx.restore();
+        }
+
         // ---------- animals ----------
         const double HY = -0.13, HX = 0.335, HR = 0.285;
         /// <summary>The whole animal in a box of size s around (x, y). wave = 0 to 1 lifts its paws.</summary>
