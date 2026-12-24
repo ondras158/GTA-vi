@@ -107,3 +107,11 @@ bubbles, munch, hop and claws (.wav) were made for this game and contain no reco
 - dolphin.wav: "161691 felixblume dolphin-screaming-underwater-in-caribbean-sea-mexico.wav" by The user Felix.Blume https://freesound.org/people/felix.blume/, CC0 1.0
   https://commons.wikimedia.org/wiki/File:161691_felixblume_dolphin-screaming-underwater-in-caribbean-sea-mexico.wav
 === end of animal sounds ===
+
+=== Voices of the animals in the phone ===
+Assets/Resources/PhoneVoice was made with Piper (https://github.com/OHF-Voice/piper1-gpl) and the voice sk_SK-lili-medium
+(https://huggingface.co/rhasspy/piper-voices), then changed in pitch and tempo for every animal. Piper itself is not part of the game.
+- Slovak recordings "lili": https://github.com/OHF-Voice/voice-datasets, CC0
+- The base model was trained on the Hi-Fi Multi-Speaker English TTS Dataset (reader 92, Cori Samuel) by E. Bakhturina, V. Lavrukhin, B. Ginsburg, Y. Zhang,
+  https://www.openslr.org/109/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+=== end of voices ===
