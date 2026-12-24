@@ -5,10 +5,12 @@ using UnityEngine;
 
 namespace Bublinky
 {
-    /// <summary>Canvas-style text with a dynamic OS font; emoji inside text are drawn as images.</summary>
+    /// <summary>Canvas-style text in Baloo 2 (OFL), the built-in font for the few signs it lacks; emoji inside text are drawn as images.</summary>
     public static class TextDraw
     {
-        static Font font;
+        static Font font, plain;
+        /// <summary>Baloo 2 has smaller letters than the built-in font the layouts were made for.</summary>
+        const double Grow = 1.16;
         static readonly Dictionary<string, (double size, bool bold)> fontCache = new Dictionary<string, (double, bool)>();
         public const int RequestMax = 160;
 
@@ -17,10 +19,11 @@ namespace Bublinky
             if (font != null) return;
             try
             {
-                if (Application.platform != RuntimePlatform.WebGLPlayer) font = Font.CreateDynamicFontFromOSFont(new[] { "Nunito", "Baloo 2", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "Noto Sans", "DejaVu Sans", "Segoe UI Symbol" }, 32);
+                font = Resources.Load<Font>("Fonts/Baloo2");
             }
             catch { font = null; }
-            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            plain = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = plain;
         }
 
         /// <summary>Parse "800 24px Nunito" into a pixel size and boldness.</summary>
@@ -42,7 +45,7 @@ namespace Bublinky
 
         public static double Size(string f) => Parse(f).size;
 
-        struct Run { public string text; public string emojiKey; }
+        struct Run { public string text; public string emojiKey; public bool sign; }
 
         static readonly Dictionary<string, List<Run>> runCache = new Dictionary<string, List<Run>>();
 
@@ -76,7 +79,12 @@ namespace Bublinky
                         i = j; continue;
                     }
                 }
-                if (cp != 0xFE0F) sb.Append(s, i, len);
+                if (cp >= 0x2500 && cp != 0xFE0F)
+                {
+                    if (sb.Length > 0) { runs.Add(new Run { text = sb.ToString() }); sb.Clear(); }
+                    runs.Add(new Run { text = s.Substring(i, len), sign = true });
+                }
+                else if (cp != 0xFE0F) sb.Append(s, i, len);
                 i += len;
             }
             if (sb.Length > 0) runs.Add(new Run { text = sb.ToString() });
@@ -92,16 +100,17 @@ namespace Bublinky
             if (string.IsNullOrEmpty(text)) return 0;
             Init();
             var (size, bold) = Parse(f);
-            int req = Mathf.Clamp((int)System.Math.Round(size), 4, RequestMax);
+            double big = size * Grow; int req = Mathf.Clamp((int)System.Math.Round(big), 4, RequestMax);
             var style = bold ? FontStyle.Bold : FontStyle.Normal;
-            double scale = size / req, w = 0;
+            double scale = big / req, w = 0;
             Gfx.Flush(); // new glyphs upload the font texture, which in the browser would replace the texture of an open batch
             foreach (var r in Runs(text))
             {
                 if (r.emojiKey != null) { w += size * EmojiAdvance; continue; }
-                font.RequestCharactersInTexture(r.text, req, style);
+                var fo = r.sign ? plain : font;
+                fo.RequestCharactersInTexture(r.text, req, style);
                 foreach (char ch in r.text)
-                    if (font.GetCharacterInfo(ch, out var ci, req, style)) w += ci.advance * scale;
+                    if (fo.GetCharacterInfo(ch, out var ci, req, style)) w += ci.advance * scale;
             }
             return w;
         }
@@ -111,16 +120,15 @@ namespace Bublinky
         {
             Init();
             var (size, bold) = Parse(f);
-            double dev = size * m.Scale;
+            double big = size * Grow, dev = big * m.Scale;
             int req = Mathf.Clamp((int)System.Math.Round(dev), 4, RequestMax);
             var style = bold ? FontStyle.Bold : FontStyle.Normal;
-            double k = size / req; // font pixels -> user units
+            double k = big / req; // font pixels -> user units
             double x = 0;
             var runs = Runs(text);
             // make sure every glyph is in the texture before reading any coordinates
             Gfx.Flush();
-            foreach (var r in runs) if (r.text != null) font.RequestCharactersInTexture(r.text, req, style);
-            Texture tex = font.material.mainTexture;
+            foreach (var r in runs) if (r.text != null) (r.sign ? plain : font).RequestCharactersInTexture(r.text, req, style);
             foreach (var r in runs)
             {
                 if (r.emojiKey != null)
@@ -141,10 +149,11 @@ namespace Bublinky
                     x += size * EmojiAdvance;
                     continue;
                 }
-                Gfx.State(tex, 1, blend, StencilMode.Draw);
+                var fo = r.sign ? plain : font;
+                Gfx.State(fo.material.mainTexture, 1, blend, StencilMode.Draw);
                 foreach (char ch in r.text)
                 {
-                    if (!font.GetCharacterInfo(ch, out var ci, req, style)) continue;
+                    if (!fo.GetCharacterInfo(ch, out var ci, req, style)) continue;
                     double x0 = x + ci.minX * k, x1 = x + ci.maxX * k, y0 = -ci.maxY * k, y1 = -ci.minY * k;
                     if (ci.maxX > ci.minX)
                     {

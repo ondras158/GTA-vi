@@ -31,3 +31,12 @@ Each file here is a short excerpt of the original (its loudest stretch), faded i
   https://commons.wikimedia.org/wiki/File:2011-06-05_19-32_Berlin_TXL_Airplane_Flyover_plus_Wingtip_Vortex.ogg
 - heli.wav: "Helicopter flying overhead.wav" by Doggo19292, Attribution (credit the author)
   https://commons.wikimedia.org/wiki/File:Helicopter_flying_overhead.wav
+
+
+Fluent Emoji (food and plant pictures in Assets/Resources/Food; the flags were removed from the bamboo picture)
+https://github.com/microsoft/fluentui-emoji - MIT License, Copyright (c) Microsoft Corporation.
+Full text: Assets/Resources/Food/LICENSE-FluentEmoji-MIT.txt
+
+Baloo 2 (font in Assets/Resources/Fonts)
+https://github.com/EkType/Baloo2 - SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors.
+Full text: Assets/Resources/Fonts/Baloo2-OFL.txt

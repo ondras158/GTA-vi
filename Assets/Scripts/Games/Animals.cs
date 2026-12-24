@@ -191,7 +191,7 @@ namespace Bublinky
                 }
                 double shx = Math.sin(t * 35) * f.shake * f.s * 0.1;
                 ctx.save(); ctx.translate(f.x + shx, f.y + (f.fly > 0 ? 0 : f.ok && idle > 6 ? -Math.abs(Math.sin(t * 4)) * f.s * 0.22 : Math.sin(t * 2.4 + f.hx) * 3)); ctx.scale(g * (1 - f.fly * 0.4), g * (1 - f.fly * 0.4));
-                foodArt(f.e, 0, 0, f.s * 0.95); ctx.restore();
+                foodArt(f.e, 0, -f.s * 0.12, f.s * 1.12); ctx.restore();
             }
         }
         public override void down(double x, double y, int id)

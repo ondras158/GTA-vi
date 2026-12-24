@@ -161,6 +161,8 @@ namespace Bublinky
 
         public static void foodArt(string e, double x, double y, double s)
         {
+            var pic = Emoji.Food(Emoji.Key(e));
+            if (pic != null) { ctx.drawImage(pic, x - s * 0.52, y - s * 0.52, s * 1.04, s * 1.04); return; }
             double lw = Math.max(2.5, s * 0.035);
             Action<string> @out = fill => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * 0.7; ctx.strokeStyle = shade(fill, -0.16); ctx.lineJoin = "round"; ctx.stroke(); };
             ctx.save(); ctx.translate(x, y);
