@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#8fd3ff">
+    <meta name="theme-color" content="#2f9dff">
+    <link rel="preload" as="image" href="TemplateData/logo.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Bublinky TEST</title>
@@ -13,21 +14,56 @@
     <style>
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #dff4ff; touch-action: none; -webkit-user-select: none; user-select: none; }
       #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #dff4ff; outline: none; }
-      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: linear-gradient(#bfe6ff, #fff1f6); font-family: system-ui, sans-serif; color: #2b2340; }
-      #loading img { width: 120px; height: 120px; animation: bob 1.2s ease-in-out infinite; }
-      #loading .bar { width: min(70vw, 320px); height: 16px; border-radius: 8px; background: rgba(43,35,64,.12); overflow: hidden; }
-      #loading .fill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ff5a4e, #ffc21a, #3cc46e, #3d8bff, #a066ff); transition: width .2s; }
-      #loading .txt { font-size: 18px; font-weight: 800; }
+      /* loading screen: the sky and hills of the menu; only transforms are animated, so it stays smooth while the game starts */
+      #loading { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vmin; background: linear-gradient(#2f9dff, #8fd6ff 62%, #d8f3ff); font-family: ui-rounded, "Arial Rounded MT Bold", "Varela Round", system-ui, sans-serif; color: #fff; transition: opacity .45s, transform .45s; }
+      #loading.bye { opacity: 0; transform: scale(1.12); pointer-events: none; }
+      #loading .rays { position: absolute; left: 50%; top: 38%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(rgba(255,255,255,.13) 0 10deg, transparent 10deg 20deg); border-radius: 50%; animation: spin 90s linear infinite; }
+      #loading .cloud { position: absolute; width: 22vmin; height: 7vmin; border-radius: 7vmin; background: #fff; box-shadow: 5vmin -3.4vmin 0 1vmin #fff, 11vmin -2vmin 0 .2vmin #fff; opacity: .92; animation: drift 9s ease-in-out infinite alternate; }
+      #loading .hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 26%; }
+      #loading .logo { position: relative; width: min(80vw, 70vmin); height: auto; }
+      #loading .buddy { position: relative; width: 34vmin; height: 34vmin; transform: scale(.62); transition: transform .5s cubic-bezier(.3,1.7,.5,1); }
+      #loading .buddy svg { width: 100%; height: 100%; overflow: visible; animation: bob 1.3s ease-in-out infinite; }
+      #loading .eyes { transform-origin: 100px 92px; animation: blink 3.6s infinite; }
+      #loading .armL { transform-origin: 34px 112px; animation: wave .65s ease-in-out infinite alternate; }
+      #loading .armR { transform-origin: 166px 112px; animation: wave2 .65s ease-in-out infinite alternate; }
+      #loading .bar { position: relative; width: min(74vw, 440px); height: 30px; box-sizing: border-box; padding: 5px; border-radius: 15px; background: #fff; box-shadow: 0 4px 0 rgba(20,90,160,.35); }
+      #loading .in { width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: #dcecf8; }
+      #loading .fill { width: 100%; height: 100%; border-radius: 10px; background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,0) 55%), linear-gradient(90deg, #ff5a4e, #ff9a1f, #ffc21a, #3cc46e, #3d8bff, #a066ff); transform: translateX(-100%); transition: transform .35s ease-out; }
+      #loading .txt { position: relative; min-height: 1.3em; padding: 0 16px; text-align: center; font-size: clamp(17px, 4.2vmin, 28px); font-weight: 800; color: #174a86; text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 12px #fff; }
+      #loading .bub { position: absolute; bottom: -20vmin; border: 0; padding: 0; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 7%, rgba(255,255,255,.55) 9%, rgba(255,255,255,.12) 34%, rgba(255,255,255,.16) 62%, rgba(255,190,240,.55) 82%, rgba(150,230,255,.8) 100%); animation: rise linear forwards; touch-action: none; cursor: pointer; }
+      #loading .pop { position: absolute; border-radius: 50%; border: 5px solid #fff; pointer-events: none; animation: pop .35s ease-out forwards; }
       #warn { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; background: #fff3c4; color: #2b2340; font: 600 14px system-ui, sans-serif; display: none; }
-      @keyframes bob { 50% { transform: translateY(-10px) scale(1.04); } }
+      @keyframes bob { 50% { transform: translateY(-7%) scale(1.04, .98); } }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @keyframes drift { to { transform: translateX(8vmin); } }
+      @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+      @keyframes wave { to { transform: rotate(-24deg); } }
+      @keyframes wave2 { to { transform: rotate(24deg); } }
+      @keyframes rise { to { transform: translate(var(--dx), -135vh); } }
+      @keyframes pop { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
     </style>
   </head>
   <body>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="loading">
-      <img src="TemplateData/icons/icon-512.png" alt="">
-      <div class="bar"><div class="fill" id="fill"></div></div>
-      <div class="txt" id="txt">Nafukujem bublinky… (testovacia verzia)</div>
+      <div class="rays"></div>
+      <div class="cloud" style="left:7%;top:16%"></div><div class="cloud" style="right:16%;top:26%;animation-delay:-5s"></div>
+      <svg class="hills" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMin slice">
+        <defs><linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6ea62"/><stop offset="1" stop-color="#74c93f"/></linearGradient><linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdc4a"/><stop offset="1" stop-color="#46ad35"/></linearGradient></defs>
+        <path d="M0 90Q170 -20 400 110T780 80Q855 0 1000 50V260H0Z" fill="url(#h1)"/><path d="M0 170Q260 90 520 160T1000 140V260H0Z" fill="url(#h2)"/>
+      </svg>
+      <img class="logo" src="TemplateData/logo.png" width="760" height="250" alt="Bublinky">
+      <div class="buddy" id="buddy"><svg viewBox="0 0 200 200">
+        <defs><radialGradient id="b" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#ff9d8c"/><stop offset=".45" stop-color="#ff5a4e"/><stop offset="1" stop-color="#d3333f"/></radialGradient></defs>
+        <ellipse cx="76" cy="184" rx="20" ry="10" fill="#c92f3a"/><ellipse cx="124" cy="184" rx="20" ry="10" fill="#c92f3a"/>
+        <ellipse class="armL" cx="22" cy="100" rx="13" ry="22" transform="rotate(-28 22 100)" fill="#e9463f"/><ellipse class="armR" cx="178" cy="100" rx="13" ry="22" transform="rotate(28 178 100)" fill="#e9463f"/>
+        <circle cx="100" cy="102" r="80" fill="url(#b)"/><ellipse cx="62" cy="54" rx="19" ry="10" fill="#fff" fill-opacity=".7" transform="rotate(-36 62 54)"/>
+        <g class="eyes"><ellipse cx="73" cy="92" rx="15" ry="19" fill="#2b1f4a"/><ellipse cx="127" cy="92" rx="15" ry="19" fill="#2b1f4a"/><circle cx="78" cy="84" r="6.5" fill="#fff"/><circle cx="132" cy="84" r="6.5" fill="#fff"/><circle cx="68" cy="101" r="3.2" fill="#b9a3ff"/><circle cx="122" cy="101" r="3.2" fill="#b9a3ff"/></g>
+        <ellipse cx="46" cy="120" rx="13" ry="8" fill="#ffb3a8" fill-opacity=".75"/><ellipse cx="154" cy="120" rx="13" ry="8" fill="#ffb3a8" fill-opacity=".75"/>
+        <path d="M82 118Q100 126 118 118Q116 142 100 142T82 118Z" fill="#7c1733"/><path d="M89 134Q100 126 111 134Q107 142 100 142T89 134Z" fill="#ff8fa6"/>
+      </svg></div>
+      <div class="bar"><div class="in"><div class="fill" id="fill"></div></div></div>
+      <div class="txt" id="txt">Nafukujem bublinky…</div>
     </div>
     <div id="warn"></div>
     <script>
@@ -66,11 +102,39 @@
       // offline: the service worker keeps every file of the game after the first visit
       if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("ServiceWorker.js"); });
 
+      // the loading screen: the buddy grows with the progress and there are bubbles to pop while waiting
+      var loading = (function () {
+        var box = document.getElementById("loading"), fill = document.getElementById("fill"), buddy = document.getElementById("buddy"), txt = document.getElementById("txt");
+        var lines = ["Nafukujem bublinky…", "Budíme zvieratká…", "Leštíme autíčka…", "Strúhame pastelky…", "Ladíme xylofón…", "Už to bude!"], real = 0, shown = 0, line = 0, over = false;
+        function bubble(first) {
+          if (over || document.hidden) return;
+          var b = document.createElement("div"), size = 9 + Math.random() * 9; b.className = "bub";
+          b.style.cssText = "left:" + (Math.random() * 92) + "%;width:" + size + "vmin;height:" + size + "vmin;--dx:" + (Math.random() * 16 - 8) + "vmin;animation-duration:" + (6 + Math.random() * 4) + "s;animation-delay:" + (first ? -Math.random() * 5 : 0) + "s";
+          b.addEventListener("animationend", function () { b.remove(); });
+          b.addEventListener("pointerdown", function (e) {
+            e.preventDefault(); var r = b.getBoundingClientRect(), p = document.createElement("div"); p.className = "pop";
+            p.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + (r.width - 10) + "px;height:" + (r.height - 10) + "px"; b.remove(); box.appendChild(p); setTimeout(function () { p.remove(); }, 400);
+          });
+          box.appendChild(b);
+        }
+        for (var i = 0; i < 6; i++) bubble(true);
+        var t1 = setInterval(bubble, 900), t2 = setInterval(function () { if (line < lines.length - 2) txt.textContent = lines[++line]; }, 2600);
+        function draw() { fill.style.transform = "translateX(" + (shown * 100 - 100) + "%)"; buddy.style.transform = "scale(" + (0.62 + 0.42 * shown) + ")"; }
+        // the engine reports nothing during its own start, so the bar creeps on slowly there
+        var t3 = setInterval(function () { var goal = real < 0.9 ? real : 0.985; shown += (goal - shown) * (real < 0.9 ? 0.5 : 0.09); draw(); }, 200);
+        function stop() { over = true; clearInterval(t1); clearInterval(t2); clearInterval(t3); }
+        return {
+          progress: function (p) { real = Math.max(real, p); if (real >= 0.9) { line = lines.length - 1; txt.textContent = lines[line]; } },
+          done: function () { stop(); shown = 1; draw(); requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { box.classList.add("bye"); }, 250); setTimeout(function () { box.remove(); }, 800); }); }); },
+          fail: function (m) { stop(); txt.textContent = "Hru sa nepodarilo spustiť: " + m; }
+        };
+      })();
+
       var canvas = document.querySelector("#unity-canvas");
       var buildUrl = "Build";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/bed959db6a25626aff98bc7ae22e36e1.data.unityweb",
+        dataUrl: buildUrl + "/1b1e7796c093cf32da083561cc82acee.data.unityweb",
         frameworkUrl: buildUrl + "/64e495f2c9ed68795293d041464c1bd7.framework.js.unityweb",
         codeUrl: buildUrl + "/e8235a26ef53437745c33cc123eb97c2.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
@@ -85,14 +149,9 @@
       };
       var script = document.createElement("script");
       script.src = buildUrl + "/8294324499c67db8f515e04e84db5c32.loader.js";
+      script.onerror = function () { loading.fail("skontrolujte internet a skúste to znova."); };
       script.onload = function () {
-        createUnityInstance(canvas, config, function (p) {
-          document.getElementById("fill").style.width = Math.round(100 * p) + "%";
-        }).then(function () {
-          document.getElementById("loading").style.display = "none";
-        }).catch(function (message) {
-          document.getElementById("txt").textContent = "Hru sa nepodarilo spustiť: " + message;
-        });
+        createUnityInstance(canvas, config, loading.progress).then(loading.done).catch(loading.fail);
       };
       document.body.appendChild(script);
     </script>

@@ -1,17 +1,18 @@
 // Keeps the whole game in the browser's cache so it also starts without internet.
 // The cache name changes with every build, so a new version replaces the old one.
-const CACHE = "bublinkytest-1.0-bed959db6a25626aff98bc7ae22e36e1.data.unityweb";
+const CACHE = "bublinkytest-1.0-1b1e7796c093cf32da083561cc82acee.data.unityweb";
 const FILES = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "TemplateData/icons/icon.svg",
+  "TemplateData/logo.png",
   "TemplateData/icons/icon-180.png",
   "TemplateData/icons/icon-192.png",
   "TemplateData/icons/icon-512.png",
   "Build/8294324499c67db8f515e04e84db5c32.loader.js",
   "Build/64e495f2c9ed68795293d041464c1bd7.framework.js.unityweb",
-  "Build/bed959db6a25626aff98bc7ae22e36e1.data.unityweb",
+  "Build/1b1e7796c093cf32da083561cc82acee.data.unityweb",
   "Build/e8235a26ef53437745c33cc123eb97c2.wasm.unityweb",
 ];
 
