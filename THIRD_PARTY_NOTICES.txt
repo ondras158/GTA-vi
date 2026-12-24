@@ -90,8 +90,8 @@ bubbles, munch, hop and claws (.wav) were made for this game and contain no reco
   https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg
 - lion.wav: "Lion raring-sound1TamilNadu178.ogg" by த*உழவன், public domain
   https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg
-- monkey.wav: "Gibbon Rehabilitation Project - Phuket - 20131029 - Cris de singes 1.ogg" by Clément Bucco-Lechat, CC BY-SA 4.0
-  https://commons.wikimedia.org/wiki/File:Gibbon_Rehabilitation_Project_-_Phuket_-_20131029_-_Cris_de_singes_1.ogg
+- monkey.wav: "Pant-hoot call made by a male chimpanzee.ogg" by Pawel Fedurek et al., CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg
 - tiger.wav: "439280 schots angry-tiger.wav" by schots, CC0 1.0
   https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav
 - hippo.wav: "Boar.Grwls(1).ogg" by GrWolf1129, CC BY-SA 4.0
