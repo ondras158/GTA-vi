@@ -318,9 +318,7 @@ namespace Bublinky
             double hop = happy > 0 ? Math.abs(Math.sin(t * 9)) * size * 0.05 : 0, sway = mode == "calling" ? 0 : Math.sin(t * 2.2) * 0.02; if (listening) sway += 0.09;
             if (mode == "ring" || mode == "calling") for (int i = 0; i < 3; i++) { double p = (t * 0.7 + i / 3.0) % 1; ctx.beginPath(); ctx.arc(cx, ay - size * 0.12, size * (0.35 + p * 0.5), 0, TAU); ctx.lineWidth = size * 0.03; ctx.strokeStyle = $"rgba(255,255,255,{(1 - p) * 0.85})"; ctx.stroke(); }
             double m = Voice.Mouth; 
-            ctx.save(); ctx.translate(cx, ay + size * 0.5 - hop); ctx.rotate(sway + (mode == "ring" ? Math.sin(t * 26) * 0.04 * (ringT % 2 < 0.9 ? 1 : 0) : 0)); Toon.talk = m; Toon.animal(who.e, 0, -size * 0.5, size, Math.max(wave, mode == "ring" ? 0.8 : 0)); Toon.talk = -1; ctx.restore();
-            // the handset at its ear during a call
-            if (mode == "talk") { foreach (var (s, c) in new[] { (0.215, "#ffffff"), (0.185, COLORS[color]) }) handset(cx + size * 0.37, ay - size * 0.1 - hop, size * s, c, 1.3); }
+            ctx.save(); ctx.translate(cx, ay + size * 0.5 - hop); ctx.rotate(sway + (mode == "ring" ? Math.sin(t * 26) * 0.04 * (ringT % 2 < 0.9 ? 1 : 0) : 0)); Toon.talk = m; Toon.phone = mode == "talk" ? COLORS[color == 0 ? 1 : color] : null; Toon.animal(who.e, 0, -size * 0.5, size, Math.max(wave, mode == "ring" ? 0.8 : 0)); Toon.talk = -1; Toon.phone = null; ctx.restore();
             if (listening) for (int i = 0; i < 3; i++) { double p = Mic.On ? Math.min(1, Mic.Level * 12) : 0.35 + 0.3 * Math.sin(t * 4 - i); ctx.beginPath(); ctx.arc(cx - size * 0.62 - i * size * 0.02, ay - size * 0.1, size * (0.07 + i * 0.075), -0.6, 0.6); ctx.lineWidth = size * 0.028; ctx.lineCap = "round"; ctx.strokeStyle = $"rgba(61,139,255,{0.3 + 0.7 * p})"; ctx.stroke(); }
             if (mode == "calling") bubble(new string('.', 1 + (int)(t * 3) % 3)); else if (mode == "ring") bubble(WANTS.shown); else if (listening && mode == "talk") bubble(Lang.sk ? "Teraz hovor ty!" : "Teď mluv ty!");
             else if (text) bubble(said.shown); else if (mode == "friends") bubble(WHO.shown);
@@ -408,6 +406,7 @@ namespace Bublinky
                 case "ask": who = FRIENDS[5]; mode = "talk"; said = PICKS[1].ask; choice = (PICKS[1].a, PICKS[1].b); chosen = -1; run(hold()); break;
                 case "listen": who = FRIENDS[7]; mode = "talk"; listening = true; run(hold()); break;
                 case "call": call(FRIENDS[1]); break;
+                case "t0": case "t1": case "t2": case "t3": case "t4": case "t5": case "t6": case "t7": who = FRIENDS[a[1] - '0']; mode = "talk"; quiet = true; said = who.hello; run(hold()); break;
             }
         }
         static IEnumerator<Func<bool>> hold() { yield return () => false; }

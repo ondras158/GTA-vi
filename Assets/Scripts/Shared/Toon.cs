@@ -106,7 +106,7 @@ namespace Bublinky
         public static void animal(string e, double x, double y, double s, double wave = 0)
         {
             ctx.save(); at(x, y, s);
-            if (LOOKS.TryGetValue(e, out var k)) { body(k, wave); at(x, y, s); head(k, e.Length + x * 0.01); }
+            if (LOOKS.TryGetValue(e, out var k)) { body(k, wave); at(x, y, s); head(k, e.Length + x * 0.01); if (phone != null) { at(x, y, s); calling(k); } }
             else if (BIRDS.Contains(e)) bird(e, wave); else other(e, wave);
             ctx.restore();
         }
@@ -115,6 +115,22 @@ namespace Bublinky
         {
             if (!LOOKS.TryGetValue(e, out var k)) { animal(e, x, y, size); return; }
             double s = size * 1.22; ctx.save(); at(x, y + 0.15 * s, s); head(k, e.Length + x * 0.01); ctx.restore();
+        }
+
+        /// <summary>The colour of the toy phone the next animals hold at their ear; null = no phone.</summary>
+        public static string phone;
+        static void calling(Look k)
+        {
+            string limb = k.mark == "panda" ? "#3f3650" : k.mark == "wool" ? "#ffe0c8" : k.c, edge = k.c == "#ffffff" ? "#cbd6f0" : deep(k.c, 0.16); double px = X, py = Y;
+            ctx.save(); ctx.translate(X + 0.3 * S, Y - 0.02 * S); ctx.rotate(0.2); X = 0; Y = 0;
+            void slab(double u, double v, double w, double h, double r, string c) { rrect(ctx, u * S, v * S, w * S, h * S, r * S); ctx.fillStyle = c; ctx.fill(); }
+            C("#5b6785", 0.022, 0.045, -0.15, 0.045, -0.18, 0.045, -0.21); F(0.045, -0.225, 0.024, 0.024, "#ffd12e");
+            slab(-0.092, -0.172, 0.184, 0.344, 0.055, "#ffffff"); slab(-0.076, -0.156, 0.152, 0.312, 0.042, deep(phone, 0.18)); slab(-0.076, -0.156, 0.152, 0.296, 0.042, phone); slab(-0.06, -0.143, 0.022, 0.15, 0.011, "rgba(255,255,255,.4)");
+            starPath(0.012 * S, -0.06 * S, 0.046 * S); ctx.fillStyle = "#ffffff"; ctx.fill();
+            X = px; Y = py; ctx.restore();
+            // the arm comes from the shoulder and the paw closes around the phone
+            C(edge, 0.115, 0.165, 0.215, 0.37, 0.27, 0.335, 0.105); C(limb, 0.098, 0.16, 0.21, 0.365, 0.262, 0.335, 0.1);
+            O(0.325, 0.07, 0.074, 0.062, limb); for (int i = 0; i < 3; i++) { F(0.262 + i * 0.004, 0.035 + i * 0.035, 0.036, 0.021, edge, 0.15); F(0.264 + i * 0.004, 0.032 + i * 0.035, 0.033, 0.018, shade(limb, 0.08), 0.15); }
         }
 
         static void body(Look k, double wave)
@@ -149,6 +165,7 @@ namespace Bublinky
             if (k.mark == "panda") O(0, 0.16, 0.185, 0.08, "#3f3650");
             foreach (var sd in new[] { -1, 1 })
             {
+                if (sd > 0 && phone != null) continue;
                 ctx.save(); ctx.translate(X + sd * 0.15 * S, Y + 0.18 * S); ctx.rotate(sd * (-0.55 - wave * (1.75 + Math.sin(t * 12) * 0.25))); double px = X, py = Y; X = 0; Y = 0; O(0, 0.075, 0.052, 0.1, limb); X = px; Y = py; ctx.restore();
             }
             F(0, 0.135, 0.17, 0.045, "rgba(60,20,70,.13)"); // the shadow of the big head
