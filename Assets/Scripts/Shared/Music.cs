@@ -8,17 +8,19 @@ namespace Bublinky
     /// Without any tracks the game falls back to the synthesized tune in Shell.cs.</summary>
     public static class Music
     {
-        static readonly string[] ALL = { "menu", "jazda", "zvieratka", "kreslenie", "voda", "hlavolam", "zima", "tanec" };
+        static readonly string[] ALL = { "menu", "jazda", "zvieratka", "kreslenie", "voda", "zima", "tanec" };
         static readonly Dictionary<string, string> MOOD = new Dictionary<string, string> {
             { "ride", "jazda" }, { "cars", "jazda" }, { "brandsSmall", "jazda" },
-            { "animals", "zvieratka" }, { "feed", "zvieratka" }, { "peek", "zvieratka" }, { "garden", "zvieratka" }, { "phone", "zvieratka" }, { "build", "hlavolam" },
+            { "animals", "zvieratka" }, { "feed", "zvieratka" }, { "peek", "zvieratka" }, { "garden", "zvieratka" }, { "phone", "zvieratka" }, { "build", "jazda" },
             { "paint", "kreslenie" }, { "drawlearn", "kreslenie" }, { "colors", "kreslenie" },
             { "bath", "voda" }, { "wash", "voda" }, { "bubbles", "voda" },
-            { "memory", "hlavolam" }, { "shadows", "hlavolam" }, { "puzzle", "hlavolam" }, { "dots", "hlavolam" }, { "count", "hlavolam" }, { "sortCats", "hlavolam" }, { "sortColors", "hlavolam" },
+            { "memory", "zvieratka" }, { "sortCats", "zvieratka" }, { "shadows", "voda" }, { "puzzle", "voda" }, { "dots", "tanec" }, { "count", "tanec" }, { "sortColors", "tanec" },
             { "snowman", "zima" }, { "dress", "tanec" }, { "doctor", "tanec" } };
         /// <summary>Evens out the tracks: gain to -17 LUFS, from their measured loudness.</summary>
         static readonly Dictionary<string, float> GAIN = new Dictionary<string, float> {
-            { "menu", 0.56f }, { "jazda", 0.82f }, { "zvieratka", 0.77f }, { "kreslenie", 0.93f }, { "voda", 0.72f }, { "hlavolam", 1f }, { "zima", 0.6f }, { "tanec", 0.62f } };
+            { "menu", 0.56f }, { "jazda", 0.82f }, { "zvieratka", 0.77f }, { "kreslenie", 0.93f }, { "voda", 0.72f }, { "zima", 0.6f }, { "tanec", 0.62f } };
+        /// <summary>Too sleepy, never played; and the calm ones that play only in their own games.</summary>
+        static readonly HashSet<string> RETIRED = new HashSet<string> { "hlavolam" }, CALM = new HashSet<string> { "zima", "kreslenie" };
         static float curGain = 1, oldGain = 1;
         const float VOL = 0.4f, FADE = 1.2f;
 
@@ -34,7 +36,7 @@ namespace Bublinky
         {
             have = new List<string>();
             var list = Resources.Load<TextAsset>("Music/tracks"); // written by the build from the files that are there
-            if (list != null) foreach (var l in list.text.Split('\n')) if (l.Trim() != "") have.Add(l.Trim());
+            if (list != null) foreach (var l in list.text.Split('\n')) if (l.Trim() != "" && !RETIRED.Contains(MoodOf(l.Trim()))) have.Add(l.Trim());
             if (have.Count == 0) return;
             var go = new GameObject("Music"); Object.DontDestroyOnLoad(go);
             cur = go.AddComponent<AudioSource>(); old = go.AddComponent<AudioSource>();
@@ -46,7 +48,7 @@ namespace Bublinky
             // the game's own mood first, then anything else that was not heard lately
             var own = have.FindAll(x => MoodOf(x) == m && !recent.Contains(x));
             if (first && own.Count == 0) own = have.FindAll(x => MoodOf(x) == m);
-            var pool = first && own.Count > 0 ? own : have.FindAll(x => !recent.Contains(x) && (m == "zima" || MoodOf(x) != "zima"));
+            var pool = first && own.Count > 0 ? own : have.FindAll(x => !recent.Contains(x) && (MoodOf(x) == m || !CALM.Contains(MoodOf(x))));
             if (pool.Count == 0) pool = have.FindAll(x => x != track);
             if (pool.Count == 0) pool = have;
             return pool[Random.Range(0, pool.Count)];

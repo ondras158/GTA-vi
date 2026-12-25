@@ -322,7 +322,7 @@ namespace Bublinky
             {
                 flat(ox, gy, 150 * S, 14 * S, "rgba(30,90,40,.3)"); var i = pic(phase == 1 ? "raw" : "kennel" + colour, 330, 300, S, () => BuildArt.kennel(phase == 1 ? null : BuildArt.PAINTS[colour])); ctx.save(); ctx.translate(ox, oy); ctx.scale(S, S); put(i, 0, 0, 330, 300); ctx.restore();
                 if (phase == 2 && bare != null) ctx.drawImage(bare.c, 0, 0, W, H);
-                if (phase == 1) { for (int j = 0; j < 4; j++) { ctx.save(); ctx.translate(ox + NAILS[j].x * S, oy + NAILS[j].y * S); ctx.scale(S, S); BuildArt.nail(0, 0, 4 + nails[j] * 11); ctx.restore(); } int n = hit >= 0 ? nail : Array.FindIndex(nails, z => z > 0); if (n >= 0) { double q = hit < 0 ? 0.12 + Math.sin(t * 4) * 0.06 : hit < 0.5 ? Math.pow(hit * 2, 2) : 2 - hit * 2; BuildArt.hammer(ox + NAILS[n].x * S, oy + (NAILS[n].y - 4 - nails[n] * 11) * S, S * 0.9, q); if (idle > 3) BuildArt.hand(ox + (NAILS[n].x + 14) * S, oy + (NAILS[n].y - 20) * S + Math.abs(Math.sin(t * 4)) * 12); } }
+                if (phase == 1) { for (int j = 0; j < 4; j++) { ctx.save(); ctx.translate(ox + NAILS[j].x * S, oy + NAILS[j].y * S); ctx.scale(S, S); BuildArt.nail(0, 0, 4 + nails[j] * 11); ctx.restore(); } int n = hit >= 0 ? nail : Array.FindIndex(nails, z => z > 0); if (n >= 0) { double q = hit < 0 ? 0.12 + Math.sin(t * 4) * 0.06 : hit < 0.5 ? Math.pow(hit * 2, 2) : 2 - hit * 2; BuildArt.hammer(ox + NAILS[n].x * S, oy + (NAILS[n].y - 4 - nails[n] * 11) * S, S * 0.9, q, NAILS[n].x > 0); if (idle > 3) BuildArt.hand(ox + (NAILS[n].x + 14) * S, oy + (NAILS[n].y - 20) * S + Math.abs(Math.sin(t * 4)) * 12); } }
             }
             if (phase == 2)
             {
