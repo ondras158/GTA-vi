@@ -1,6 +1,6 @@
 // Keeps the whole game in the browser's cache so it also starts without internet.
 // The cache name changes with every build, so a new version replaces the old one.
-const CACHE = "bublinkytest-1.0-bf348458f76d89a29b8534e0321b7d25.data.unityweb";
+const CACHE = "bublinkytest-1.0-2307ee6b9e2573e41e59b7aa2aba615d.data.unityweb";
 const FILES = [
   "./",
   "index.html",
@@ -10,10 +10,10 @@ const FILES = [
   "TemplateData/icons/icon-180.png",
   "TemplateData/icons/icon-192.png",
   "TemplateData/icons/icon-512.png",
-  "Build/5afbc36d1c2d15f718d737e3c60f2202.loader.js",
+  "Build/88d7449ff9cbc1c6e6537da315897843.loader.js",
   "Build/78bf72c5421224207b6c27730f3282c1.framework.js.unityweb",
-  "Build/bf348458f76d89a29b8534e0321b7d25.data.unityweb",
-  "Build/cabab1710a95d8f1cf50849094f53002.wasm.unityweb",
+  "Build/2307ee6b9e2573e41e59b7aa2aba615d.data.unityweb",
+  "Build/450f3068e8ca439a94017a6797301770.wasm.unityweb",
 ];
 
 self.addEventListener("install", e => {
