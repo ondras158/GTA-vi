@@ -8,7 +8,7 @@ namespace Bublinky
     /// Without any tracks the game falls back to the synthesized tune in Shell.cs.</summary>
     public static class Music
     {
-        // Every game has a list of tracks that suit it. Opening a game always starts another one, and they take turns while playing.
+        // The menu always has its own tune. Every game has a list of tracks that suit it. Opening a game always starts another one, and they take turns while playing.
         const string FAST = "km_the_builder km_happy_bee km_merry_go km_monkeys_spinning_monkeys km_life_of_riley km_jaunty_gumption km_quirky_dog",
             EASY = "km_carefree km_wallpaper km_cheery_monday km_life_of_riley km_jaunty_gumption km_fluffing_a_duck km_merry_go",
             FUNNY = "km_fluffing_a_duck km_monkeys_spinning_monkeys km_quirky_dog km_carefree km_happy_boy_theme km_cheery_monday km_happy_bee",
@@ -21,7 +21,7 @@ namespace Bublinky
             { "snowman", WINTER } };
         /// <summary>Evens out the tracks, from their measured loudness.</summary>
         static readonly Dictionary<string, float> GAIN = new Dictionary<string, float> {
-            { "zima", 0.6f }, { "km_carefree", 1.75f }, { "km_cheery_monday", 0.56f }, { "km_fluffing_a_duck", 1.1f }, { "km_happy_bee", 0.48f }, { "km_happy_boy_theme", 0.44f }, { "km_jaunty_gumption", 0.67f },
+            { "menu", 0.56f }, { "zima", 0.6f }, { "km_carefree", 1.75f }, { "km_cheery_monday", 0.56f }, { "km_fluffing_a_duck", 1.1f }, { "km_happy_bee", 0.48f }, { "km_happy_boy_theme", 0.44f }, { "km_jaunty_gumption", 0.67f },
             { "km_life_of_riley", 1.17f }, { "km_merry_go", 1.58f }, { "km_monkeys_spinning_monkeys", 1.56f }, { "km_quirky_dog", 0.48f }, { "km_the_builder", 1.11f }, { "km_wallpaper", 0.44f } };
         static float curGain = 1, oldGain = 1;
         const float VOL = 0.4f, FADE = 1.2f, TAIL = 2.5f;
@@ -48,8 +48,9 @@ namespace Bublinky
         }
         static string Pick(string game)
         {
+            if (game == "menu" && have.Contains("menu")) return "menu";
             var list = (LISTS.TryGetValue(game, out var l) ? l : PARTY).Split(' ');
-            var pool = have.FindAll(x => System.Array.IndexOf(list, x) >= 0 && x != track); if (pool.Count == 0) pool = have;
+            var pool = have.FindAll(x => System.Array.IndexOf(list, x) >= 0 && x != track); if (pool.Count == 0) pool = have.FindAll(x => x != "menu"); if (pool.Count == 0) pool = have;
             var fresh = pool.FindAll(x => !recent.Contains(x)); if (fresh.Count > 0) return fresh[Random.Range(0, fresh.Count)];
             foreach (var x in recent) if (pool.Contains(x)) return x; // all were heard lately: the one that rested the longest
             return pool[0];
@@ -63,19 +64,19 @@ namespace Bublinky
             if (have == null) Init();
             if (have.Count == 0) return false;
             float dt = Mathf.Min(0.5f, Time.unscaledDeltaTime);
-            // the menu lets the track of the last game play on; opening a game starts another one
+            // opening a game starts another track, coming back starts the tune of the menu
             string want = game == "" ? "menu" : game;
             bool wait = ahead && cur.isPlaying && Left > FADE + 0.3f;
             if (on && loading == null)
             {
                 bool ended = cur.clip != null && curVol > 0 && !cur.isPlaying && Application.isFocused;
-                if (want != mood || cur.clip == null) { mood = want; ahead = false; if (want != "menu" || cur.clip == null || ended) Start(Pick(want)); }
+                if (want != mood || cur.clip == null) { mood = want; ahead = false; Start(Pick(want)); }
                 else if (ended || cur.isPlaying && Left < 15) { Start(Pick(mood)); ahead = true; } // loaded ahead, so there is no gap
             }
             else if (on && wait && want != mood)
             {
                 // a track waits for the end of the playing one, but the child opened something else
-                mood = want; if (want != "menu") { if (req.isDone && req.asset is AudioClip left && left != cur.clip) left.UnloadAudioData(); ahead = false; Start(Pick(want)); }
+                mood = want; if (req.isDone && req.asset is AudioClip left && left != cur.clip) left.UnloadAudioData(); ahead = false; Start(Pick(want));
             }
             wait = ahead && cur.isPlaying && Left > FADE + 0.3f;
             if (loading != null && req.isDone)
@@ -90,7 +91,7 @@ namespace Bublinky
                     var s = old; old = cur; oldVol = curVol * (cur.clip != null ? Mathf.Clamp01((Left - 0.1f) / TAIL) : 0); oldGain = curGain; oldClip = cur.clip; cur = s;
                     cur.clip = clip; curVol = 0; cur.volume = 0; cur.Play();
                     track = loading; loading = null; curGain = GAIN.TryGetValue(track, out var g) ? g : 0.7f;
-                    recent.Remove(track); recent.Add(track); while (recent.Count > REST) recent.RemoveAt(0);
+                    if (track != "menu") { recent.Remove(track); recent.Add(track); } while (recent.Count > REST) recent.RemoveAt(0);
                     PlayerPrefs.SetString("bublinky-music", string.Join(",", recent));
                 }
             }
