@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using static Bublinky.G;
+using static Bublinky.Scenes;
 
 namespace Bublinky
 {
@@ -35,12 +36,56 @@ namespace Bublinky
         static double X, Y, S;
         static void at(double x, double y, double s) { X = x; Y = y; S = s; }
         static void oval(double u, double v, double ru, double rv, double rot) { ctx.beginPath(); ctx.ellipse(X + u * S, Y + v * S, ru * S, rv * S, rot, 0, TAU); }
-        /// <summary>A plump ellipse: a little lighter at the top, a little darker at the bottom. White gets a hint of blue at the bottom.</summary>
+        /// <summary>A plump ellipse lit from the top left: light, its own colour, then a deeper juicy shade at the lower edge.</summary>
         static void O(double u, double v, double ru, double rv, string c, double rot = 0)
         {
-            oval(u, v, ru, rv, rot); double r = Math.max(ru, rv) * S; var g = ctx.createLinearGradient(0, Y + v * S - r, 0, Y + v * S + r);
-            if (c == "#ffffff") { g.addColorStop(0, c); g.addColorStop(0.45, "#fbfcff"); g.addColorStop(1, "#cbd6f0"); } else { g.addColorStop(0, shade(c, 0.16)); g.addColorStop(0.5, c); g.addColorStop(1, deep(c, 0.12)); }
-            ctx.fillStyle = g; ctx.fill();
+            ctx.save(); ctx.translate(X + u * S, Y + v * S); ctx.rotate(rot); ctx.scale(Math.max(1e-4, ru * S), Math.max(1e-4, rv * S)); ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU);
+            Grad g;
+            if (rot == 0) { if (!plain.TryGetValue(c, out g)) plain[c] = g = Vol(-0.28, -0.4, 1.5, c); } else { double a = Math.cos(rot), b = Math.sin(rot); g = Vol(-0.28 * a - 0.4 * b, 0.28 * b - 0.4 * a, 1.5, c); }
+            ctx.fillStyle = g; ctx.fill(); ctx.restore();
+        }
+        // gradients and shades that never change are made once: the animals are redrawn on every frame
+        static readonly Dictionary<string, Grad> plain = new Dictionary<string, Grad>(), eyeLight = new Dictionary<string, Grad>();
+        static readonly Dictionary<(string, double), Grad> glows = new Dictionary<(string, double), Grad>();
+        static readonly Dictionary<(string, double), string> shades = new Dictionary<(string, double), string>(), deeps = new Dictionary<(string, double), string>();
+        static string shade(string c, double k) { if (!shades.TryGetValue((c, k), out var q)) { if (shades.Count > 3000) shades.Clear(); shades[(c, k)] = q = G.shade(c, k); } return q; }
+        /// <summary>The light on a round thing: a radial gradient around the lit spot.</summary>
+        static Grad Vol(double x, double y, double r, string c)
+        {
+            var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            if (c == "#ffffff") { g.addColorStop(0, c); g.addColorStop(0.5, "#fdfdff"); g.addColorStop(0.8, "#e3e9f8"); g.addColorStop(1, "#c2cdea"); }
+            else { g.addColorStop(0, shade(c, 0.3)); g.addColorStop(0.42, c); g.addColorStop(0.75, deep(c, 0.09)); g.addColorStop(1, deep(c, 0.24)); }
+            return g;
+        }
+        /// <summary>A soft spot that melts away towards its edge.</summary>
+        static void Glow(double u, double v, double ru, double rv, string rgb, double alpha, double rot = 0)
+        {
+            ctx.save(); ctx.translate(X + u * S, Y + v * S); ctx.rotate(rot); ctx.scale(ru * S, rv * S); if (!glows.TryGetValue((rgb, alpha), out var g))
+            {
+                glows[(rgb, alpha)] = g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); string A(double q) => "rgba(" + rgb + "," + q.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")";
+                g.addColorStop(0, A(alpha)); g.addColorStop(0.45, A(alpha * 0.8)); g.addColorStop(1, A(0));
+            }
+            ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+        }
+        /// <summary>A leaf standing on (u, v): ears, tufts of hair, feathers. tip = 0 pointed to 1 round.</summary>
+        static void Leaf(double u, double v, double w, double len, double rot, string c, double tip = 0.3, bool flat = false)
+        {
+            ctx.save(); ctx.translate(X + u * S, Y + v * S); ctx.rotate(rot); double a = w * S, l = len * S; ctx.beginPath(); ctx.moveTo(-a, 0); ctx.bezierCurveTo(-a * 1.2, -l * 0.55, -a * tip, -l, 0, -l); ctx.bezierCurveTo(a * tip, -l, a * 1.2, -l * 0.55, a, 0); ctx.quadraticCurveTo(0, a * 0.6, -a, 0); ctx.closePath();
+            if (flat) ctx.fillStyle = c; else { var g = ctx.createLinearGradient(0, -l, 0, 0); if (c == "#ffffff") { g.addColorStop(0, c); g.addColorStop(1, "#dbe3f5"); } else { g.addColorStop(0, shade(c, 0.18)); g.addColorStop(0.5, c); g.addColorStop(1, deep(c, 0.16)); } ctx.fillStyle = g; }
+            ctx.fill(); ctx.restore();
+        }
+        /// <summary>A head with chubby cheeks: widest below its middle.</summary>
+        static void Skull(double v, double w, double h, string c)
+        {
+            double x = X, y = Y + v * S, a = w * S, b = h * S; ctx.beginPath(); ctx.moveTo(x, y - b);
+            ctx.bezierCurveTo(x + a * 0.6, y - b, x + a * 0.95, y - b * 0.55, x + a, y + b * 0.14); ctx.bezierCurveTo(x + a * 1.04, y + b * 0.76, x + a * 0.55, y + b * 1.01, x, y + b * 1.01);
+            ctx.bezierCurveTo(x - a * 0.55, y + b * 1.01, x - a * 1.04, y + b * 0.76, x - a, y + b * 0.14); ctx.bezierCurveTo(x - a * 0.95, y - b * 0.55, x - a * 0.6, y - b, x, y - b); ctx.closePath(); ctx.fillStyle = Vol(x - a * 0.22, y - b * 0.42, a * 1.45, c); ctx.fill();
+        }
+        /// <summary>A pear-shaped tummy: w = half its width at the bottom.</summary>
+        static void Pear(double top, double bottom, double w, string c, double neck = 0.62)
+        {
+            double x = X, y0 = Y + top * S, y1 = Y + bottom * S, a = w * S, h = y1 - y0; ctx.beginPath(); ctx.moveTo(x, y0); ctx.bezierCurveTo(x + a * neck, y0, x + a * (neck + 0.1), y0 + h * 0.2, x + a * 0.95, y0 + h * 0.52); ctx.bezierCurveTo(x + a * 1.12, y0 + h * 0.86, x + a * 0.6, y1, x, y1);
+            ctx.bezierCurveTo(x - a * 0.6, y1, x - a * 1.12, y0 + h * 0.86, x - a * 0.95, y0 + h * 0.52); ctx.bezierCurveTo(x - a * (neck + 0.1), y0 + h * 0.2, x - a * neck, y0, x, y0); ctx.closePath(); ctx.fillStyle = Vol(x - a * 0.3, y0 + h * 0.3, h * 0.95, c); ctx.fill();
         }
         static void F(double u, double v, double ru, double rv, string c, double rot = 0) { oval(u, v, ru, rv, rot); ctx.fillStyle = c; ctx.fill(); }
         static void P(string c, params double[] p) { ctx.beginPath(); for (int i = 0; i < p.Length; i += 2) if (i == 0) ctx.moveTo(X + p[0] * S, Y + p[1] * S); else ctx.lineTo(X + p[i] * S, Y + p[i + 1] * S); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineJoin = "round"; ctx.lineWidth = S * 0.035; ctx.strokeStyle = c; ctx.stroke(); }
@@ -48,33 +93,70 @@ namespace Bublinky
         static void C(string c, double w, double x0, double y0, double cx, double cy, double x1, double y1) { ctx.beginPath(); ctx.moveTo(X + x0 * S, Y + y0 * S); ctx.quadraticCurveTo(X + cx * S, Y + cy * S, X + x1 * S, Y + y1 * S); ctx.lineCap = "round"; ctx.lineWidth = w * S; ctx.strokeStyle = c; ctx.stroke(); }
 
         /// <summary>A deeper, still juicy shade of a colour (plain darkening turns it muddy).</summary>
-        public static string deep(string c, double k) { var q = Css.Parse(c); UnityEngine.Color.RGBToHSV(q, out float h, out float s, out float v); q = UnityEngine.Color.HSVToRGB(h, UnityEngine.Mathf.Min(1, s * (1 + (float)k * 0.7f)), v * (1 - (float)k)); return $"rgb({(int)(q.r * 255)},{(int)(q.g * 255)},{(int)(q.b * 255)})"; }
+        public static string deep(string c, double k) { if (deeps.TryGetValue((c, k), out var known)) return known; if (deeps.Count > 3000) deeps.Clear(); return deeps[(c, k)] = makeDeep(c, k); }
+        static string makeDeep(string c, double k) { var q = Css.Parse(c); UnityEngine.Color.RGBToHSV(q, out float h, out float s, out float v); q = UnityEngine.Color.HSVToRGB(h, UnityEngine.Mathf.Min(1, s * (1 + (float)k * 0.7f)), v * (1 - (float)k)); return $"rgb({(int)(q.r * 255)},{(int)(q.g * 255)},{(int)(q.b * 255)})"; }
 
         // ---------- the face ----------
+        /// <summary>The colour of the eyes of the animal that is being drawn.</summary>
+        static string iris = "#8a5cd6";
+        static readonly Dictionary<string, string> IRIS = new Dictionary<string, string> {
+            ["🐄"] = "#a8693c", ["🐷"] = "#4d8fe0", ["🐑"] = "#c08a3a", ["🐐"] = "#d29a2e", ["🐴"] = "#a5632e", ["🐶"] = "#a8622c", ["🐱"] = "#4fb84a", ["🐰"] = "#d1568c", ["🐻"] = "#b06a2a", ["🦊"] = "#3fae7a", ["🐺"] = "#39a5e0", ["🐭"] = "#7a6fe0",
+            ["🐘"] = "#4a7fd6", ["🦁"] = "#b8702a", ["🐵"] = "#a8622c", ["🦒"] = "#9a6a2a", ["🦓"] = "#6f62c9", ["🐯"] = "#4fae3e", ["🦛"] = "#7a4fc4", ["🐸"] = "#e0952a", ["🐼"] = "#8a6a4a", ["🐿️"] = "#8a5a2a", ["🦔"] = "#8a5a34", ["🐊"] = "#e0a52a", ["🐢"] = "#3f9a5a", ["🦕"] = "#e07a3a",
+            ["🐔"] = "#c9762a", ["🦆"] = "#3f7fd0", ["🐥"] = "#9a6a2a", ["🐧"] = "#3f8fe0", ["🦉"] = "#f0a52a" };
         static void eyes(double du, double v, double r, double seed)
         {
-            bool blink = (t + seed) % 4.1 < 0.13;
+            bool blink = (t + seed) % 4.1 < 0.13; r *= 1.1;
             foreach (var sd in new[] { -1, 1 })
             {
-                double u = sd * du; if (blink) { C(EYE, r * 0.4, u - r, v, u, v + r * 0.7, u + r, v); continue; }
-                F(u, v, r, r * 1.28, EYE); F(u, v + r * 0.62, r * 0.62, r * 0.42, "rgba(150,110,220,.55)"); F(u + r * 0.3, v - r * 0.48, r * 0.43, r * 0.47, "#ffffff"); F(u - r * 0.38, v + r * 0.42, r * 0.17, r * 0.18, "#ffffff");
+                double u = sd * du; if (blink) { C(EYE, r * 0.36, u - r, v, u, v + r * 0.75, u + r, v); continue; }
+                eyeball(u, v, r);
             }
         }
-        static void cheeks(double du, double v, double r = 0.05) { foreach (var sd in new[] { -1, 1 }) F(sd * du, v, r, r * 0.7, BLUSH); }
+        /// <summary>One glossy eye; its coloured part glows from below, like glass.</summary>
+        static void eyeball(double u, double v, double r)
+        {
+            F(u, v, r, r * 1.24, EYE); ctx.save(); ctx.translate(X + u * S, Y + (v + r * 0.1) * S); ctx.scale(r * 0.84 * S, r * 1.05 * S); if (!eyeLight.TryGetValue(iris, out var g)) { eyeLight[iris] = g = ctx.createLinearGradient(0, -1, 0, 1); g.addColorStop(0, "#35204a"); g.addColorStop(0.42, deep(iris, 0.42)); g.addColorStop(0.75, iris); g.addColorStop(1, shade(iris, 0.42)); } ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+            F(u, v + r * 0.02, r * 0.5, r * 0.64, "#1d1029"); F(u - r * 0.3, v - r * 0.5, r * 0.36, r * 0.4, "#ffffff"); F(u + r * 0.36, v + r * 0.5, r * 0.17, r * 0.19, "rgba(255,255,255,.92)"); F(u + r * 0.3, v - r * 0.62, r * 0.12, r * 0.13, "rgba(255,255,255,.75)");
+        }
+
+        // ---------- the same brushes in plain pixels, for the animals of the bath and the doctor ----------
+        public static void plump(double x, double y, double rx, double ry, string c, double rot = 0) { at(x, y, 1); O(0, 0, rx, ry, c, rot); }
+        public static void skull(double x, double y, double rx, double ry, string c) { at(x, y, 1); Skull(0, rx, ry, c); }
+        public static void leaf(double x, double y, double w, double len, double rot, string c, double tip) { at(x, y, 1); Leaf(0, 0, w, len, rot, c, tip); }
+        public static void glow(double x, double y, double rx, double ry, string rgb, double alpha, double rot = 0) { at(x, y, 1); Glow(0, 0, rx, ry, rgb, alpha, rot); }
+        public static void eye(string e, double x, double y, double r) { iris = IRIS.TryGetValue(e, out var ic) ? ic : "#8a5cd6"; at(x, y, 1); eyeball(0, 0, r); }
+        public static void nose(double x, double y, double w, string c) { at(x, y, 1); nose(0, w, c); }
+
+        /// <summary>Little eyebrows give the face a friendly look.</summary>
+        static void brows(double du, double v, string c) { foreach (var sd in new[] { -1, 1 }) C(c, 0.017, sd * (du - 0.034), v + 0.004, sd * (du + 0.008), v - 0.022, sd * (du + 0.044), v + 0.01); }
+        static void cheeks(double du, double v, double r = 0.05) { foreach (var sd in new[] { -1, 1 }) Glow(sd * du, v, r * 1.35, r * 1.05, "255,84,122", 0.6); }
+        /// <summary>A soft nose, wider at the top, with a shine.</summary>
+        static void nose(double v, double w, string c)
+        {
+            double x = X, y = Y + v * S, a = w * S; ctx.beginPath(); ctx.moveTo(x, y - a * 0.62); ctx.bezierCurveTo(x + a * 0.75, y - a * 0.75, x + a * 1.2, y - a * 0.25, x + a * 0.8, y + a * 0.18); ctx.quadraticCurveTo(x + a * 0.35, y + a * 0.68, x, y + a * 0.68); ctx.quadraticCurveTo(x - a * 0.35, y + a * 0.68, x - a * 0.8, y + a * 0.18); ctx.bezierCurveTo(x - a * 1.2, y - a * 0.25, x - a * 0.75, y - a * 0.75, x, y - a * 0.62); ctx.closePath();
+            ctx.fillStyle = Vol(x - a * 0.2, y - a * 0.4, a * 1.5, c); ctx.fill(); F(-w * 0.32, v - w * 0.32, w * 0.32, w * 0.16, "rgba(255,255,255,.8)", -0.25);
+        }
+        /// <summary>The muzzle: two soft lobes with a chin, the nose above, a line down to the smile.</summary>
+        static void snout(double v, double w, string light, string noseColor, double noseW, double mouthW = 0.042)
+        {
+            string sh = light == "#ffffff" ? "#d3dcf1" : deep(light, 0.13); double h = w * 0.62; F(0, v + h * 0.62, w * 0.52, h * 0.72, sh); foreach (var sd in new[] { -1, 1 }) F(sd * w * 0.44, v + 0.007, w * 0.6, h, sh);
+            F(0, v + h * 0.54, w * 0.5, h * 0.72, light); foreach (var sd in new[] { -1, 1 }) F(sd * w * 0.44, v, w * 0.59, h * 0.98, light); F(0, v - h * 0.3, w * 0.5, h * 0.6, light);
+            double nv = v - h * 0.52, m = v + h * 0.28; C(EYE, 0.012, 0, nv + 0.02, 0, m - 0.01, 0, m); grin(0, m + 0.004, mouthW); foreach (var sd in new[] { -1, 1 }) C(EYE, 0.013, 0, m, sd * w * 0.26, m + h * 0.36, sd * w * 0.56, m - h * 0.12); nose(nv, noseW, noseColor);
+        }
         /// <summary>A talking mouth: 0 nearly shut to 1 wide open; -1 = the usual smile.</summary>
         public static double talk = -1;
         static void grin(double u, double v, double w, bool open = true)
         {
             double d = talk < 0 ? 1 : 0.45 + talk * 0.95;
             if (!open) { C(EYE, 0.016, u - w, v, u, v + w * 1.1, u + w, v); return; }
-            ctx.beginPath(); ctx.moveTo(X + (u - w) * S, Y + v * S); ctx.quadraticCurveTo(X + u * S, Y + (v + w * 0.3 * Math.min(1, d)) * S, X + (u + w) * S, Y + v * S); ctx.bezierCurveTo(X + (u + w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w) * S, Y + v * S); ctx.closePath(); ctx.fillStyle = "#8f1f45"; ctx.fill(); F(u, v + w * 0.86 * d, w * 0.5, w * 0.25 * d, "#ff6f91");
+            ctx.beginPath(); ctx.moveTo(X + (u - w) * S, Y + v * S); ctx.quadraticCurveTo(X + u * S, Y + (v + w * 0.3 * Math.min(1, d)) * S, X + (u + w) * S, Y + v * S); ctx.bezierCurveTo(X + (u + w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w * 0.95) * S, Y + (v + w * 1.5 * d) * S, X + (u - w) * S, Y + v * S); ctx.closePath(); ctx.fillStyle = "#7d1a3c"; ctx.fill(); F(u, v + w * 0.86 * d, w * 0.52, w * 0.27 * d, "#ff6f91"); F(u - w * 0.12, v + w * 0.78 * d, w * 0.2, w * 0.08 * d, "#ffa3b8");
         }
 
         // ---------- the talking parrot of the phone ----------
         /// <summary>A bright parrot in a box of size s, its feet at y + s * 0.4. flap = 0 to 1 lifts the wings; hat = the funny voice it wears (see Phone).</summary>
         public static void parrot(double x, double y, double s, double flap, int hat, bool headOnly = false)
         {
-            const string RED = "#ff4d4d"; ctx.save(); at(x, y, s);
+            const string RED = "#ff4d4d"; ctx.save(); at(x, y, s); iris = "#3f9ae0";
             if (!headOnly)
             {
                 double sw = Math.sin(t * 3) * 0.02; C("#2f7bff", 0.07, 0.05, 0.3, 0.07, 0.42, 0.09 + sw, 0.55); C("#ffc52e", 0.07, -0.05, 0.3, -0.07, 0.42, -0.09 + sw, 0.55); C(RED, 0.08, 0, 0.3, 0, 0.45, sw, 0.6);
@@ -105,7 +187,7 @@ namespace Bublinky
         /// <summary>The whole animal in a box of size s around (x, y). wave = 0 to 1 lifts its paws.</summary>
         public static void animal(string e, double x, double y, double s, double wave = 0)
         {
-            ctx.save(); at(x, y, s);
+            ctx.save(); at(x, y, s); iris = IRIS.TryGetValue(e, out var ic) ? ic : "#8a5cd6";
             if (LOOKS.TryGetValue(e, out var k)) { body(k, wave); at(x, y, s); head(k, e.Length + x * 0.01); if (phone != null) { at(x, y, s); calling(k); } }
             else if (BIRDS.Contains(e)) bird(e, wave); else other(e, wave);
             ctx.restore();
@@ -114,7 +196,7 @@ namespace Bublinky
         public static void face(string e, double x, double y, double size)
         {
             if (!LOOKS.TryGetValue(e, out var k)) { animal(e, x, y, size); return; }
-            double s = size * 1.22; ctx.save(); at(x, y + 0.15 * s, s); head(k, e.Length + x * 0.01); ctx.restore();
+            double s = size * 1.22; ctx.save(); at(x, y + 0.15 * s, s); iris = IRIS.TryGetValue(e, out var ic) ? ic : "#8a5cd6"; head(k, e.Length + x * 0.01); ctx.restore();
         }
 
         /// <summary>The colour of the toy phone the next animals hold at their ear; null = no phone.</summary>
@@ -138,7 +220,7 @@ namespace Bublinky
             double wag = Math.sin(t * 5 + X) * 0.03; string limb = k.mark == "panda" ? "#3f3650" : k.mark == "wool" ? "#ffe0c8" : k.c, dark = shade(k.c, -0.14);
             switch (k.tail)
             {
-                case "up": C(dark, 0.07, 0.13, 0.36, 0.34 + wag, 0.36, 0.31 + wag, 0.17); break;
+                case "up": C(dark, 0.078, 0.12, 0.38, 0.35 + wag, 0.38, 0.315 + wag, 0.18); C(k.c, 0.058, 0.12, 0.375, 0.345 + wag, 0.372, 0.312 + wag, 0.18); if (k.mark == "tiger") { F(0.315 + wag, 0.185, 0.036, 0.036, "#5b2f38"); C("#5b2f38", 0.024, 0.285 + wag, 0.29, 0.31 + wag, 0.3, 0.345 + wag, 0.29); } else F(0.313 + wag, 0.18, 0.034, 0.036, k.light); break;
                 case "monkey": C(dark, 0.05, 0.12, 0.38, 0.42, 0.42, 0.35 + wag, 0.2); C(dark, 0.05, 0.35 + wag, 0.2, 0.3 + wag, 0.1, 0.25 + wag, 0.18); break;
                 case "thin": C("#ff9db5", 0.028, 0.12, 0.4, 0.3, 0.46, 0.35 + wag, 0.26); break;
                 case "tuft": case "lion": C(dark, 0.034, 0.12, 0.36, 0.3, 0.38, 0.32 + wag, 0.22); O(0.32 + wag, 0.19, 0.05, 0.062, k.tail == "lion" ? "#d9641f" : k.mark == "trunk" ? "#6f93cc" : "#4b4158"); break;
@@ -153,23 +235,31 @@ namespace Bublinky
             if (k.mark == "turtle") { O(0, 0.27, 0.285, 0.225, "#e8873a"); O(0, 0.27, 0.24, 0.185, "#c9652a"); }
             if (k.mark == "hedgehog") spikes(0, 0.25, 0.25, 0.21);
             if (k.mark == "dino") for (int i = 0; i < 3; i++) O(0.17 + i * 0.075, 0.2 + i * 0.05, 0.05, 0.06, "#ff8a3d");
-            foreach (var sd in new[] { -1, 1 }) { O(sd * 0.105, 0.44, 0.1, 0.062, k.foot); if (k.foot == k.c && k.c != "#ffffff") F(sd * 0.112, 0.447, 0.045, 0.026, k.light); }
-            if (k.mark == "wool") for (int i = 0; i < 9; i++) { double a = i * TAU / 9; O(Math.cos(a) * 0.155, 0.27 + Math.sin(a) * 0.115, 0.085, 0.085, "#ffffff"); }
-            else O(0, 0.27, 0.19, 0.19, k.c);
-            if (k.mark == "wool") F(0, 0.27, 0.16, 0.13, "#f4f7ff");
-            else if (k.mark == "zebra") { foreach (var sd in new[] { -1, 1 }) for (int i = 0; i < 3; i++) C("#4b4158", 0.028, sd * 0.175, 0.2 + i * 0.07, sd * 0.12, 0.22 + i * 0.07, sd * 0.08, 0.2 + i * 0.07); }
-            else if (k.mark == "cow") { F(0.115, 0.32, 0.06, 0.07, "#4b4158"); F(0, 0.33, 0.085, 0.075, "#ffc2d0"); }
-            else F(0, 0.305, 0.125, 0.135, k.light);
-            if (k.mark == "tiger") foreach (var sd in new[] { -1, 1 }) for (int i = 0; i < 2; i++) C("#5b2f38", 0.024, sd * 0.18, 0.25 + i * 0.075, sd * 0.15, 0.265 + i * 0.075, sd * 0.13, 0.25 + i * 0.075);
-            if (k.mark == "giraffe") foreach (var sd in new[] { -1, 1 }) { F(sd * 0.15, 0.24, 0.03, 0.035, "#d9882a"); F(sd * 0.155, 0.335, 0.024, 0.028, "#d9882a"); }
-            if (k.mark == "panda") O(0, 0.16, 0.185, 0.08, "#3f3650");
+            foreach (var sd in new[] { -1, 1 })
+            {   // feet with little pads
+                O(sd * 0.108, 0.435, 0.102, 0.068, k.foot); if (k.foot == k.c || k.mark == "panda") { string pad = k.c == "#ffffff" ? "#ffc4d4" : k.light; F(sd * 0.112, 0.45, 0.04, 0.026, pad); for (int i = -1; i <= 1; i++) F(sd * 0.112 + i * 0.034, 0.416 + Math.abs(i) * 0.007, 0.014, 0.013, pad); }
+            }
+            if (k.mark == "wool") { for (int i = 0; i < 9; i++) { double a = i * TAU / 9; O(Math.cos(a) * 0.15, 0.27 + Math.sin(a) * 0.115, 0.085, 0.085, "#ffffff"); } O(0, 0.27, 0.16, 0.13, "#ffffff"); foreach (var (u, v) in new[] { (-0.08, 0.25), (0.05, 0.3), (0.1, 0.22), (-0.04, 0.35) }) C("#d9e1f3", 0.014, u - 0.03, v, u, v + 0.035, u + 0.03, v); }
+            else Pear(0.09, 0.46, 0.2, k.c);
+            if (k.mark == "zebra") { foreach (var sd in new[] { -1, 1 }) for (int i = 0; i < 3; i++) C("#4b4158", 0.028, sd * (0.15 + i * 0.018), 0.2 + i * 0.07, sd * 0.12, 0.22 + i * 0.07, sd * 0.08, 0.2 + i * 0.07); }
+            else if (k.mark == "cow") { O(0.112, 0.33, 0.062, 0.07, "#5a4f6b"); O(0, 0.36, 0.085, 0.068, "#ffc2d0"); }
+            else if (k.mark != "wool") { string b = k.c == "#ffffff" ? "#ffffff" : k.light; O(0, 0.318, 0.13, 0.128, b); if (Tufted(k)) { Leaf(-0.05, 0.19, 0.036, 0.085, Math.PI + 0.2, b, 0.2, true); Leaf(0.05, 0.19, 0.036, 0.085, Math.PI - 0.2, b, 0.2, true); Leaf(0, 0.18, 0.045, 0.12, Math.PI, b, 0.2, true); } }
+            if (k.mark == "tiger") foreach (var sd in new[] { -1, 1 }) for (int i = 0; i < 2; i++) C("#5b2f38", 0.024, sd * (0.165 + i * 0.02), 0.25 + i * 0.075, sd * 0.15, 0.265 + i * 0.075, sd * 0.13, 0.25 + i * 0.075);
+            if (k.mark == "giraffe") foreach (var sd in new[] { -1, 1 }) { F(sd * 0.145, 0.24, 0.026, 0.032, "#d9882a"); F(sd * 0.165, 0.335, 0.022, 0.028, "#d9882a"); }
+            if (k.mark == "panda") O(0, 0.16, 0.165, 0.08, "#3f3650");
+            Glow(0, 0.13, 0.16, 0.085, "60,20,70", 0.3); // the shadow of the big head
+            // a collar for the pets, a bell for the cow
+            string band = k.mark == "dog" ? "#ff4f5e" : k.mark == "cat" ? "#2fb8c9" : k.mark == "cow" ? "#ff8a3d" : null;
+            if (band != null) { C(deep(band, 0.25), 0.036, -0.122, 0.158, 0, 0.222, 0.122, 0.158); C(band, 0.028, -0.122, 0.154, 0, 0.216, 0.122, 0.154); if (k.mark == "dog") { O(0, 0.218, 0.03, 0.03, "#ffd23f"); F(0, 0.218, 0.011, 0.011, "#c98a0c"); } else { double b = k.mark == "cow" ? 0.043 : 0.03; O(0, 0.222, b, b, "#ffd23f"); C("#c98a0c", 0.009, -b * 0.8, 0.23, 0, 0.24, b * 0.8, 0.23); F(0, 0.222 + b * 0.55, b * 0.22, b * 0.22, "#7a4f0a"); } }
             foreach (var sd in new[] { -1, 1 })
             {
                 if (sd > 0 && phone != null) continue;
-                ctx.save(); ctx.translate(X + sd * 0.15 * S, Y + 0.18 * S); ctx.rotate(sd * (-0.55 - wave * (1.75 + Math.sin(t * 12) * 0.25))); double px = X, py = Y; X = 0; Y = 0; O(0, 0.075, 0.052, 0.1, limb); X = px; Y = py; ctx.restore();
+                ctx.save(); ctx.translate(X + sd * 0.135 * S, Y + 0.175 * S); ctx.rotate(sd * (-0.5 - wave * (1.75 + Math.sin(t * 12) * 0.25))); double px = X, py = Y; X = 0; Y = 0;
+                string paw = k.foot != k.c && k.mark != "panda" ? k.foot : limb; F(-sd * 0.004, 0.088, 0.056, 0.113, "rgba(70,25,60,.16)"); O(0, 0.075, 0.05, 0.1, limb); O(0, 0.15, 0.052, 0.046, paw); string line = paw == "#ffffff" ? "#c2cdea" : deep(paw, 0.3); foreach (var i in new[] { -1, 1 }) C(line, 0.008, i * 0.016, 0.172, i * 0.017, 0.18, i * 0.016, 0.188);
+                X = px; Y = py; ctx.restore();
             }
-            F(0, 0.135, 0.17, 0.045, "rgba(60,20,70,.13)"); // the shadow of the big head
         }
+        static bool Tufted(Look k) => k.mark == "dog" || k.mark == "cat" || k.mark == "fox" || k.mark == "tiger" || k.mark == "squirrel" || k.mark == "mane" || k.mark == null && (k.ears == "round" || k.ears == "big");
 
         static void spikes(double u, double v, double ru, double rv)
         {
@@ -181,16 +271,16 @@ namespace Bublinky
             double tw = Math.sin(t * 2.1 + X) * 0.006;
             foreach (var sd in new[] { -1, 1 }) switch (k.ears)
                 {
-                    case "round": O(sd * 0.245, -0.365, 0.1, 0.1, k.ear); F(sd * 0.24, -0.355, 0.055, 0.055, k.inner); break;
-                    case "big": O(sd * 0.28, -0.33, 0.16, 0.155, k.ear); F(sd * 0.28, -0.325, 0.105, 0.1, k.inner); break;
-                    case "tiny": O(sd * 0.21, -0.39, 0.06, 0.055, k.ear); F(sd * 0.21, -0.385, 0.03, 0.028, k.inner); break;
-                    case "monkey": O(sd * 0.335, -0.14, 0.1, 0.11, k.ear); F(sd * 0.335, -0.14, 0.06, 0.07, k.inner); break;
-                    case "elephant": O(sd * (0.35 + tw), -0.13, 0.16, 0.21, shade(k.c, -0.06)); F(sd * (0.36 + tw), -0.12, 0.1, 0.145, "#ffb8d2"); break;
-                    case "long": O(sd * (0.135 + tw), -0.4, 0.078, 0.18, k.ear, sd * 0.16); F(sd * (0.137 + tw), -0.4, 0.04, 0.125, k.inner, sd * 0.16); break;
-                    case "side": O(sd * 0.36, -0.19 + tw, 0.115, 0.06, k.ear, sd * 0.25); F(sd * 0.36, -0.185 + tw, 0.07, 0.03, k.inner, sd * 0.25); break;
-                    case "fold": P(k.ear, sd * 0.13, -0.38, sd * 0.29, -0.45, sd * 0.31, -0.25); break;
-                    case "point": P(k.ear, sd * 0.09, -0.37, sd * 0.255, -0.485, sd * 0.31, -0.22); P(k.inner, sd * 0.175, -0.36, sd * 0.24, -0.42, sd * 0.262, -0.3); break;
-                    case "horse": O(sd * 0.2, -0.4, 0.056, 0.095, k.ear, sd * 0.3); F(sd * 0.2, -0.392, 0.028, 0.058, k.inner, sd * 0.3); break;
+                    case "round": O(sd * 0.24, -0.345, 0.102, 0.1, k.ear); O(sd * 0.236, -0.335, 0.062, 0.06, k.inner); break;
+                    case "big": O(sd * 0.28, -0.33, 0.16, 0.155, k.ear); O(sd * 0.28, -0.322, 0.11, 0.105, k.inner); break;
+                    case "tiny": O(sd * 0.21, -0.375, 0.062, 0.058, k.ear); F(sd * 0.212, -0.368, 0.034, 0.031, k.inner); break;
+                    case "monkey": O(sd * 0.335, -0.13, 0.102, 0.112, k.ear); O(sd * 0.338, -0.128, 0.064, 0.074, k.inner); break;
+                    case "elephant": O(sd * (0.35 + tw), -0.12, 0.165, 0.215, shade(k.c, -0.06), sd * -0.12); O(sd * (0.365 + tw), -0.11, 0.105, 0.15, "#ffb8d2", sd * -0.12); break;
+                    case "long": Leaf(sd * 0.115, -0.33, 0.066, 0.29, sd * 0.13 + tw * 4, k.ear, 0.85); Leaf(sd * 0.119, -0.345, 0.036, 0.225, sd * 0.13 + tw * 4, k.inner, 0.85); break;
+                    case "side": Leaf(sd * 0.27, -0.21, 0.062, 0.2, sd * (1.72 + tw * 5), k.ear, 0.55); Leaf(sd * 0.3, -0.206, 0.034, 0.14, sd * (1.72 + tw * 5), k.inner, 0.55); break;
+                    case "fold": Leaf(sd * 0.2, -0.3, 0.092, 0.18, sd * 0.42, k.ear, 0.4); Leaf(sd * 0.205, -0.315, 0.055, 0.12, sd * 0.42, "#ff9dbb", 0.4); Leaf(sd * 0.265, -0.455, 0.05, 0.1, sd * 2.55, shade(k.ear, 0.12), 0.4); break;
+                    case "point": double pl = k.mark == "fox" ? 0.255 : 0.225; Leaf(sd * 0.198, -0.285, 0.105, pl, sd * 0.33, k.ear, 0.16); Leaf(sd * 0.202, -0.295, 0.064, pl * 0.72, sd * 0.33, k.inner, 0.16); if (k.mark == "squirrel") Leaf(sd * 0.268, -0.47, 0.022, 0.07, sd * 0.4, k.ear, 0.1); break;
+                    case "horse": Leaf(sd * 0.19, -0.33, 0.06, 0.175, sd * 0.24, k.ear, 0.3); Leaf(sd * 0.192, -0.338, 0.033, 0.12, sd * 0.24, k.inner, 0.3); break;
                     case "frog": O(sd * 0.17, -0.375, 0.105, 0.1, k.c); break;
                 }
         }
@@ -206,8 +296,11 @@ namespace Bublinky
             if (m == "giraffe") foreach (var sd in new[] { -1, 1 }) { C("#ffb52e", 0.035, sd * 0.1, -0.38, sd * 0.11, -0.42, sd * 0.115, -0.46); O(sd * 0.115, -0.48, 0.042, 0.04, "#a8662a"); }
             if (m == "cow" || m == "goat") foreach (var sd in new[] { -1, 1 }) C(m == "cow" ? "#ffd27a" : "#c79a6a", 0.05, sd * 0.15, -0.38, sd * 0.17, -0.44, sd * (m == "cow" ? 0.12 : 0.21), -0.49);
             ears(k);
-            if (m == "hedgehog") O(0, HY + 0.05, HX * 0.84, HR * 0.78, k.c); else O(0, HY, HX, HR, k.c);
-            F(-0.17, HY - 0.195, 0.07, 0.027, k.c == "#ffffff" ? "#ffffff" : "rgba(255,255,255,.4)", -0.45); // shine
+            // fur on the cheeks and a tuft on the top
+            if (m == "cat" || m == "fox" || m == "tiger") foreach (var sd in new[] { -1, 1 }) { string f = m == "fox" ? k.light : k.c; Leaf(sd * 0.29, HY + 0.13, 0.05, 0.1, sd * 1.75, f, 0.12); Leaf(sd * 0.26, HY + 0.19, 0.045, 0.1, sd * 2.1, f, 0.12); }
+            if (Tufted(k) && m != "mane") { Leaf(-0.035, HY - 0.255, 0.03, 0.075, -0.55, k.c, 0.2); Leaf(0.035, HY - 0.255, 0.03, 0.075, 0.6, k.c, 0.2); Leaf(0, HY - 0.255, 0.034, 0.1, 0.05, k.c, 0.2); }
+            if (m == "hedgehog") Skull(HY + 0.05, HX * 0.86, HR * 0.8, k.c); else Skull(HY, HX, HR, k.c);
+            Glow(-0.13, HY - 0.17, 0.15, 0.07, "255,255,255", k.c == "#ffffff" ? 0.9 : 0.34, -0.35); // shine
             double ev = HY + 0.005, eu = 0.142; bool open = true; double my = HY + 0.145;
             // markings under the eyes
             if (m == "cow") { F(0.17, HY - 0.05, 0.13, 0.145, "#4b4158", 0.3); F(0.152, HY - 0.005, 0.083, 0.1, "#ffffff"); }
@@ -219,11 +312,12 @@ namespace Bublinky
             if (m == "cat") foreach (var u in new[] { -0.07, 0.0, 0.07 }) C("#e2701a", 0.03, u, HY - (u == 0 ? 0.265 : 0.25), u, HY - 0.2, u * 0.85, HY - 0.175);
             if (m == "zebra") { foreach (var sd in new[] { -1, 1 }) { C("#4b4158", 0.03, sd * 0.09, HY - 0.255, sd * 0.09, HY - 0.2, sd * 0.05, HY - 0.16); for (int i = 0; i < 3; i++) C("#4b4158", 0.03, sd * 0.315, HY - 0.07 + i * 0.08, sd * 0.28, HY - 0.05 + i * 0.08, sd * 0.24, HY - 0.06 + i * 0.08); } }
             if (m == "giraffe") foreach (var (u, v, r) in new[] { (-0.24, -0.13, 0.04), (0.25, -0.12, 0.042), (0.0, -0.21, 0.04), (0.29, 0.03, 0.028), (-0.29, 0.04, 0.028) }) F(u, HY + v, r, r * 0.9, "#d9882a");
-            if (m == "horse") F(0, HY - 0.09, 0.05, 0.15, "#ffffff");
+            if (m == "horse") { Leaf(0, HY + 0.07, 0.04, 0.28, 0, "#ffffff", 0.5, true); foreach (var (u, r) in new[] { (-0.05, 0.42), (0.055, -0.38), (0.0, 0.04) }) Leaf(u * 0.6, HY - 0.29, 0.048, 0.15, Math.PI + r, "#7d4729", 0.2); }
+            if (m == "mane") foreach (var (u, r) in new[] { (-0.06, 0.5), (0.06, -0.5), (0.0, 0.0) }) Leaf(u * 0.6, HY - 0.285, 0.045, 0.12, Math.PI + r, "#f58232", 0.2);
             if (m == "wool") foreach (var (u, v, r) in new[] { (-0.27, -0.13, 0.09), (-0.17, -0.23, 0.105), (0.0, -0.265, 0.115), (0.17, -0.23, 0.105), (0.27, -0.13, 0.09) }) O(u, HY + v, r, r, "#ffffff");
             if (m == "squirrel") foreach (var sd in new[] { -1, 1 }) F(sd * 0.13, HY + 0.12, 0.13, 0.1, k.light);
             // frogs and crocodiles look out of the bumps on top of the head
-            if (k.ears == "frog") { foreach (var sd in new[] { -1, 1 }) F(sd * 0.17, -0.38, 0.076, 0.078, "#ffffff"); eyes(0.166, -0.375, 0.046, seed); } else eyes(eu, ev, 0.056, seed);
+            if (k.ears == "frog") { foreach (var sd in new[] { -1, 1 }) F(sd * 0.17, -0.38, 0.076, 0.078, "#ffffff"); eyes(0.166, -0.375, 0.046, seed); } else { eyes(eu, ev, 0.056, seed); if (m != "panda" && m != "hedgehog") brows(eu, ev - 0.104, k.c == "#ffffff" ? "#a9a3bd" : deep(k.c, 0.38)); }
             cheeks(0.248, HY + 0.1);
             switch (m)
             {
@@ -236,37 +330,62 @@ namespace Bublinky
                 case "croc": O(0, HY + 0.12, 0.27, 0.15, "#5fd06f"); foreach (var sd in new[] { -1, 1 }) F(sd * 0.075, HY + 0.03, 0.02, 0.024, "#1f7a3a"); C("#1f7a3a", 0.018, -0.18, HY + 0.14, 0, HY + 0.25, 0.18, HY + 0.14); foreach (var u in new[] { -0.11, -0.04, 0.04, 0.11 }) P("#ffffff", u - 0.012, HY + 0.2 - Math.abs(u) * 0.35, u + 0.012, HY + 0.2 - Math.abs(u) * 0.35, u, HY + 0.215 - Math.abs(u) * 0.35); return;
                 case "turtle": case "dino": foreach (var sd in new[] { -1, 1 }) F(sd * 0.026, HY + 0.085, 0.009, 0.011, shade(k.c, -0.45)); grin(0, HY + 0.125, 0.075); return;
                 case "monkey": F(0, HY + 0.085, 0.035, 0.022, k.nose); grin(0, HY + 0.135, 0.08); return;
-                case "fox": case "squirrel": case "hedgehog": my = HY + 0.155; F(0, HY + 0.105, 0.048, 0.034, k.nose); F(-0.013, HY + 0.095, 0.014, 0.008, "rgba(255,255,255,.8)"); break;
-                default: F(0, HY + 0.145, 0.135, 0.1, k.light); F(0, HY + 0.09, 0.05, 0.035, k.nose); F(-0.014, HY + 0.079, 0.015, 0.009, "rgba(255,255,255,.8)"); break;
+                case "fox": case "squirrel": case "hedgehog": my = HY + 0.155; snout(HY + 0.15, 0.1, k.light, k.nose, 0.043, 0.038); break;
+                default: snout(HY + 0.145, 0.125, k.light, k.nose, 0.045); break;
             }
-            grin(0, my, 0.058, open);
-            if (k.ears == "flop") foreach (var sd in new[] { -1, 1 }) O(sd * 0.315, HY - 0.035, 0.088, 0.175, k.ear, sd * -0.2);
-            if (k.ears == "long" || m == "squirrel") { rrect(ctx, X - 0.026 * S, Y + (my + 0.012) * S, 0.052 * S, 0.034 * S, 0.01 * S); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+            if (k.ears == "flop") foreach (var sd in new[] { -1, 1 })
+                {   // floppy ears hang from the top of the head
+                    double q = Math.sin(t * 2.1 + X) * 0.006; void lobe(double g, Paint f) { ctx.beginPath(); void B(double a, double b, double c, double d, double u, double v) => ctx.bezierCurveTo(X + sd * a * S, Y + b * S, X + sd * c * S, Y + d * S, X + sd * u * S, Y + v * S); ctx.moveTo(X + sd * 0.17 * S, Y - 0.375 * S); B(0.27, -0.43, 0.38, -0.36, 0.405 + g + q, -0.19); B(0.44 + g + q, -0.02, 0.42 + g + q, 0.07 + g, 0.345 + q, 0.065 + g); B(0.265 - g + q, 0.055, 0.27 - g, -0.1, 0.255 - g, -0.19); B(0.245, -0.27, 0.19, -0.3, 0.17, -0.375); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); }
+                    lobe(0.008, "rgba(90,40,30,.18)"); lobe(0, lin(X, Y - 0.38 * S, X, Y + 0.07 * S, shade(k.ear, 0.2), k.ear, deep(k.ear, 0.2)));
+                }
+            if (k.ears == "long" || m == "squirrel") { double tv = HY + (m == "squirrel" ? 0.173 : 0.172); rrect(ctx, X - 0.024 * S, Y + tv * S, 0.048 * S, 0.036 * S, 0.01 * S); ctx.fillStyle = "#ffffff"; ctx.fill(); C("#cfd6ea", 0.005, 0, tv + 0.004, 0, tv + 0.015, 0, tv + 0.03); }
             if (m == "cat" || k.ears == "big") foreach (var sd in new[] { -1, 1 }) for (int i = 0; i < 2; i++) C("rgba(90,50,60,.55)", 0.01, sd * 0.2, HY + 0.125 + i * 0.04, sd * 0.26, HY + 0.12 + i * 0.05, sd * 0.35, HY + 0.1 + i * 0.075);
         }
 
-        static void beak(double v, double w, double h, string c = ORANGE)
+        static void beak(double v, double w, double h, string c = "#ffab2e")
         {
-            ctx.beginPath(); ctx.moveTo(X - w * S, Y + v * S); ctx.quadraticCurveTo(X, Y + (v - h * 1.1) * S, X + w * S, Y + v * S); ctx.quadraticCurveTo(X, Y + (v + h * 1.7) * S, X - w * S, Y + v * S); ctx.closePath(); ctx.fillStyle = c; ctx.fill();
-            C(shade(c, -0.25), 0.012, -w * 0.8, v + 0.004, 0, v + h * 0.4, w * 0.8, v + 0.004); foreach (var sd in new[] { -1, 1 }) F(sd * w * 0.25, v - h * 0.22, 0.007, 0.009, shade(c, -0.35));
+            F(0, v + h * 0.62, w * 0.62, h * 0.62, "#8f1f45"); F(0, v + h * 0.82, w * 0.4, h * 0.36, "#ff6f91"); C(deep(c, 0.16), h * 0.3, -w * 0.5, v + h * 0.75, 0, v + h * 1.65, w * 0.5, v + h * 0.75);
+            double x = X, y = Y + v * S, a = w * S, b = h * S; ctx.beginPath(); ctx.moveTo(x - a, y + b * 0.1); ctx.bezierCurveTo(x - a * 0.7, y - b * 0.5, x - a * 0.35, y - b * 1.15, x, y - b * 1.15); ctx.bezierCurveTo(x + a * 0.35, y - b * 1.15, x + a * 0.7, y - b * 0.5, x + a, y + b * 0.1); ctx.quadraticCurveTo(x + a * 0.5, y + b * 0.75, x, y + b * 0.8); ctx.quadraticCurveTo(x - a * 0.5, y + b * 0.75, x - a, y + b * 0.1); ctx.closePath(); ctx.fillStyle = Vol(x - a * 0.2, y - b * 0.7, a * 1.5, c); ctx.fill();
+            foreach (var sd in new[] { -1, 1 }) F(sd * w * 0.24, v - h * 0.35, 0.007, 0.009, deep(c, 0.45)); F(-w * 0.2, v - h * 0.8, w * 0.2, h * 0.13, "rgba(255,255,255,.7)", -0.35);
+        }
+
+        /// <summary>The broad flat bill of a duck, turned up into a smile.</summary>
+        static void bill(double v)
+        {
+            const string c = "#ffab2e"; F(0, v + 0.042, 0.09, 0.04, "#8f1f45"); F(0, v + 0.056, 0.055, 0.022, "#ff6f91"); C(deep(c, 0.14), 0.018, -0.08, v + 0.045, 0, v + 0.115, 0.08, v + 0.045);
+            double x = X, y = Y + v * S, a = S; ctx.beginPath(); ctx.moveTo(x, y - 0.062 * a); ctx.bezierCurveTo(x + 0.06 * a, y - 0.062 * a, x + 0.06 * a, y - 0.012 * a, x + 0.125 * a, y - 0.012 * a); ctx.bezierCurveTo(x + 0.165 * a, y - 0.008 * a, x + 0.15 * a, y + 0.036 * a, x + 0.115 * a, y + 0.038 * a); ctx.bezierCurveTo(x + 0.07 * a, y + 0.058 * a, x - 0.07 * a, y + 0.058 * a, x - 0.115 * a, y + 0.038 * a);
+            ctx.bezierCurveTo(x - 0.15 * a, y + 0.036 * a, x - 0.165 * a, y - 0.008 * a, x - 0.125 * a, y - 0.012 * a); ctx.bezierCurveTo(x - 0.06 * a, y - 0.012 * a, x - 0.06 * a, y - 0.062 * a, x, y - 0.062 * a); ctx.closePath(); ctx.fillStyle = Vol(x - 0.03 * a, y - 0.03 * a, 0.17 * a, c); ctx.fill();
+            foreach (var sd in new[] { -1, 1 }) F(sd * 0.024, v - 0.022, 0.007, 0.01, deep(c, 0.45)); F(-0.045, v + 0.0, 0.03, 0.007, "rgba(255,255,255,.65)", -0.25);
         }
 
         static void bird(string e, double wave)
         {
-            string c = e == "🐔" ? "#ffffff" : e == "🐧" ? "#3b5bb5" : e == "🦉" ? "#a8693a" : e == "🦆" ? "#ecd2ac" : "#ffd12e"; double fl = wave * (0.9 + Math.sin(t * 14) * 0.5), v = -0.06;
-            foreach (var sd in new[] { -1, 1 }) O(sd * 0.1, 0.455, 0.085, 0.042, ORANGE);
-            if (e == "🐔") { foreach (var (a, b, r) in new[] { (-0.075, -0.4, 0.06), (0.0, -0.44, 0.07), (0.075, -0.4, 0.06) }) O(a, b, r, r, "#ff4b4b"); O(0.31, 0.14, 0.1, 0.13, "#eef3ff", 0.6); }
-            if (e == "🐥" || e == "🦆") foreach (var u in new[] { -0.03, 0.0, 0.035 }) C(e == "🦆" ? "#249a68" : shade(c, -0.08), 0.03, 0, -0.36, u, -0.42, u * 2.2, -0.46);
-            if (e == "🦉") foreach (var sd in new[] { -1, 1 }) P(c, sd * 0.13, -0.36, sd * 0.29, -0.44, sd * 0.29, -0.22);
-            O(0, 0.18, 0.27, 0.27, c); O(0, -0.1, 0.32, 0.29, e == "🦆" ? "#2fb57c" : c);
-            if (e == "🐧") { foreach (var sd in new[] { -1, 1 }) F(sd * 0.115, -0.07, 0.155, 0.18, "#ffffff"); F(0, 0.03, 0.2, 0.12, "#ffffff"); F(0, 0.23, 0.185, 0.2, "#ffffff"); }
-            else if (e == "🦉") { F(0, 0.24, 0.17, 0.17, "#ffe0b0"); for (int i = 0; i < 5; i++) C("#c98a50", 0.018, -0.1 + (i % 3) * 0.075 + (i / 3) * 0.035, 0.2 + (i / 3) * 0.07, -0.075 + (i % 3) * 0.075 + (i / 3) * 0.035, 0.235 + (i / 3) * 0.07, -0.05 + (i % 3) * 0.075 + (i / 3) * 0.035, 0.2 + (i / 3) * 0.07); foreach (var sd in new[] { -1, 1 }) { O(sd * 0.13, -0.07, 0.145, 0.15, "#ffe9c4"); } }
-            else F(0, 0.24, 0.17, 0.17, e == "🐔" ? "#ffffff" : e == "🦆" ? "#fff3dc" : "#fff0a0");
-            foreach (var sd in new[] { -1, 1 }) { ctx.save(); ctx.translate(X + sd * 0.25 * S, Y + 0.1 * S); ctx.rotate(sd * (-0.25 - fl * 1.2)); double px = X, py = Y; X = 0; Y = 0; O(0, 0.1, 0.07, 0.14, e == "🐔" ? "#dfe8fb" : shade(c, -0.1)); X = px; Y = py; ctx.restore(); }
-            F(-0.16, -0.3, 0.06, 0.025, "rgba(255,255,255,.5)", -0.45);
-            eyes(0.13, v, e == "🦉" ? 0.07 : 0.056, X * 0.01); cheeks(0.23, v + 0.09, 0.045);
-            if (e == "🐔") { O(-0.028, 0.115, 0.03, 0.045, "#ff4b4b"); O(0.028, 0.115, 0.03, 0.045, "#ff4b4b"); }
-            if (e == "🦆") beak(0.04, 0.12, 0.055); else beak(0.035, 0.06, 0.05);
+            string c = e == "🐔" ? "#ffffff" : e == "🐧" ? "#3b5bb5" : e == "🦉" ? "#a8693a" : e == "🦆" ? "#cfa77c" : "#ffd12e", w2 = e == "🐔" ? "#e6ecfa" : e == "🦆" ? "#b98a5e" : deep(c, 0.12); double fl = wave * (0.9 + Math.sin(t * 14) * 0.5), v = -0.06; bool hen = e == "🐔", duck = e == "🦆", owl = e == "🦉", pen = e == "🐧";
+            foreach (var sd in new[] { -1, 1 }) { for (int i = -1; i <= 1; i++) O(sd * 0.1 + i * 0.043, 0.458 - Math.abs(i) * 0.006, 0.032, 0.034, ORANGE, i * -0.35); }
+            if (!pen) for (int i = 0; i < 3; i++) Leaf(0.17, 0.33 - i * 0.03, 0.05, hen ? 0.24 : 0.17, 1.25 - i * 0.34, i % 2 == 0 ? w2 : c, 0.5);
+            if (hen) foreach (var (a, b, r) in new[] { (-0.08, 0.13, -0.45), (0.08, 0.13, 0.45), (0.0, 0.17, 0.0) }) Leaf(a * 0.7, -0.32, 0.045, b, r, "#ff4b4b", 0.95);
+            if (owl) foreach (var sd in new[] { -1, 1 }) { Leaf(sd * 0.19, -0.27, 0.085, 0.21, sd * 0.42, c, 0.15); Leaf(sd * 0.195, -0.28, 0.045, 0.14, sd * 0.42, "#ffc9a0", 0.15); }
+            Pear(0.02, 0.46, 0.245, c, 0.75);
+            if (pen) O(0, 0.27, 0.18, 0.175, "#ffffff"); else O(0, 0.3, 0.165, 0.145, hen ? "#ffffff" : owl ? "#ffe0b0" : duck ? "#fff1da" : "#ffeb94");
+            if (owl) for (int i = 0; i < 5; i++) { double fx = -0.075 + (i % 3) * 0.075 + (i / 3) * 0.037, fy = 0.25 + (i / 3) * 0.065; C("#c98a50", 0.016, fx - 0.024, fy, fx, fy + 0.034, fx + 0.024, fy); }
+            else if (!pen && !hen) foreach (var u in new[] { -0.045, 0.045, 0.0 }) Leaf(u, 0.185, 0.035, 0.08, Math.PI - u * 4, duck ? "#fff1da" : "#ffeb94", 0.3, true);
+            Glow(0, 0.17, 0.2, 0.09, "60,20,70", 0.26);
+            foreach (var sd in new[] { -1, 1 })
+            {
+                ctx.save(); ctx.translate(X + sd * 0.215 * S, Y + 0.13 * S); ctx.rotate(sd * (-0.3 - fl * 1.2)); double px = X, py = Y; X = 0; Y = 0;
+                if (pen) Leaf(0, -0.02, 0.055, 0.24, Math.PI, deep(c, 0.08), 0.8); else { Leaf(-sd * 0.028, 0.03, 0.042, 0.19, Math.PI + sd * 0.12, deep(w2, 0.08), 0.6); Leaf(sd * 0.03, 0.02, 0.042, 0.18, Math.PI - sd * 0.2, deep(w2, 0.04), 0.6); Leaf(0, 0.0, 0.055, 0.2, Math.PI, w2, 0.7); O(0, 0.03, 0.068, 0.075, c); }
+                X = px; Y = py; ctx.restore();
+            }
+            if (duck) { O(0, 0.17, 0.165, 0.05, "#ffffff"); }
+            string hc = duck ? "#1fa56c" : c; if (hen) { } else if (!owl) foreach (var u in new[] { -0.5, 0.5, 0.0 }) Leaf(u * 0.05, -0.35, 0.026, u == 0 ? 0.12 : 0.085, u, hc, 0.25);
+            Skull(-0.1, 0.315, 0.285, hc);
+            if (pen) { foreach (var sd in new[] { -1, 1 }) F(sd * 0.115, -0.07, 0.155, 0.175, "#ffffff"); F(0, 0.03, 0.225, 0.13, "#ffffff"); }
+            if (owl) foreach (var sd in new[] { -1, 1 }) { O(sd * 0.13, -0.07, 0.15, 0.155, "#ffe9c4"); F(sd * 0.13, -0.07, 0.108, 0.115, "#ffffff"); }
+            if (duck) foreach (var sd in new[] { -1, 1 }) Glow(sd * 0.13, v, 0.12, 0.13, "150,240,190", 0.45);
+            Glow(-0.13, -0.28, 0.14, 0.065, "255,255,255", hen ? 0.9 : 0.4, -0.35);
+            eyes(0.13, v, owl ? 0.068 : 0.056, X * 0.01); if (!owl) brows(0.13, v - 0.104, hen ? "#a9a3bd" : pen ? "#c2cdea" : deep(hc, 0.38)); cheeks(0.235, v + 0.105, 0.045);
+            if (hen) foreach (var sd in new[] { -1, 1 }) O(sd * 0.026, 0.115, 0.03, 0.046, "#ff4b4b", sd * -0.15);
+            if (duck) bill(0.06); else beak(0.04, owl ? 0.045 : 0.062, 0.048);
         }
 
         static void other(string e, double wave)

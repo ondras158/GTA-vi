@@ -162,7 +162,7 @@ namespace Bublinky
                     px[i] = c;
                 }
                 tex.SetPixels(px); tex.Apply(false, false);
-                if (texCache.Count > 300) texCache.Clear();
+                if (texCache.Count > 1200) texCache.Clear();
                 texCache[texKey] = tex;
                 return tex;
             }
