@@ -35,7 +35,7 @@ namespace Bublinky
         public static bool albumOpen;
 
         static (string w, bool b)[] NOTE => Words("Pro děti do 5 let. Nedá se prohrát. Za dokončené hry dítě sbírá nálepky. Domečkem vlevo nahoře se vrátíte do menu. Zvuk, hudba a nový papír fungují jen", false)
-            .Concat(Words("po podržení.", true)).ToArray();
+            .Concat(Words("po podržení.", true)).Concat(Words("Hudba: Kevin MacLeod, incompetech.com, CC BY 4.0", false)).ToArray();
         static IEnumerable<(string, bool)> Words(string s, bool b) => Lang.T(s).Split(' ').Select(w => (w, b));
 
         public static void OnShow() { Layout(); }
