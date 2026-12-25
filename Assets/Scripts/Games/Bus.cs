@@ -350,7 +350,7 @@ namespace Bublinky
         public override void debug(string a)
         {
             slide = 0; int st = a[0] - 'a'; if (st > 0) foreach (var b in dirt) b.a = b.foam = 0; else for (int i = 0; i < 5; i++) { dirt[i].a = i < 3 ? 0 : 0.5; dirt[i].foam = 1; }
-            if (st > 1) bus.air[0] = bus.air[1] = 1; else if (st == 1) bus.air[0] = 1; if (st == 2) { hooked = true; fuel = 0.4; } step = st; if (st == 3) { bus.col2 = "#3d8bff"; bus.reveal = 0.4; } if (st >= 4) { stick(0, -62, -65); stick(1, -10, -65); stick(2, 180, -114); } if (st < 6) say(ASK[st], true);
+            if (st > 1) bus.air[0] = bus.air[1] = 1; else if (st == 1) bus.air[0] = 1; if (st == 2) { hooked = true; fuel = 0.4; } step = st; if (st == 3) { bus.col2 = "#3d8bff"; bus.reveal = 0.4; } if (st >= 4) { stick(0, -62, -65); stick(1, -10, -65); stick(2, 180, -114); stick(3, -140, -112); stick(4, -60, -190); stick(5, 30, -112); } if (st < 6) say(ASK[st], true);
         }
     }
 }
