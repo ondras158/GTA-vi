@@ -165,7 +165,7 @@ namespace Bublinky
             double x = Dx, y = Dy, s = Ds, lw = Math.max(2.5, s * 0.045); bool glad = rubbing > 0 && step != 1 || happy > 0;
             ctx.save(); ctx.translate(x, y + s); ctx.rotate(shake > 0 ? Math.sin(t * 40) * Math.min(1, shake) * 0.12 : rubbing > 0 ? Math.sin(t * 9) * 0.02 : 0); ctx.translate(-x, -y - s);
             tail(pet, x, y, s, glad);
-            soft(x, y + s * 1.25, s * 1.2, s * 0.95, pet.c, lw); flat(x, y + s * 1.4, s * 0.68, s * 0.62, pet.light);
+            Toon.plump(x, y + s * 1.25, s * 1.2, s * 0.95, pet.c); Toon.plump(x, y + s * 1.4, s * 0.68, s * 0.62, pet.light); Toon.glow(x, y + s * 0.92, s * 0.85, s * 0.3, "60,20,70", 0.28);
             head(pet, x, y, s, new PetFace { mood = step == 1 && rubbing > 0 ? "squint" : glad ? "glad" : "normal", lookX = lookX, lookY = lookY, shake = shake, wind = step == 2 && rubbing > 0 ? 1 : 0, fluff = fluff, bow = step == 3, trunkUp = step == 3 });
             ctx.restore();
         }
@@ -246,7 +246,7 @@ namespace Bublinky
             foreach (var sd in new[] { -1, 1 })
             {
                 double px = Dx + sd * s * 0.72, py = tubTop - s * 0.02 - (happy > 0 ? Math.abs(Math.sin(t * 9 + sd)) * s * 0.1 : 0) + Math.max(0, up);
-                soft(px, py, s * 0.25, s * 0.19, c, lw); ctx.strokeStyle = shade(c, -0.42); ctx.lineWidth = lw * 0.7; ctx.lineCap = "round"; for (int i = -1; i <= 1; i += 2) { ctx.beginPath(); ctx.moveTo(px + i * s * 0.08, py + s * 0.04); ctx.lineTo(px + i * s * 0.085, py + s * 0.15); ctx.stroke(); }
+                Toon.plump(px, py, s * 0.25, s * 0.19, c); ctx.strokeStyle = c == "#ffffff" ? "#b9c4e2" : Toon.deep(c, 0.32); ctx.lineWidth = lw * 0.7; ctx.lineCap = "round"; for (int i = -1; i <= 1; i += 2) { ctx.beginPath(); ctx.moveTo(px + i * s * 0.08, py + s * 0.04); ctx.lineTo(px + i * s * 0.085, py + s * 0.15); ctx.stroke(); }
             }
         }
         void drawBoat()
