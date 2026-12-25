@@ -14,7 +14,6 @@
 # the original web game is its own clone of this repository
 /_zdroj/
 
-# background music: the ElevenLabs tracks may be used in the game, not handed out as files; km_* are CC BY
-/Assets/Resources/Music/*
-!/Assets/Resources/Music/km_*
+# background music (ElevenLabs): may be used in the game, not handed out as files
+/Assets/Resources/Music/
 /Assets/Resources/Music.meta

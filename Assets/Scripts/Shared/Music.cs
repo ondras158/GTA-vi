@@ -8,24 +8,21 @@ namespace Bublinky
     /// Without any tracks the game falls back to the synthesized tune in Shell.cs.</summary>
     public static class Music
     {
-        // The menu always has its own tune. Every game has a list of tracks that suit it. Opening a game always starts another one, and they take turns while playing.
-        const string FAST = "km_the_builder km_happy_bee km_merry_go km_monkeys_spinning_monkeys km_life_of_riley km_jaunty_gumption km_quirky_dog",
-            EASY = "km_carefree km_wallpaper km_cheery_monday km_life_of_riley km_jaunty_gumption km_fluffing_a_duck km_merry_go",
-            FUNNY = "km_fluffing_a_duck km_monkeys_spinning_monkeys km_quirky_dog km_carefree km_happy_boy_theme km_cheery_monday km_happy_bee",
-            PARTY = "km_happy_boy_theme km_merry_go km_cheery_monday km_monkeys_spinning_monkeys km_wallpaper km_happy_bee km_the_builder",
-            WINTER = "zima km_carefree km_cheery_monday km_merry_go km_wallpaper km_fluffing_a_duck";
+        // The menu always has its own tune. Every game has its own one too (the first in the list), the others take turns with it.
+        const string RIDE = "jazda tanec zvieratka voda", ANIMALS = "zvieratka tanec jazda voda", DRAW = "kreslenie voda tanec zvieratka", WATER = "voda zvieratka tanec jazda",
+            PARTY = "tanec zvieratka jazda voda", WINTER = "zima tanec zvieratka voda";
         static readonly Dictionary<string, string> LISTS = new Dictionary<string, string> {
-            { "ride", FAST }, { "cars", FAST }, { "brandsSmall", FAST }, { "build", FAST }, { "wash", FAST },
-            { "animals", FUNNY }, { "feed", FUNNY }, { "peek", FUNNY }, { "garden", FUNNY }, { "phone", FUNNY }, { "memory", FUNNY }, { "bubbles", FUNNY }, { "sortCats", FUNNY },
-            { "paint", EASY }, { "drawlearn", EASY }, { "colors", EASY }, { "bath", EASY }, { "shadows", EASY }, { "puzzle", EASY }, { "dots", EASY }, { "count", EASY }, { "sortColors", EASY },
+            { "ride", RIDE }, { "cars", RIDE }, { "brandsSmall", RIDE }, { "build", RIDE },
+            { "animals", ANIMALS }, { "feed", ANIMALS }, { "peek", ANIMALS }, { "garden", ANIMALS }, { "phone", ANIMALS }, { "memory", ANIMALS }, { "sortCats", ANIMALS },
+            { "paint", DRAW }, { "drawlearn", DRAW }, { "colors", DRAW },
+            { "bath", WATER }, { "wash", WATER }, { "bubbles", WATER }, { "shadows", WATER }, { "puzzle", WATER },
             { "snowman", WINTER } };
-        /// <summary>Evens out the tracks, from their measured loudness.</summary>
+        /// <summary>Evens out the tracks, from their measured loudness. Only these are played.</summary>
         static readonly Dictionary<string, float> GAIN = new Dictionary<string, float> {
-            { "menu", 0.56f }, { "zima", 0.6f }, { "km_carefree", 1.75f }, { "km_cheery_monday", 0.56f }, { "km_fluffing_a_duck", 1.1f }, { "km_happy_bee", 0.48f }, { "km_happy_boy_theme", 0.44f }, { "km_jaunty_gumption", 0.67f },
-            { "km_life_of_riley", 1.17f }, { "km_merry_go", 1.58f }, { "km_monkeys_spinning_monkeys", 1.56f }, { "km_quirky_dog", 0.48f }, { "km_the_builder", 1.11f }, { "km_wallpaper", 0.44f } };
+            { "menu", 0.56f }, { "jazda", 0.82f }, { "zvieratka", 0.77f }, { "kreslenie", 0.93f }, { "voda", 0.72f }, { "zima", 0.6f }, { "tanec", 0.62f } };
         static float curGain = 1, oldGain = 1;
         const float VOL = 0.4f, FADE = 1.2f, TAIL = 2.5f;
-        const int REST = 5; // a track may come back only after this many others
+        const int REST = 2; // a track may come back only after this many others
 
         static List<string> have;
         static AudioSource cur, old; static float curVol, oldVol; static AudioClip oldClip;
@@ -51,7 +48,7 @@ namespace Bublinky
             if (game == "menu" && have.Contains("menu")) return "menu";
             var list = (LISTS.TryGetValue(game, out var l) ? l : PARTY).Split(' ');
             var pool = have.FindAll(x => System.Array.IndexOf(list, x) >= 0 && x != track); if (pool.Count == 0) pool = have.FindAll(x => x != "menu"); if (pool.Count == 0) pool = have;
-            var fresh = pool.FindAll(x => !recent.Contains(x)); if (fresh.Count > 0) return fresh[Random.Range(0, fresh.Count)];
+            var fresh = pool.FindAll(x => !recent.Contains(x)); if (fresh.Contains(list[0])) return list[0]; if (fresh.Count > 0) return fresh[Random.Range(0, fresh.Count)];
             foreach (var x in recent) if (pool.Contains(x)) return x; // all were heard lately: the one that rested the longest
             return pool[0];
         }

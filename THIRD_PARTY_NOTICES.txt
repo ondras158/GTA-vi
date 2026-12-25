@@ -115,23 +115,3 @@ Assets/Resources/PhoneVoice was made with Piper (https://github.com/OHF-Voice/pi
 - The base model was trained on the Hi-Fi Multi-Speaker English TTS Dataset (reader 92, Cori Samuel) by E. Bakhturina, V. Lavrukhin, B. Ginsburg, Y. Zhang,
   https://www.openslr.org/109/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 === end of voices ===
-
-------------------------------------------------------------------------
-Background music (Assets/Resources/Music/km_*.mp3)
-Music by Kevin MacLeod (incompetech.com)
-Licensed under Creative Commons: By Attribution 4.0
-http://creativecommons.org/licenses/by/4.0/
-Changes: shortened to at most 95 seconds, converted to mono, volume evened out, faded in and out.
-
-- "Carefree" Kevin MacLeod (incompetech.com)
-- "Cheery Monday" Kevin MacLeod (incompetech.com)
-- "Fluffing a Duck" Kevin MacLeod (incompetech.com)
-- "Happy Bee" Kevin MacLeod (incompetech.com)
-- "Happy Boy Theme" Kevin MacLeod (incompetech.com)
-- "Jaunty Gumption" Kevin MacLeod (incompetech.com)
-- "Life of Riley" Kevin MacLeod (incompetech.com)
-- "Merry Go" Kevin MacLeod (incompetech.com)
-- "Monkeys Spinning Monkeys" Kevin MacLeod (incompetech.com)
-- "Quirky Dog" Kevin MacLeod (incompetech.com)
-- "The Builder" Kevin MacLeod (incompetech.com)
-- "Wallpaper" Kevin MacLeod (incompetech.com)
