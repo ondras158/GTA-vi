@@ -8,18 +8,20 @@ namespace Bublinky
     /// Without any tracks the game falls back to the synthesized tune in Shell.cs.</summary>
     public static class Music
     {
-        // The menu always has its own tune. Every game has its own one too (the first in the list), the others take turns with it.
-        const string RIDE = "jazda tanec zvieratka voda", ANIMALS = "zvieratka tanec jazda voda", DRAW = "kreslenie voda tanec zvieratka", WATER = "voda zvieratka tanec jazda",
-            PARTY = "tanec zvieratka jazda voda", WINTER = "zima tanec zvieratka voda";
+        // The menu always has its own tune. Every game has two of its own (the first ones in the list), the others take turns with them.
+        const string SITE = "stavba jazda2 jazda tanec2 zvieratka2 tanec", RIDE = "jazda jazda2 stavba tanec2 tanec zvieratka", ANIMALS = "zvieratka zvieratka2 tanec2 voda2 jazda tanec",
+            DRAW = "kreslenie kreslenie2 voda2 zvieratka2 voda tanec", WATER = "voda voda2 kreslenie2 zvieratka tanec2 zvieratka2",
+            PARTY = "tanec2 tanec zvieratka2 stavba voda2 jazda2", WINTER = "zima tanec2 zvieratka2 kreslenie2 tanec";
         static readonly Dictionary<string, string> LISTS = new Dictionary<string, string> {
-            { "ride", RIDE }, { "cars", RIDE }, { "brandsSmall", RIDE }, { "build", RIDE },
+            { "ride", RIDE }, { "cars", RIDE }, { "brandsSmall", RIDE }, { "build", SITE },
             { "animals", ANIMALS }, { "feed", ANIMALS }, { "peek", ANIMALS }, { "garden", ANIMALS }, { "phone", ANIMALS }, { "memory", ANIMALS }, { "sortCats", ANIMALS },
             { "paint", DRAW }, { "drawlearn", DRAW }, { "colors", DRAW },
             { "bath", WATER }, { "wash", WATER }, { "bubbles", WATER }, { "shadows", WATER }, { "puzzle", WATER },
             { "snowman", WINTER } };
         /// <summary>Evens out the tracks, from their measured loudness. Only these are played.</summary>
         static readonly Dictionary<string, float> GAIN = new Dictionary<string, float> {
-            { "menu", 0.56f }, { "jazda", 0.82f }, { "zvieratka", 0.77f }, { "kreslenie", 0.93f }, { "voda", 0.72f }, { "zima", 0.6f }, { "tanec", 0.62f } };
+            { "menu", 0.56f }, { "jazda", 0.82f }, { "zvieratka", 0.77f }, { "kreslenie", 0.93f }, { "voda", 0.72f }, { "zima", 0.6f }, { "tanec", 0.62f },
+            { "stavba", 0.78f }, { "jazda2", 0.66f }, { "zvieratka2", 0.86f }, { "tanec2", 0.64f }, { "voda2", 0.59f }, { "kreslenie2", 0.79f } };
         static float curGain = 1, oldGain = 1;
         const float VOL = 0.4f, FADE = 1.2f, TAIL = 2.5f;
         const int REST = 2; // a track may come back only after this many others
@@ -48,7 +50,7 @@ namespace Bublinky
             if (game == "menu" && have.Contains("menu")) return "menu";
             var list = (LISTS.TryGetValue(game, out var l) ? l : PARTY).Split(' ');
             var pool = have.FindAll(x => System.Array.IndexOf(list, x) >= 0 && x != track); if (pool.Count == 0) pool = have.FindAll(x => x != "menu"); if (pool.Count == 0) pool = have;
-            var fresh = pool.FindAll(x => !recent.Contains(x)); if (fresh.Contains(list[0])) return list[0]; if (fresh.Count > 0) return fresh[Random.Range(0, fresh.Count)];
+            var fresh = pool.FindAll(x => !recent.Contains(x)); var own = fresh.FindAll(x => x == list[0] || x == list[1]); if (own.Count > 0) return own[Random.Range(0, own.Count)]; if (fresh.Count > 0) return fresh[Random.Range(0, fresh.Count)];
             foreach (var x in recent) if (pool.Contains(x)) return x; // all were heard lately: the one that rested the longest
             return pool[0];
         }
