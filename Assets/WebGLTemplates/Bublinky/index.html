@@ -152,11 +152,45 @@
           var w = document.getElementById("warn"); w.textContent = msg; w.style.display = "block";
         },
       };
+      // The game moved from /GTA-vi/ to /bublinky/. The browser keeps the stickers and pictures by address (the md5 of it),
+      // so the first visit to the new address takes them over from the old one. Nothing is changed or deleted there.
+      var MOVED = {
+        "/bublinky/": ["891ec98dc1ef764cbcb2c2ee62442702", "77ac7029b2d47d85f2864acb85b0372e"],
+        "/bublinky/test/": ["ceb7ada6a4d19d96951e17e7b35a8015", "569ba1bf63b42d021a9f7cb624f3f0f2"]
+      };
+      function takeOver() {
+        return new Promise(function (go) {
+          var m = MOVED[location.pathname.replace(/[^\/]*$/, "")];
+          if (!m || !window.indexedDB) return go();
+          setTimeout(go, 2500); // never keep the game waiting
+          try {
+            var open = indexedDB.open("/idbfs");
+            open.onupgradeneeded = function () { open.transaction.abort(); }; // nothing was ever saved here
+            open.onerror = function (e) { e.preventDefault(); go(); };
+            open.onsuccess = function () {
+              var db = open.result, from = "/idbfs/" + m[0], to = "/idbfs/" + m[1];
+              function end() { db.close(); go(); }
+              if (!db.objectStoreNames.contains("FILE_DATA")) return end();
+              var tx = db.transaction("FILE_DATA", "readwrite"), s = tx.objectStore("FILE_DATA");
+              tx.oncomplete = tx.onerror = tx.onabort = end;
+              s.get(to + "/PlayerPrefs").onsuccess = function (e) {
+                if (e.target.result) return; // already played at the new address
+                s.get(from).onsuccess = function (d) {
+                  s.get(from + "/PlayerPrefs").onsuccess = function (f) {
+                    if (!d.target.result || !f.target.result) return;
+                    s.put(d.target.result, to); s.put(f.target.result, to + "/PlayerPrefs");
+                  };
+                };
+              };
+            };
+          } catch (e) { go(); }
+        });
+      }
       var script = document.createElement("script");
       script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
       script.onerror = function () { loading.fail("skontrolujte internet a skúste to znova."); };
       script.onload = function () {
-        createUnityInstance(canvas, config, loading.progress).then(loading.done).catch(loading.fail);
+        takeOver().then(function () { return createUnityInstance(canvas, config, loading.progress); }).then(loading.done).catch(loading.fail);
       };
       document.body.appendChild(script);
     </script>
