@@ -83,76 +83,140 @@ namespace Bublinky
     /// <summary>Bourání: a wrecking ball knocks the old house down, a bulldozer clears it away and a new shop is put together.</summary>
     public sealed class WreckSite : Site
     {
-        sealed class Chunk { public int c, r; public double x, y, w, h, vx, vy, rot, vr, floor; public bool free, still; public double[] p; }
-        List<Chunk> chunks; Kit kit; BuildArt.Theme th; double S, ox, oy; int phase; double T, ball = -1, bx, by, dozer, quiet, shake; bool hit; string who;
+        sealed class Chunk { public int c, r, n; public double x, y, w, h, vx, vy, rot, vr, floor, crack, jolt, wait; public bool free, still; public double[] p; }
+        sealed class Bit { public int k, n; public double x, y, vx, vy, rot, vr, s; public bool still; }
+        sealed class Puff { public double x, y, vx, vy, r, life, max; }
+        const double BACK = 0.3, HIT = 0.5, STAY = 0.57, END = 2.1; const int C = 4, R = 4;
+        List<Chunk> chunks; readonly List<Bit> bits = new List<Bit>(); readonly List<Puff> puffs = new List<Puff>(); readonly List<(double x, double y, double t)> flashes = new List<(double, double, double)>(), trail = new List<(double, double, double)>();
+        Kit kit; BuildArt.Theme th; double S, ox, oy; int phase; double T, ball = -1, bx, by, fx, fy, dozer, quiet, away, shake, dust; bool hit; string who, boss;
         public override void start()
         {
-            th = BuildArt.THEMES[round % 3]; who = new[] { "🐱", "🐵", "🐼" }[round % 3]; phase = 0; chunks = new List<Chunk>(); const int C = 4, R = 4; var v = new (double x, double y)[C + 1, R + 1];
-            for (int i = 0; i <= C; i++) for (int j = 0; j <= R; j++) v[i, j] = (-202 + i * 101 + (i > 0 && i < C ? rand(-20, 20) : 0), -192 + j * 96 + (j > 0 && j < R ? rand(-18, 18) : 0));
-            for (int i = 0; i < C; i++) for (int j = 0; j < R; j++)
+            th = BuildArt.THEMES[round % 3]; who = new[] { "🐱", "🐵", "🐼" }[round % 3]; boss = new[] { "🐻", "🦊", "🐶" }[round % 3]; phase = 0; chunks = new List<Chunk>();
+            // the house is cut into jagged pieces: corners and the middles of the edges are moved a little, neighbours share them
+            var v = new (double x, double y)[C + 1, R + 1]; var mh = new (double x, double y)[C + 1, R + 1]; var mv = new (double x, double y)[C + 1, R + 1]; double j(bool inside, double a) => inside ? rand(-a, a) : 0;
+            for (int i = 0; i <= C; i++) for (int k = 0; k <= R; k++) v[i, k] = (-206 + i * 103 + j(i > 0 && i < C, 18), -196 + k * 97 + j(k > 0 && k < R, 16));
+            for (int i = 0; i <= C; i++) for (int k = 0; k <= R; k++)
                 {
-                    var q = new[] { v[i, j], v[i + 1, j], v[i + 1, j + 1], v[i, j + 1] }; double x0 = q.Min(z => z.x), x1 = q.Max(z => z.x), y0 = q.Min(z => z.y), y1 = q.Max(z => z.y), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-                    chunks.Add(new Chunk { c = i, r = j, x = cx, y = cy, w = x1 - x0, h = y1 - y0, p = q.SelectMany(z => new[] { z.x - cx, z.y - cy }).ToArray() });
+                    if (i < C) mh[i, k] = ((v[i, k].x + v[i + 1, k].x) / 2 + rand(-12, 12), (v[i, k].y + v[i + 1, k].y) / 2 + j(k > 0 && k < R, 15));
+                    if (k < R) mv[i, k] = ((v[i, k].x + v[i, k + 1].x) / 2 + j(i > 0 && i < C, 15), (v[i, k].y + v[i, k + 1].y) / 2 + rand(-12, 12));
+                }
+            for (int i = 0; i < C; i++) for (int k = 0; k < R; k++)
+                {
+                    var q = new[] { v[i, k], mh[i, k], v[i + 1, k], mv[i + 1, k], v[i + 1, k + 1], mh[i, k + 1], v[i, k + 1], mv[i, k] }; double x0 = q.Min(z => z.x), x1 = q.Max(z => z.x), y0 = q.Min(z => z.y), y1 = q.Max(z => z.y), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+                    chunks.Add(new Chunk { c = i, r = k, n = chunks.Count, x = cx, y = cy, w = x1 - x0, h = y1 - y0, p = q.SelectMany(z => new[] { z.x - cx, z.y - cy }).ToArray() });
                 }
             kit = new Kit { cap = 3 }; BuildArt.shop(kit, th); kit.placed = _ => { if (kit.done) { phase = 3; win(); } }; say("Zbourej starý dům!", true);
         }
         public override void layout() { S = Math.min(area.w * 0.92 / 440, (area.h - 34) / 425); ox = area.cx; oy = area.y + area.h - 26; kit.S = kit.res = S; kit.ox = ox; kit.oy = oy; kit.open = phase == 2; kit.deal(); }
         IEnumerable<Chunk> left => chunks.Where(c => !c.free);
+
+        // ---------- the ball ----------
+        double restX => wide ? Math.min(ox + 262 * S, W - 60 * S) : W - 52 * S; double tipY => wide ? area.y + 8 * S : Math.max(area.y + 8, oy - 610 * S); double restY => tipY + (wide ? 168 : 150) * S;
+        (double x, double y) ballAt()
+        {
+            double tx = ox + bx * S, ty = oy + (by - 190) * S, kx = restX + 74 * S, ky = restY - 34 * S;
+            if (ball < 0) return (restX + Math.sin(T * 1.7) * 7 * S, restY + Math.cos(T * 3.4) * 1.5 * S);
+            if (ball < BACK) { double q = Ease.S(ball / BACK); return (Ease.L(fx, kx, q), Ease.L(fy, ky, q)); }
+            if (ball < HIT) { double q = Math.pow((ball - BACK) / (HIT - BACK), 1.7); return (Ease.L(kx, tx, q), Ease.L(ky, ty, q) + Math.sin(q * Math.PI) * 46 * S); }
+            if (ball < STAY) return (tx, ty);
+            double w = ball - STAY; return (restX + (tx - restX) * Math.exp(-2.6 * w) * Math.cos(4.6 * w), restY + (ty - restY) * Math.exp(-4.2 * w));
+        }
+        void swing(double x, double y)
+        {
+            double u = (x - ox) / S, w = (y - oy) / S + 190; var c = left.OrderBy(z => Math.hypot(z.x - u, z.y - w)).First(); (fx, fy) = ballAt(); bx = c.x; by = c.y; ball = 0; hit = false; trail.Clear(); noise(0.3, 0.05, 350); tone(180, 0.28, "sine", 0.08, 260);
+        }
         public override void down(double x, double y, int id)
         {
             idle = 0; if (phase == 2) { kit.down(x, y, id); return; }
             if (phase == 1) { playReal("horn", 0.5); return; }
-            if (phase != 0 || ball >= 0 && ball < 0.5 || !left.Any()) return; double u = (x - ox) / S, w = (y - oy) / S + 190; var c = left.OrderBy(z => Math.hypot(z.x - u, z.y - w)).First(); bx = c.x; by = c.y; ball = 0; hit = false; noise(0.35, 0.07, 500);
+            if (phase == 0 && (ball < 0 || ball > 0.85) && left.Any()) swing(x, y);
         }
         public override void move(double x, double y, int id) { if (phase == 2) kit.move(x, y, id); }
         public override void up(int id) { if (phase == 2) kit.up(id); }
+
+        // ---------- breaking ----------
+        void puff(double x, double y, int n, double spread, double r) { for (int i = 0; i < n && puffs.Count < 70; i++) { double m = rand(0.7, 1.35); puffs.Add(new Puff { x = x + rand(-spread, spread), y = y + rand(-spread, spread) * 0.6, vx = rand(-90, 90), vy = rand(-70, -8), r = r * rand(0.6, 1.15), life = m, max = m }); } }
+        void scatter(double x, double y, int n, double force) { for (int i = 0; i < n && bits.Count < 46; i++) bits.Add(new Bit { n = bits.Count, k = y < -60 ? (i % 3 == 0 ? 2 : 1) : new[] { 0, 0, 2, 3, 4 }[(int)rand(0, 4.99)], x = x + rand(-26, 26), y = y + rand(-22, 22), vx = rand(-1, 0.75) * force, vy = rand(-1.1, -0.25) * force, vr = rand(-9, 9), rot = rand(0, 6), s = rand(0.75, 1.2) }); }
         void smash()
         {
-            Ease.Thud(); noise(0.45, 0.35, 700); tone(140, 0.3, "marimba", 0.2, 80); shake = 1; double sx = ox + bx * S, sy = oy + (by - 190) * S; burst(sx, sy, "#e9d3b0", 22, 340); burst(sx, sy, "#ffffff", 8, 260);
-            foreach (var c in left.OrderBy(z => Math.hypot(z.x - bx, z.y - by)).Take(3).ToList()) free(c, true);
+            Ease.Thud(); noise(0.5, 0.35, 700); noise(0.25, 0.22, 2600, 0.04); tone(130, 0.35, "marimba", 0.2, 70); shake = 1; flashes.Add((bx, by, 0)); puff(bx, by, 9, 46, 34); scatter(bx, by, 9, 430);
+            var near = left.OrderBy(z => Math.hypot(z.x - bx, z.y - by)).ToList(); for (int i = 0; i < near.Count; i++) { var c = near[i]; double d = Math.hypot(c.x - bx, c.y - by); c.jolt = Math.max(0, 1 - d / 330); if (i < 3) { free(c, true); c.wait = i * 0.05; } else if (d < 190) c.crack = Math.min(1, c.crack + 0.55); }
         }
-        void free(Chunk c, bool hard) { c.free = true; c.vx = hard ? rand(-220, -30) + (c.x - bx) * 1.5 : rand(-40, 40); c.vy = hard ? rand(-260, -60) : 0; c.vr = rand(-3, 3); c.floor = 190 - rand(18, 46) - Math.max(0, 1 - Math.abs(c.x) / 190) * rand(0, 55); }
+        void free(Chunk c, bool hard)
+        {
+            c.free = true; c.vx = hard ? rand(-230, -40) + (c.x - bx) * 1.4 : rand(-30, 30); c.vy = hard ? rand(-250, -70) : 0; c.vr = rand(-2.6, 2.6); c.floor = 190 - rand(16, 42) - Math.max(0, 1 - Math.abs(c.x) / 200) * rand(0, 58);
+            if (!hard) { c.wait = rand(0.08, 0.26); c.vr = c.x > 0 ? 1.3 : -1.3; puff(c.x, c.y + c.h / 2, 2, 24, 20); }
+        }
         public override void update(double dt)
         {
-            T += dt; idle += dt; shake = Math.max(0, shake - dt * 3); if (ball >= 0) { ball += dt / 0.95; if (ball >= 0.42 && !hit) { hit = true; smash(); } if (ball > 1) ball = -1; }
-            foreach (var c in chunks) if (c.free && !c.still)
-                {
-                    c.vy += 1500 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.x = Math.max(-230, Math.min(230, c.x));
-                    if (c.y > c.floor && c.vy > 0) { c.y = c.floor; if (c.vy > 260) { c.vy *= -0.25; c.vx *= 0.4; c.vr *= 0.4; noise(0.12, 0.12, 400 + c.r * 200); particles.Add(new Particle { x = ox + c.x * S, y = oy, vx = rand(-60, 60), vy = -60, life = 0.9, g = -20, size = rand(16, 28), color = "rgba(255,244,220,.7)" }); } else c.still = true; }
-                }
-            // what has lost its support comes down as well
-            foreach (var c in chunks) if (!c.free && c.r < 3 && chunks.First(z => z.c == c.c && z.r == c.r + 1) is var u && u.free && u.y > c.y + 110) free(c, false);
-            if (phase == 0 && !left.Any()) { quiet += dt; if (quiet > 1.3) { phase = 1; dozer = ox + W; playReal("tractor", 0.55); } }
+            T += dt; idle += dt; shake = Math.max(0, shake - dt * 2.6);
+            if (ball >= 0) { ball += dt; if (ball > BACK && ball < STAY + 0.12) { var p = ballAt(); trail.Add((p.x, p.y, 0)); } if (ball >= HIT && !hit) { hit = true; smash(); } if (ball > END) ball = -1; }
+            for (int i = trail.Count - 1; i >= 0; i--) { var q = trail[i]; q.t += dt * 5; if (q.t > 1) trail.RemoveAt(i); else trail[i] = q; }
+            for (int i = flashes.Count - 1; i >= 0; i--) { var q = flashes[i]; q.t += dt * 3.4; if (q.t > 1) flashes.RemoveAt(i); else flashes[i] = q; }
+            for (int i = puffs.Count - 1; i >= 0; i--) { var p = puffs[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - Math.min(1, dt * 1.8); if (p.life <= 0) puffs.RemoveAt(i); }
+            foreach (var b in bits) if (!b.still) { b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; if (b.y > 182 && b.vy > 0) { b.y = 182; if (b.vy > 170) { b.vy *= -0.38; b.vx *= 0.6; b.vr *= 0.5; } else b.still = true; } }
+            foreach (var c in chunks)
+            {
+                c.jolt = Math.max(0, c.jolt - dt * 2.2); if (!c.free || c.still) continue; if (c.wait > 0) { c.wait -= dt; c.rot += c.vr * 0.05 * dt * 8; continue; }
+                c.vy += 1500 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.x = Math.max(-240, Math.min(225, c.x));
+                if (c.y > c.floor && c.vy > 0) { c.y = c.floor; if (c.vy > 260) { shake = Math.max(shake, 0.35); c.vy *= -0.22; c.vx *= 0.4; c.vr *= 0.35; noise(0.14, 0.14, 400 + c.r * 200); puff(c.x, 182, 4, 40, 27); scatter(c.x, 160, 2, 210); } else c.still = true; }
+            }
+            // what has lost its support cracks and comes down as well
+            foreach (var c in chunks) if (!c.free && c.r < R - 1 && chunks.First(z => z.c == c.c && z.r == c.r + 1) is var u && u.free && u.y > c.y + 104) free(c, false);
+            if (phase == 0 && !left.Any()) { quiet += dt; if (quiet > 0.9) away += dt * (0.5 + away) * 1.6; if (quiet > 1.9) { phase = 1; dozer = W + 170 * S; playReal("tractor", 0.55); } }
             if (phase == 1)
             {
-                dozer -= dt * (W + 300 * S) / 4.2; double blade = (dozer - 135 * S - ox) / S; foreach (var c in chunks) if (c.x > blade - 26) { c.rot -= dt * 2.2; c.x = blade - 26 - c.c * 2; }
-                if (dozer < -260 * S) { phase = 2; kit.open = true; say("Postav nový!", true); burst(ox, oy - 120 * S, "#ffffff", 20, 260); chime(); }
+                away += dt * 2; dozer -= dt * (W + 420 * S) / 4.6; double blade = (dozer - 168 * S - ox) / S; bool push = false;
+                foreach (var c in chunks) { double tx = blade - 24 - c.n % 4 * 21; if (c.x > tx) { push = true; c.x = tx; c.rot -= dt * 1.8; c.y += (150 - c.n % 5 * 24 - c.y) * Math.min(1, dt * 5); } }
+                foreach (var b in bits) { double tx = blade - 6 - b.n % 6 * 19; if (b.x > tx) { push = true; b.x = tx; b.rot -= dt * 6; b.y += (180 - b.n % 7 * 13 - b.y) * Math.min(1, dt * 6); } }
+                dust += dt; if (push && dust > 0.11) { dust = 0; puff(blade - 30, 176, 1, 34, 23); shake = Math.max(shake, 0.12); }
+                if (dozer < -270 * S) { phase = 2; kit.open = true; bits.Clear(); say("Postav nový!", true); burst(ox, oy - 120 * S, "#ffffff", 20, 260); chime(); }
             }
             kit.update(dt);
         }
+
+        // ---------- picture ----------
+        void piece(Chunk c)
+        {
+            var q = c; Action<bool> cutout = clip => { ctx.beginPath(); for (int j = 0; j < q.p.Length; j += 2) if (j == 0) ctx.moveTo(q.p[0], q.p[1]); else ctx.lineTo(q.p[j], q.p[j + 1]); ctx.closePath(); if (clip) ctx.clip(); };
+            var i = pic("ch" + c.n, c.w, c.h, S, () => { ctx.save(); cutout(true); ctx.translate(-q.x, -q.y); BuildArt.oldHouse(); ctx.restore(); });
+            double jx = c.jolt * Math.sin(T * 55 + c.n) * 5 - c.jolt * 6; ctx.save(); ctx.translate(ox + (c.x + jx) * S, oy + (c.y - 190) * S); ctx.rotate(c.rot + c.jolt * Math.sin(T * 40 + c.n * 2) * 0.025); ctx.scale(S, S);
+            put(i, 5, 5, c.w, c.h, c.r == 0 ? "#7a3c34" : "#96674a"); put(i, 0, 0, c.w, c.h);
+            if (c.crack > 0 || c.free) { double k = c.free ? 1 : c.crack, a = c.n * 2.4; for (int m = 0; m < 2; m++) { double b = a + m * 2.5, r = 40 * k; line("rgba(80,45,35,.7)", 3, Math.cos(b) * 5, Math.sin(b) * 5, Math.cos(b + 0.5) * r * 0.45, Math.sin(b + 0.5) * r * 0.45, Math.cos(b + 0.1) * r * 0.7, Math.sin(b + 0.1) * r * 0.7, Math.cos(b + 0.35) * r, Math.sin(b + 0.35) * r); } }
+            ctx.restore();
+        }
         public override void draw()
         {
-            cachedLayer("scene", "wreck", () => BuildArt.place(oy - 12, false)); ctx.save(); if (shake > 0) ctx.translate(Math.sin(t * 70) * shake * 5, Math.cos(t * 60) * shake * 4);
+            cachedLayer("scene", "wreck", () => BuildArt.place(oy - 12, false)); double gone = away * away * W * 0.35; var B = ballAt(); B.x += gone; ctx.save(); if (shake > 0) ctx.translate(Math.sin(t * 70) * shake * 6, Math.cos(t * 60) * shake * 5);
+            double near = Math.max(0, Math.min(1, (restX + gone - B.x) / (restX - ox + 200 * S))), tipX = Ease.L(restX + gone, B.x, 0.42 * near), tY = tipY + near * 14 * S;
+            if (phase == 0 || phase == 1 && gone < W) { double mx = (wide ? Math.min(W - 84 * S, ox + 392 * S) : W - 4 * S) + gone; flat(mx, oy + 4 * S, 112 * S, 11 * S, "rgba(30,90,40,.28)"); BuildArt.wrecker(mx, oy + 5 * S, S * 0.98, tipX, tY, boss, -gone / 16); }
             flat(ox, oy + 2, 235 * S, 15 * S, "rgba(30,90,40,.25)");
-            if (phase < 2) foreach (var c in chunks.OrderBy(z => z.free ? 1 : 0))
-                {
-                    var q = c; var i = pic("ch" + c.c + c.r, c.w, c.h, S, () => { ctx.save(); ctx.beginPath(); for (int j = 0; j < 8; j += 2) if (j == 0) ctx.moveTo(q.p[0], q.p[1]); else ctx.lineTo(q.p[j], q.p[j + 1]); ctx.closePath(); ctx.clip(); ctx.translate(-q.x, -q.y); BuildArt.oldHouse(); ctx.restore(); });
-                    ctx.save(); ctx.translate(ox + c.x * S, oy + (c.y - 190) * S); ctx.rotate(c.rot); ctx.scale(S, S); put(i, 0, 0, c.w, c.h); ctx.restore();
-                }
+            if (phase == 0 && !chunks.Any(c => c.free || c.crack > 0 || c.jolt > 0)) { ctx.save(); ctx.translate(ox, oy - 190 * S); ctx.scale(S, S); put(pic("old", 412, 392, S, () => BuildArt.oldHouse()), 0, 0, 412, 392); ctx.restore(); }
+            else if (phase < 2) { foreach (var c in chunks) if (!c.free) piece(c); foreach (var c in chunks) if (c.free) piece(c); }
+            foreach (var b in bits) { ctx.save(); ctx.translate(ox + b.x * S, oy + (b.y - 190) * S); ctx.rotate(b.rot); ctx.scale(S * b.s, S * b.s); int k = b.k; put(pic("bit" + k, 50, 30, S, () => BuildArt.bit(k)), 0, 0, 50, 30); ctx.restore(); }
             if (phase >= 2) kit.drawBuilt();
-            if (phase == 1) BuildArt.dozer(dozer, oy + 8, S * 1.15, T * 4, who);
+            if (phase == 1) { flat(dozer, oy + 9 * S, 130 * S, 11 * S, "rgba(30,90,40,.28)"); BuildArt.dozer(dozer, oy + 8 * S, S * 1.15, T * 4, who); }
+            // dust: all the shaded sides first, so the puffs join into one cloud
+            for (int l = 0; l < 3; l++) foreach (var p in puffs) { double k = p.life / p.max, r = p.r * (k > 0.45 ? 1.5 - 0.5 * k : 1.275 * Math.sqrt(k / 0.45)) * S, X = ox + p.x * S, Y = oy + (p.y - 190) * S; ctx.globalAlpha = 0.94; if (l == 0) flat(X, Y, r, r, "#dfcba9"); else if (l == 1) flat(X - r * 0.08, Y - r * 0.12, r * 0.86, r * 0.84, "#f1e3c8"); else flat(X - r * 0.2, Y - r * 0.28, r * 0.52, r * 0.46, "#fdf6e6"); }
+            ctx.globalAlpha = 1;
             if (won >= 0) { double k = Ease.S(won * 1.6); Toon.animal(th.who, ox - 6 * S, oy - 34 * S - Math.abs(Math.sin(won * 6)) * 16 * S, 150 * S * k, 1); }
-            ctx.restore();
-            if (phase == 0)
+            if (phase == 0 || phase == 1 && gone < W)
             {
-                double k = ball < 0 ? 0 : ball < 0.42 ? Math.pow(ball / 0.42, 1.8) : 1 - Ease.S((ball - 0.42) / 0.58), rx = ox + 260 * S + W * 0.12, ry = area.y + 60 * S, tx = ox + bx * S, ty = oy + (by - 190) * S, X = Ease.L(rx, tx, k), Y = Ease.L(ry, ty, k) + Math.sin(k * Math.PI) * 60 * S; if (ball < 0) X += Math.sin(t * 1.6) * 8;
-                line("#7f8ba8", 6 * S, X + (rx - X) * 0.35, -20, X, Y - 30 * S); BuildSphere(X, Y, 44 * S);
-                if (ball < 0 && idle > 0.6) { var c = left.OrderBy(z => Math.hypot(z.x, z.y)).FirstOrDefault(); if (c != null) { double cx = ox + c.x * S, cy = oy + (c.y - 190) * S, p = 1 + Math.sin(t * 5) * 0.12; flat(cx, cy, 25 * U * p, 25 * U * p, "rgba(255,255,255,.85)"); flat(cx, cy, 18 * U * p, 18 * U * p, "#ff4b4b"); flat(cx, cy, 8 * U * p, 8 * U * p, "#ffffff"); if (idle > 3.5) BuildArt.hand(cx + 4, cy + 4 + Math.abs(Math.sin(t * 4)) * 14); } }
+                double r = 46 * S, a = Math.atan2(B.y - tY, B.x - tipX) - Math.PI / 2; foreach (var q in trail) { ctx.globalAlpha = (1 - q.t) * 0.22; flat(q.x, q.y, r * (1 - q.t * 0.3), r * (1 - q.t * 0.3), "#ffffff"); } ctx.globalAlpha = 1;
+                double sx = B.x + Math.sin(a) * r * 1.4, sy = B.y - Math.cos(a) * r * 1.4; BuildArt.chain(tipX, tY, sx, sy, S); BuildArt.wreckBall(B.x, B.y, r, a);
             }
+            foreach (var f in flashes) BuildArt.bang(ox + f.x * S, oy + (f.y - 190) * S, 88 * S, f.t);
+            ctx.restore();
+            if (phase == 0 && ball < 0 && idle > 0.6) { var c = left.OrderBy(z => Math.hypot(z.x, z.y)).FirstOrDefault(); if (c != null) { double cx = ox + c.x * S, cy = oy + (c.y - 190) * S, p = 1 + Math.sin(t * 5) * 0.12; flat(cx, cy, 25 * U * p, 25 * U * p, "rgba(255,255,255,.85)"); flat(cx, cy, 18 * U * p, 18 * U * p, "#ff4b4b"); flat(cx, cy, 8 * U * p, 8 * U * p, "#ffffff"); if (idle > 3.5) BuildArt.hand(cx + 4, cy + 4 + Math.abs(Math.sin(t * 4)) * 14); } }
             if (phase == 2) kit.drawTray();
         }
-        static void BuildSphere(double x, double y, double r) { Scenes.ball(x, y, r, r, "#b9c4dc", "#5b6785", "#30384f"); flat(x - r * 0.38, y - r * 0.45, r * 0.22, r * 0.13, "rgba(255,255,255,.75)", -0.6); }
-        public override void debug(string a) { if (a == "mid") { foreach (var c in chunks.Where(c => c.c > 1 && c.r < 2)) free(c, true); return; } foreach (var c in chunks) { c.free = c.still = true; c.y = 150 + c.r * 8; c.rot = c.c + c.r; } if (a == "doz") { phase = 1; dozer = ox + 330 * S; return; } phase = 2; kit.open = true; kit.auto(a == "end" ? 7 : 3); }
+        public override void debug(string a)
+        {
+            if (a == "swing") { bx = 60; by = -60; fx = restX; fy = restY; ball = 0.12; return; }
+            if (a == "mid") { swing(ox + 90 * S, oy - 250 * S); ball = HIT - 0.01; return; }
+            foreach (var c in chunks) { c.free = c.still = true; c.y = 150 + c.r * 8; c.rot = c.c + c.r; } for (int i = 0; i < 5; i++) scatter(-160 + i * 80, 100, 6, 200);
+            if (a == "doz") { phase = 1; away = 3; dozer = ox + 330 * S; return; } bits.Clear(); phase = 2; kit.open = true; kit.auto(a == "end" ? 7 : 3);
+        }
     }
 
     /// <summary>Kostky: a picture put together from chunky toy bricks.</summary>
@@ -413,6 +477,7 @@ namespace Bublinky
             {
                 double b = arm; arm += dt / 1.9; if (b < 0.26 && arm >= 0.26) { noise(0.3, 0.3, 900); burst(ox + 5 * S, oy - 60 * S, "#ffcf7a", 16, 260); buzz(15); int m = n; if (m % 2 == 1) { found.Add((loot[m / 2], 5, -90, 0)); setTimeout(() => sparkleSound(0.08), 250); } }
                 if (b < 0.72 && arm >= 0.72) { dumped = true; n++; noise(0.4, 0.28, 600); mallet(330 + n * 55); burst(ox - 170 * S, oy - 150 * S, "#ffcf7a", 12, 160); }
+                if (arm > 0.4 && arm < 0.7 || arm > 0.72 && arm < 0.86) { bool pour = arm > 0.72; var k = bucket(); double bs = S * 1.35; for (int i = 0; i < (pour ? 3 : 1); i++) if (pour || Math.random() < 0.35) particles.Add(new Particle { x = ox + 205 * S + (k.x - 12 + rand(-20, 20)) * bs, y = oy + (k.y + (pour ? 10 : 0)) * bs, vx = rand(-20, 20), vy = pour ? 120 : 20, g = 900, life = 0.55, size = rand(5, 10) * S, color = i % 2 == 0 ? "#ffcf7a" : "#e9aa4c" }); }
                 if (arm >= 1) { arm = -1; if (n >= N) { playReal("horn", 0.7); T = 0; } else if (more) { more = false; begin(); } }
             }
             if (n >= N && arm < 0) { truckX -= dt * Math.min(420, T * 260); pond = Math.min(1, pond + dt / 2.4); if (pond >= 1 && won < 0) win(); }

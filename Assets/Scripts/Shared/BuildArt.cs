@@ -7,7 +7,7 @@ using static Bublinky.Scenes;
 namespace Bublinky
 {
     /// <summary>Everything drawn for the building games: the yard, machines, houses and their parts. Soft colour areas, no outlines.</summary>
-    public static class BuildArt
+    public static partial class BuildArt
     {
         const double TAU = Math.PI * 2;
         static string dk(string c, double k = 0.18) => Toon.deep(c, k);
@@ -138,15 +138,6 @@ namespace Bublinky
         }
 
         // ---------- the old house and what grows in its place ----------
-        public static void oldHouse()
-        {   // 400 x 380 around (0, 0)
-            box(-165, -60, 330, 250, 8, "#c9a27c"); vbox(-165, -60, 330, 244, 8, "#f2e2c8", "#dcc19c"); roof2("#c4584a"); foreach (var (x, y, w, h) in new[] { (-140, 60, 70, 34), (60, -40, 80, 30), (-60, 120, 60, 30), (110, 120, 50, 40), (-150, -30, 46, 26) }) { box(x, y, w, h, 12, "#c98f66"); box(x + 6, y + 6, 22, 9, 3, "#b1734c"); box(x + 32, y + 6, w - 40, 9, 3, "#b1734c"); box(x + 14, y + 18, 24, 9, 3, "#b1734c"); }
-            foreach (var x in new[] { -85.0, 85.0 }) { box(x - 48, -14, 96, 82, 12, "#7a8fb0"); box(x - 40, -6, 80, 66, 8, "#4e5f80"); poly("#8fd0ee", 0, x - 40, 60, x - 40, 10, x - 14, 34, x - 4, 60); poly("#8fd0ee", 0, x + 40, -6, x + 10, -6, x + 22, 16, x + 40, 24); ctx.save(); ctx.translate(x, 26); ctx.rotate(x > 0 ? 0.35 : -0.3); chunk(-62, -11, 124, 22, 7, "#c98a4e", 4); bolt(-50, -1); bolt(50, -1); ctx.restore(); }
-            ctx.save(); ctx.translate(0, 126); ctx.rotate(0.09); door(76, 124, "#8a9a5b"); ctx.restore(); ctx.save(); ctx.translate(0, 126); ctx.rotate(-0.25); chunk(-52, -10, 104, 20, 7, "#c98a4e", 4); bolt(-42, 0); bolt(42, 0); ctx.restore();
-            foreach (var (x, y) in new[] { (-20.0, -46.0), (130.0, 80.0), (-120.0, 100.0) }) { line("#a8835c", 3, x, y, x + 9, y + 14, x + 2, y + 24, x + 14, y + 38); } flat(-155, 176, 40, 14, "#6fae4a"); flat(158, 178, 34, 12, "#6fae4a");
-        }
-        static void roof2(string c) { ctx.save(); ctx.translate(0, -118); roof(390, 134, 150, c); poly("#7a3b36", 0, 40, -40, 78, -30, 66, 6, 30, -4); poly("#7a3b36", 0, -110, 14, -80, 6, -84, 34); ctx.restore(); box(86, -186, 40, 60, 6, "#b1734c"); box(80, -190, 52, 16, 6, "#c98f66"); }
-
         public sealed class Theme { public string wall, wall2, roof, trim, door, top, who; }
         public static readonly Theme[] THEMES = {
             new Theme { wall = "#ffd0e0", wall2 = "#fff0d2", roof = "#ff6fa8", trim = "#8b6cf5", door = "#2fc4d6", top = "ice", who = "🐰" },
@@ -171,40 +162,6 @@ namespace Bublinky
         }
 
         // ---------- machines ----------
-        static void wheel(double x, double y, double r, double spin, string rim = "#ffc83a") { flat(x, y, r, r, "#3a3350"); flat(x, y, r * 0.86, r * 0.86, "#4d4468"); flat(x, y, r * 0.55, r * 0.55, dk(rim, 0.15)); flat(x, y - r * 0.03, r * 0.5, r * 0.5, rim); for (int i = 0; i < 5; i++) { double a = spin + i * TAU / 5; flat(x + Math.cos(a) * r * 0.32, y + Math.sin(a) * r * 0.32, r * 0.08, r * 0.08, dk(rim, 0.35)); } }
-        static void treads(double x, double y, double w, double h, double spin)
-        {
-            box(x, y - h, w, h, h / 2, "#3a3350"); box(x + 5, y - h + 5, w - 10, h - 10, h / 2 - 5, "#574e75"); double r = (h - 14) / 2; for (int i = 0; i < 4; i++) { double cx = x + h / 2 + i * (w - h) / 3; flat(cx, y - h / 2, r, r, "#ffc83a"); double a = spin + i; flat(cx + Math.cos(a) * r * 0.5, y - h / 2 + Math.sin(a) * r * 0.5, r * 0.2, r * 0.2, "#c98a0c"); }
-        }
-        /// <summary>A bulldozer looking left, about 230 wide; its blade is at x - 130, the ground at y.</summary>
-        public static void dozer(double x, double y, double s, double spin, string e)
-        {
-            ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(0, Math.sin(spin * 5) * 1.2);
-            line("#e07a10", 13, -20, -36, -104, -34); vbox(-34, -88, 124, 52, 14, "#ffb84a", "#ff8f1f"); box(-34, -46, 124, 12, 5, "#d96e0c"); for (int i = 0; i < 3; i++) box(-24 + i * 11, -78, 6, 24, 3, "#d96e0c");
-            box(4, -166, 84, 84, 14, "#e07a10"); vbox(12, -156, 68, 68, 9, "#a8e4ff", "#e4f8ff"); ctx.save(); rrect(ctx, 12, -156, 68, 68, 9); ctx.clip(); builder(e, 46, -112, 60); ctx.restore(); box(-4, -176, 100, 15, 7, "#ffb84a"); box(-22, -108, 10, 24, 4, "#6b7898");
-            treads(-46, 0, 140, 44, -spin * 2); ctx.beginPath(); ctx.moveTo(-104, -78); ctx.quadraticCurveTo(-132, -40, -142, 0); ctx.lineTo(-114, 0); ctx.quadraticCurveTo(-104, -40, -92, -78); ctx.closePath(); ctx.fillStyle = lin(-142, 0, -92, 0, "#dfe8fa", "#9fb0d0"); ctx.fill(); ctx.restore();
-        }
-        /// <summary>A dump truck looking left, about 250 wide. load = 0 to 1 sand in the back, tip = 0 to 1 raised back.</summary>
-        public static void truck(double x, double y, double s, double spin, double load, string e, string c = "#3d8bff")
-        {
-            ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(0, Math.sin(spin * 4) * 1.2); box(-116, -48, 236, 18, 6, "#4d4468");
-            if (load > 0) { ctx.save(); ctx.beginPath(); ctx.rect(-40, -200, 170, 160); ctx.clip(); flat(42, -92, 74, 14 + load * 44, "#e9aa4c"); flat(36, -96, 58, 8 + load * 38, "#ffcf7a"); ctx.restore(); }
-            shape(lin(0, -100, 0, -44, "#ffd65c", "#ffae1f"), -36, -100, 124, -100, 110, -42, -26, -42); for (int i = 0; i < 4; i++) box(-14 + i * 33, -96, 8, 50, 3, "#e8940c"); box(-42, -106, 172, 13, 6, "#ffdf80");
-            vbox(-122, -128, 76, 88, 16, lt(c, 0.3), c); box(-122, -56, 76, 14, 5, dk(c)); vbox(-114, -118, 54, 46, 9, "#a8e4ff", "#e4f8ff"); ctx.save(); rrect(ctx, -114, -118, 54, 46, 9); ctx.clip(); Toon.face(e, -86, -92, 48); ctx.restore(); flat(-118, -62, 7, 8, "#fff3b0"); box(-130, -46, 30, 12, 5, "#dfe6f4");
-            foreach (var wx in new[] { -80.0, 34.0, 88.0 }) wheel(wx, -22, 23, -spin * 2, "#ffffff"); ctx.restore();
-        }
-        /// <summary>An excavator looking left: the bucket is at (bx, by) in its own units, the ground at y.</summary>
-        public static void digger(double x, double y, double s, double bx, double by, bool full, string e, double curl = 0)
-        {
-            ctx.save(); ctx.translate(x, y); ctx.scale(s, s); treads(-70, 0, 150, 46, 0);
-            box(-22, -64, 44, 22, 6, "#6b7898"); double sx = -34, sy = -96, dx = bx - sx, dy = by - 26 - sy, L1 = 150, L2 = 130, d = Math.min(L1 + L2 - 4, Math.max(40, Math.hypot(dx, dy))), a0 = Math.atan2(dy, dx), a1 = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
-            double ex = sx + Math.cos(a0 + a1) * L1, ey = sy + Math.sin(a0 + a1) * L1, hx = sx + Math.cos(a0) * d, hy = sy + Math.sin(a0) * d;
-            line("#e8940c", 27, sx, sy, ex, ey); line("#ffc83a", 21, sx, sy - 1, ex, ey - 1); line("#e8940c", 21, ex, ey, hx, hy); line("#ffd65c", 15, ex, ey - 1, hx, hy - 1); foreach (var (q, w) in new[] { (sx, sy), (ex, ey), (hx, hy) }) { flat(q, w, 9, 9, "#6b7898"); flat(q, w, 4, 4, "#dfe6f4"); }
-            ctx.save(); ctx.translate(hx, hy); ctx.rotate(curl); if (full) { flat(-4, 8, 27, 15, "#ffcf7a"); flat(-8, 3, 15, 10, "#ffe0a0"); }
-            ctx.beginPath(); ctx.moveTo(-32, 6); ctx.lineTo(28, 6); ctx.quadraticCurveTo(30, 40, 0, 42); ctx.quadraticCurveTo(-26, 40, -32, 6); ctx.closePath(); ctx.fillStyle = lin(0, 6, 0, 42, "#8a98ba", "#5b6785"); ctx.fill(); for (int i = 0; i < 3; i++) poly("#e4eaf6", 0, -34 + i * 9, 6, -26 + i * 9, 6, -31 + i * 9, -4); ctx.restore();
-            vbox(-60, -134, 138, 76, 20, "#ffd65c", "#ffb01f"); box(-60, -70, 138, 13, 6, "#e8940c"); box(-56, -158, 78, 86, 14, "#e8940c"); vbox(-48, -150, 62, 68, 9, "#a8e4ff", "#e4f8ff"); ctx.save(); rrect(ctx, -48, -150, 62, 68, 9); ctx.clip(); builder(e, -17, -106, 58, "#ff8a1f"); ctx.restore(); box(-64, -168, 94, 14, 7, "#ffd65c"); for (int i = 0; i < 3; i++) box(38 + i * 11, -122, 6, 30, 3, "#e8940c"); ctx.restore();
-        }
-
         // ---------- dog house ----------
         public static readonly string[] PAINTS = { "#ff5a4e", "#3d8bff", "#3cc46e", "#a066ff" };
         /// <summary>The dog house, 300 x 290 around (0, 0): bare wood (paint = null) or painted.</summary>
@@ -330,7 +287,7 @@ namespace Bublinky
             switch (id)
             {
                 case "crane": ctx.save(); ctx.translate(38, 34); wall(108, 80, "#bfe9ff"); ctx.translate(-26, -8); window("heart", 17, "#ff6fa8"); ctx.translate(52, 0); window("star", 16, "#ffc21a"); ctx.restore(); crane(-62, -36, 62, 92, 76, "🐻"); hook(40, -64, -34, 60); ctx.save(); ctx.translate(40, -14); ctx.rotate(0.12); window("square", 17, "#3cc46e"); ctx.restore(); break;
-                case "wreck": ctx.save(); ctx.translate(-26, 5); ctx.scale(0.38, 0.38); oldHouse(); ctx.restore(); line("#7f8ba8", 6, 82, -92, 62, -26); ball(58, -8, 26, 26, "#a3b0cc", "#5b6785", "#363f5c"); flat(48, -20, 6, 4, "rgba(255,255,255,.7)", -0.6); break;
+                case "wreck": ctx.save(); ctx.translate(-26, 5); ctx.scale(0.38, 0.38); oldHouse(); ctx.restore(); chain(84, -96, 62, -36, 0.7); wreckBall(56, -4, 27, 0.25); break;
                 case "blocks": foreach (var (x, y, w, h, c, r) in new[] { (-46.0, 52.0, 2, 1, "#ff5a4e", 0.0), (22.0, 52.0, 2, 1, "#3d8bff", 0.0), (-12.0, 18.0, 2, 1, "#ffc21a", 0.0), (-62.0, 18.0, 1, 1, "#a066ff", 0.0), (40.0, -34.0, 1, 2, "#3cc46e", 0.35) }) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); var l = new List<(int, int)>(); for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) l.Add((i, j)); brick(l, w, h, 34, c); ctx.restore(); } ctx.save(); ctx.translate(-26, -28); buddyFace(30); ctx.restore(); break;
                 case "rocket": { ctx.save(); ctx.translate(0, 84); ctx.scale(0.4, 0.4); var k = new Kit(); rocketKit(k, 0); foreach (var p in k.parts) { ctx.save(); ctx.translate(p.x, p.y); p.paint(); ctx.restore(); } ctx.restore(); foreach (var d in new[] { -1, 1 }) { flat(d * 52, 74, 24, 13, "#ffffff"); flat(d * 74, 78, 16, 9, "#eef4ff"); } break; }
                 case "trace": ctx.save(); ctx.rotate(-0.05); box(-84, -84, 156, 156, 16, "#2f6fd6"); box(-84, -88, 156, 154, 16, "#4f9ff2"); ctx.translate(-6, -10); ctx.scale(0.46, 0.46); planPath(PLANS[2].p); ctx.lineJoin = "round"; ctx.lineWidth = 13; ctx.strokeStyle = "#ffffff"; ctx.setLineDash(new[] { 22.0, 20.0 }); ctx.stroke(); ctx.setLineDash(new double[0]); ctx.restore(); ctx.save(); ctx.translate(74, 10); ctx.rotate(0.55); drawCrayon(0, 0, 25, 96, "#ffb21f", false); ctx.restore(); break;
