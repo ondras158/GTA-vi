@@ -92,7 +92,7 @@ namespace Bublinky
             if (site == null) return false;
             toYard(); tone(783.99, 0.2, "triangle", 0.15); tone(523.25, 0.3, "triangle", 0.15, 0, 0.12); return true;
         }
-        void toYard() { last = cur; site = null; Bus.quiet = false; cur = -1; dropPics(); particles.Clear(); iris = 0.001; guide.until = 0; }
+        void toYard() { last = cur; site = null; Bus.hush(); cur = -1; dropPics(); particles.Clear(); iris = 0.001; guide.until = 0; }
         void open(int i)
         {
             dropPics(); particles.Clear(); iris = 0.001; guide.until = 0; cur = i; site = SITES[i].make(); site.b = this; site.round = rounds[i]++; places(); site.start(); site.layout();

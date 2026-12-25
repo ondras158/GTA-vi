@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using static Bublinky.G;
 using static Bublinky.PetArt;
 using static Bublinky.Scenes;
@@ -19,7 +20,9 @@ namespace Bublinky
         protected override string ask => "Co podnikneme s autobusem?";
         protected override void paintYard() => BuildArt.busYard(wide);
         protected override void paintIcon(string id) => BuildArt.busIcon(id);
-        public override void leave() { quiet = false; base.leave(); }
+        public override void leave() { hush(); base.leave(); }
+        /// <summary>Stops the sung song and lets the background music play again.</summary>
+        public static void hush() { if (!quiet) return; quiet = false; Synth.I?.StopGroup("bussong"); BusSongSite.unload(); }
 
         public static readonly string[] CREW = { "🐶", "🐱", "🐰", "🐷", "🐭", "🐸", "🐼", "🦊", "🐵", "🐯", "🐑", "🐥", "🐮", "🦁", "🐧" };
         public static readonly string[] DRIVERS = { "🐻", "🦊", "🐼", "🐶" };
@@ -198,15 +201,23 @@ namespace Bublinky
         }
     }
 
-    /// <summary>Písnička: a big bus where every part does something and sings its verse of The Wheels on the Bus; the whole song comes at the end.</summary>
+    /// <summary>Písnička: a big bus where every part does something and sings its verse of The Wheels on the Bus; the whole song comes at the end.
+    /// The sung verses are in Resources/Music/bus (not in the repository, like all recorded tracks); without them the synthesizer plays the tune.</summary>
     public sealed class BusSongSite : Site
     {
         static readonly int[] NOTES = { 0, 3, 3, 3, 3, 5, 7, 5, 3, 4, 2, 0, 7, 5, 3, 0, 3, 3, 3, 3, 5, 7, 5, 3, 4, 0, 0, 3 };
         static readonly double[] LEN = { 0.5, 1, 0.5, 0.5, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2, 0.5, 1, 0.5, 0.5, 1, 1, 1, 1, 2, 2, 1.5, 0.5, 3 }, C = { 261.63, 293.66, 329.63, 349.23, 392, 440, 493.88, 523.25 };
-        const double BEAT = 0.31; const int PARTS = 6; static readonly string[] WORDS = { "Kola se točí dokola!", "Dveře: otevřít, zavřít!", "Stěrače: šup, šup, šup!", "Klakson dělá tú tú tú!", "Světla blikají: blik, blik!", "Zvířátka skáčou: hop, hop!" };
-        BusLook bus; double S, bx, gy, T = -1, end, rain, hopV, wave; int part = -1, note, found; bool all; double[] on = new double[PARTS];
+        const double BEAT = 0.3164, VERSE = 10.12, INTRO = 5.0; const int PARTS = 6;
+        // which verse a part sings, and which part moves in each verse of the whole song
+        static readonly int[] SUNG = { 0, 3, 1, 2, 4, 7 }, MOVES = { 0, 2, 3, 1, 4, 5, 5, 5 }; static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        AudioClip song; bool waiting; double waited; int verse;
+        static AudioClip clip(string name) { if (!clips.TryGetValue(name, out var c)) { c = Resources.Load<AudioClip>("Music/bus/" + name); if (c != null && c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData(); clips[name] = c; } return c; }
+        public static void unload() { foreach (var c in clips.Values) if (c != null) c.UnloadAudioData(); clips.Clear(); }
+        /// <summary>The recording may still be loading: the part starts together with it.</summary>
+        void begin(string name) { song = clip(name); waiting = song != null; waited = 0; Synth.I?.StopGroup("bussong"); } static readonly string[] WORDS = { "Kola se točí dokola!", "Dveře: otevřít, zavřít!", "Stěrače: šup, šup, šup!", "Klakson dělá tú tú tú!", "Světla blikají: blik, blik!", "Zvířátka skáčou: hop, hop!" };
+        BusLook bus; double S, bx, gy, T = -1, rain, hopV, wave; int part = -1, note, found; bool all; double[] on = new double[PARTS];
         public override double show => 6;
-        public override void start() { Bus.quiet = true; bus = BusLook.load(); bus.driver = Bus.DRIVERS[(round + 1) % 4]; bus.seats = Bus.crew(5, bus.driver).ToArray(); for (int i = 0; i < 5; i++) bus.pop[i] = 1; say("Ťukej na autobus!", true); }
+        public override void start() { Bus.quiet = true; bus = BusLook.load(); bus.driver = Bus.DRIVERS[(round + 1) % 4]; bus.seats = Bus.crew(5, bus.driver).ToArray(); for (int i = 0; i < 5; i++) bus.pop[i] = 1; foreach (int v in SUNG) clip("v" + v); say("Ťukej na autobus!", true); }
         public override void layout() { S = Math.min(W * 0.93 / 480, (H - TOP) * 0.66 / 262); bx = W * 0.5; gy = Math.min(H - 70 - SAFE_B, H * 0.5 + 160 * S + 20); }
         (double x, double y) spot(int p) => p == 0 ? (BuildArt.BW0, -37) : p == 1 ? (BuildArt.DOOR, -120) : p == 2 ? (133, -176) : p == 3 ? (184, -100) : p == 4 ? (-188, -246) : (BuildArt.seatX(2), -176);
         int hit(double x, double y)
@@ -215,24 +226,43 @@ namespace Bublinky
             if (y < -210) return 4; if (Math.hypot(x - BuildArt.BW0, y + 37) < 56 || Math.hypot(x - BuildArt.BW1, y + 37) < 54) return 0;
             if (x > 200 && y < -66) return 4; if (x > 109 && y < -142) return 2; if (Math.abs(x - BuildArt.DOOR) < 31) return 1; if (x > 109) return 3; if (y < -140) return 5; return x > -10 && y < -92 ? 1 : 0;
         }
+        void whole() { all = true; T = 0; note = 0; verse = part = -1; begin("all"); say("A teď celá písnička!", true); }
+        void finish()
+        {
+            T = -1; idle = 0; song = null; part = -1; if (all) { all = false; win(); return; }
+            found = on.Count(z => z > 0); if (found == PARTS) whole(); else if (found == 3) say("Co ještě umí autobus?", true);
+        }
         void sing(int p)
         {
-            part = p; T = 0; note = 0; all = false; end = LEN.Take(15).Sum() * BEAT; idle = 0; if (on[p] == 0) on[p] = 0.01; say(WORDS[p], true); buzz(15); effect(p);
+            part = p; T = 0; note = 0; all = false; begin("v" + SUNG[p]); idle = 0; if (on[p] == 0) on[p] = 0.01; say(WORDS[p], true); buzz(15); effect(p, song == null); if (song != null) popSound(440 + p * 50);
         }
-        void effect(int p)
+        void effect(int p, bool loud = true)
         {
             var c = spot(p); double x = bx + c.x * S, y = gy + c.y * S; burst(x, y, "#ffd12e", 10, 220);
-            if (p == 1) Bus.hiss(); else if (p == 3) { Bus.honk(); hopV = 150; } else if (p == 5) { int i = (int)(Math.random() * 5); var a = ANIMALS.FirstOrDefault(z => z.e == bus.seats[i]); if (a != null) animalSound(a); } else if (p == 0) hopV = 130; else if (p == 2) noise(0.3, 0.1, 1600);
+            if (p == 3) hopV = 150; else if (p == 0) hopV = 130; if (!loud) return;
+            if (p == 1) Bus.hiss(); else if (p == 3) Bus.honk(); else if (p == 5) { int i = (int)(Math.random() * 5); var a = ANIMALS.FirstOrDefault(z => z.e == bus.seats[i]); if (a != null) animalSound(a); } else if (p == 2) noise(0.3, 0.1, 1600);
         }
         public override void down(double x, double y, int id)
         {
+            if (all && won < 0) { int q = hit((x - bx) / S, (y - gy) / S); if (q >= 0) { effect(q, false); popSound(440 + q * 50); return; } }
             if (all || won >= 0) { burst(x, y, "#ffd12e", 8, 200); hopV = Math.max(hopV, 80); return; }
-            int p = hit((x - bx) / S, (y - gy) / S); if (p < 0) { popSound(300 + x / W * 400); return; } if (p == part && T >= 0) { effect(p); return; } sing(p);
+            int p = hit((x - bx) / S, (y - gy) / S); if (p < 0) { popSound(300 + x / W * 400); return; } if (p == part && T >= 0) { effect(p, song == null); popSound(440 + p * 50); return; } sing(p);
         }
         public override void update(double dt)
         {
             idle += dt; bus.hop += hopV * dt; hopV -= 800 * dt; if (bus.hop <= 0) { bus.hop = 0; hopV = 0; } for (int i = 0; i < PARTS; i++) if (on[i] > 0) on[i] = Math.min(1, on[i] + dt * 3);
-            bool play = T >= 0; if (play)
+            bool play = T >= 0;
+            if (play && waiting)
+            {
+                waited += dt; if (song.loadState == AudioDataLoadState.Loaded) { waiting = false; Synth.I?.PlayClip(song, 0.85, "bussong"); } else if (song.loadState == AudioDataLoadState.Failed || waited > 4) { waiting = false; song = null; }
+            }
+            else if (play && song != null)
+            {
+                if (!Synth.soundOn) Synth.I?.StopGroup("bussong"); double was = T; T += dt; if (all) { int v = (int)Math.floor((T - INTRO) / VERSE); if (v != verse && v >= 0 && v < 8) { verse = v; part = MOVES[v]; if (v < 6) say(v == 4 ? WORDS[4] : WORDS[part], true); } if (T > INTRO + VERSE * 8) part = -2; }
+                int b0 = (int)(was / BEAT / 2), b1 = (int)(T / BEAT / 2); if (b1 != b0) { hopV = Math.max(hopV, 60); if (b1 % 2 == 0) { var c = spot(part >= 0 ? part : b1 / 2 % PARTS); noteFloat(bx + c.x * S, gy + (c.y - 40) * S, KINDS[b1 / 2 % KINDS.Length].color); } }
+                if (T > song.length + 0.25) finish();
+            }
+            else if (play)
             {
                 T += dt; double at = 0; for (int i = 0; i < note; i++) at += LEN[i] * BEAT; int n = all ? NOTES.Length : 15;
                 if (note < n && T >= at + 0.35)
@@ -240,22 +270,22 @@ namespace Bublinky
                     double f = C[NOTES[note]], b = LEN.Take(note).Sum(); tone(f, 1.2, "marimba", 0.34); tone(f * 2, 0.6, "bell", 0.045); tone(f, 0.5, "pluck", 0.09); if (LEN[note] >= 1) { bool dom = note >= 9 && note <= 11 || note >= 24 && note <= 26; tone((dom ? 130.81 : 174.61), 0.6, "pluck", 0.13); }
                     hopV = Math.max(hopV, 70); if (note % 2 == 0) { var c = spot(all ? note / 2 % PARTS : part); noteFloat(bx + c.x * S, gy + (c.y - 40) * S, KINDS[note % KINDS.Length].color); } note++;
                 }
-                if (note >= n && T > at + 1.1) { T = -1; idle = 0; if (all) { all = false; win(); } else { found = on.Count(z => z > 0); part = -1; if (found == PARTS) { all = true; T = -0.0001 + 0.0001; note = 0; say("A teď celá písnička!", true); } else if (found == 3) say("Co ještě umí autobus?", true); } }
+                if (note >= n && T > at + 1.1) finish();
             }
-            play = T >= 0; bool is_(int p) => play && (all || part == p) || won >= 0; double q = Math.min(1, dt * 8), beat = Math.max(0, T - 0.35) / BEAT;
+            play = T >= 0; bool is_(int p) => play && !waiting && (part == p || all && (song == null || part < 0)) || won >= 0; double q = Math.min(1, dt * 8), beat = Math.max(0, T - (song != null ? 0 : 0.35)) / BEAT;
             if (is_(0)) { bus.spin += dt * 9; wave += dt * 260; } bus.door += ((is_(1) && beat % 4 < 2 ? 1 : 0) - bus.door) * q; if (is_(2) && won < 0) { bus.wiper += dt * Math.PI / BEAT / 2; } else bus.wiper += (Math.round(bus.wiper / (Math.PI * 2)) * Math.PI * 2 - bus.wiper) * q; rain += ((is_(2) && won < 0 ? 0.8 : 0) - rain) * Math.min(1, dt * 3);
             bus.stop += ((is_(1) ? 1 : 0) - bus.stop) * q; bus.blinkers = is_(4); bus.lights = is_(4) && t * 2.4 % 1 > 0.5; bus.tilt = is_(5) ? Math.sin(beat * Math.PI / 2) * 0.016 : bus.tilt * 0.9;
         }
         public override void draw()
         {
-            cachedLayer("scene", "bussong", () => BuildArt.place(gy - 40 * S, false)); sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055, won >= 0 ? 1 : 0); BuildArt.road(gy, S * 0.9, wave * S); bool hop = T >= 0 && (all || part == 5) || won >= 0; var keep = bus.pop.ToArray(); if (hop) for (int i = 0; i < 5; i++) bus.pop[i] = 0.62 + 0.38 * Math.abs(Math.sin(t * 5 + i * 0.9));
+            cachedLayer("scene", "bussong", () => BuildArt.place(gy - 40 * S, false)); sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055, won >= 0 ? 1 : 0); BuildArt.road(gy, S * 0.9, wave * S); bool hop = T >= 0 && (part == 5 || all && (song == null || part < 0)) || won >= 0; var keep = bus.pop.ToArray(); if (hop) for (int i = 0; i < 5; i++) bus.pop[i] = 0.62 + 0.38 * Math.abs(Math.sin(t * 5 + i * 0.9));
             BuildArt.bus(bus, bx, gy, S); for (int i = 0; i < 5; i++) bus.pop[i] = keep[i]; BuildArt.rain(rain);
             // six little notes fill up
             double r = Math.max(13, Math.min(20, Math.min(W, H) * 0.028)), x0 = W / 2 - 2.5 * r * 2.7, y0 = H - r - 14 - SAFE_B; rrect(ctx, x0 - r * 1.7, y0 - r * 1.35, r * 2.7 * 5 + r * 3.4, r * 2.7, r * 1.35); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();
             for (int i = 0; i < PARTS; i++) { double x = x0 + i * r * 2.7, k = on[i] > 0 ? easeBack(on[i]) : 1; string c = on[i] > 0 ? new[] { "#ff5a4e", "#ff9a3d", "#ffc21a", "#3cc46e", "#3d8bff", "#a066ff" }[i] : "#d5dcec"; flat(x, y0, r * k, r * k, c); flat(x - r * 0.2, y0 + r * 0.35, r * 0.28, r * 0.22, "#ffffff", -0.3); line("#ffffff", r * 0.16, x + r * 0.03, y0 + r * 0.32, x + r * 0.03, y0 - r * 0.45); line("#ffffff", r * 0.2, x + r * 0.03, y0 - r * 0.42, x + r * 0.4, y0 - r * 0.22); }
             if (T < 0 && won < 0) { int p = Array.FindIndex(on, z => z == 0); if (p >= 0) { var c = spot(p); double x = bx + c.x * S, y = gy + c.y * S; Bus.ring(x, y, (p == 0 ? 48 : 36) * S); if (idle > 3) Bus.tapHand(x, y); } }
         }
-        public override void debug(string a) { int p = a[0] - 'a'; if (p < PARTS) { sing(p); T = 1.2; } else { for (int i = 0; i < PARTS; i++) on[i] = 1; all = true; T = 0; note = 0; } }
+        public override void debug(string a) { int p = a[0] - 'a'; if (p < PARTS) { sing(p); T = 1.2; } else { for (int i = 0; i < PARTS; i++) on[i] = 1; whole(); } }
     }
 
     /// <summary>Autobusová dílna: wash the bus, pump its tyres, fill the tank, choose a colour and stickers, and off it goes. Colour and stickers stay for the other games.</summary>
