@@ -590,6 +590,27 @@ Sluníčko svítí a všechno roste!=Slniečko svieti a všetko rastie!
 Teď sklidíme úrodu.=Teraz pozbierame úrodu.
 Košík je plný.=Košík je plný.
 Telefon=Telefón
+Stavba=Stavba
+Jeřáb=Žeriav
+Bourání=Búranie
+Kostky=Kocky
+Raketa=Raketa
+Obkresli=Obkresli
+Dílna=Dielňa
+Silnice=Cesta
+Bagr=Bager
+Co budeme stavět?=Čo budeme stavať?
+Dej okna na místo.=Daj okná na miesto.
+Zbourej starý dům!=Zbúraj starý dom!
+Postav nový!=Postav nový!
+Slož stavbu z kostek.=Zlož stavbu z kociek.
+Postav raketu!=Postav raketu!
+Jeď prstem po čáře.=Choď prstom po čiare.
+Řež pilkou!=Píl pílkou!
+Zatluč hřebíky!=Zatlč klince!
+Natři boudu!=Natri búdu!
+Oprav cestu!=Oprav cestu!
+Naber písek!=Naber piesok!
 ";
     }
 }

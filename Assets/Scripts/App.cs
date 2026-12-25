@@ -242,7 +242,7 @@ namespace Bublinky
             foreach (var b in Buttons())
             {
                 if (!InButton(b, x, y)) continue;
-                if (b.kind == "home") { homeId = id; goHome(); return true; }
+                if (b.kind == "home") { homeId = id; if (!current.back()) goHome(); return true; }
                 holdBtn = b; holdId = id; holdStart = now();
                 Toast(b.kind == "clear" ? "Podržte pro nový papír" : b.kind == "sound" ? "Podržte: zvuky" : "Podržte: hudba");
                 return true;

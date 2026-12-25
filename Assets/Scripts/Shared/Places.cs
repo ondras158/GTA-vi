@@ -7,9 +7,9 @@ namespace Bublinky
     /// <summary>The places the animals live in, the winter landscape and the hiding places of Kuk!, lit like the rest of the scenery.</summary>
     public static partial class Scenes
     {
-        static Grad lin(double x0, double y0, double x1, double y1, params string[] c) { var g = ctx.createLinearGradient(x0, y0, x1, y1); for (int i = 0; i < c.Length; i++) g.addColorStop(i / (c.Length - 1.0), c[i]); return g; }
-        static void shape(Paint p, params double[] q) { ctx.beginPath(); for (int i = 0; i < q.Length; i += 2) { if (i == 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[i], q[i + 1]); } ctx.closePath(); ctx.fillStyle = p; ctx.fill(); }
-        static void vbox(double x, double y, double w, double h, double r, params string[] c) { var g = lin(0, y, 0, y + h, c); rrect(ctx, x, y, w, h, r); ctx.fillStyle = g; ctx.fill(); }
+        public static Grad lin(double x0, double y0, double x1, double y1, params string[] c) { var g = ctx.createLinearGradient(x0, y0, x1, y1); for (int i = 0; i < c.Length; i++) g.addColorStop(i / (c.Length - 1.0), c[i]); return g; }
+        public static void shape(Paint p, params double[] q) { ctx.beginPath(); for (int i = 0; i < q.Length; i += 2) { if (i == 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[i], q[i + 1]); } ctx.closePath(); ctx.fillStyle = p; ctx.fill(); }
+        public static void vbox(double x, double y, double w, double h, double r, params string[] c) { var g = lin(0, y, 0, y + h, c); rrect(ctx, x, y, w, h, r); ctx.fillStyle = g; ctx.fill(); }
 
         // ---------- pictures painted once ----------
         static readonly Dictionary<string, Layer> stamps = new Dictionary<string, Layer>();
