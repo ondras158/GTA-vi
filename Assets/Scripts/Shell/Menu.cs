@@ -12,7 +12,7 @@ namespace Bublinky
         sealed class Tile { public string game, icon, label, bg, c; public double x, y, w, h; public int index; }
         static readonly Tile[] tiles = {
             T("drawlearn", "🖌️", "Kreslení", "#ff6fa8", "#ffffff"), T("paint", "🖍️", "Malování", "#ffb21f", "#ffffff"),
-            T("build", "🏗️", "Stavba", "#ffc62e", "#ffffff"), T("phone", "📞", "Telefon", "#2fc9a5", "#ffffff"),
+            T("build", "🏗️", "Stavba", "#ffc62e", "#ffffff"), T("bus", "🚌", "Školní autobus", "#35b3ff", "#ffffff"), T("phone", "📞", "Telefon", "#2fc9a5", "#ffffff"),
             T("cars", "🚗", "Autíčka", "#35b3ff", "#ffffff"), T("ride", "🏁", "Veselá jízda", "#8b6cf5", "#ffffff"),
             T("brandsSmall", "🚘", "Lehké značky", "#ff6b5c", "#ffffff"), T("animals", "🐮", "Zvířátka", "#5ccf3f", "#ffffff"),
             T("feed", "🥕", "Krmení", "#ffc62e", "#ffffff"), T("memory", "🃏", "Pexeso", "#ff6fa8", "#ffffff"),

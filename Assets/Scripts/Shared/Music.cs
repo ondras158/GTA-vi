@@ -13,7 +13,7 @@ namespace Bublinky
             DRAW = "kreslenie kreslenie2 voda2 zvieratka2 voda tanec", WATER = "voda voda2 kreslenie2 zvieratka tanec2 zvieratka2",
             PARTY = "tanec2 tanec zvieratka2 stavba voda2 jazda2", WINTER = "zima tanec2 zvieratka2 kreslenie2 tanec";
         static readonly Dictionary<string, string> LISTS = new Dictionary<string, string> {
-            { "ride", RIDE }, { "cars", RIDE }, { "brandsSmall", RIDE }, { "build", SITE },
+            { "ride", RIDE }, { "cars", RIDE }, { "brandsSmall", RIDE }, { "build", SITE }, { "bus", RIDE },
             { "animals", ANIMALS }, { "feed", ANIMALS }, { "peek", ANIMALS }, { "garden", ANIMALS }, { "phone", ANIMALS }, { "memory", ANIMALS }, { "sortCats", ANIMALS },
             { "paint", DRAW }, { "drawlearn", DRAW }, { "colors", DRAW },
             { "bath", WATER }, { "wash", WATER }, { "bubbles", WATER }, { "shadows", WATER }, { "puzzle", WATER },

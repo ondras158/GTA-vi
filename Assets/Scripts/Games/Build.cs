@@ -8,10 +8,11 @@ using static Bublinky.Scenes;
 
 namespace Bublinky
 {
-    /// <summary>Stavba: a building site with a choice of eight little building games. The home button leads from a game back to the site.</summary>
-    public sealed class Build : Game
+    /// <summary>A place with a choice of little games. The home button leads from a game back to the choice.
+    /// Stavba is the building site with eight games; the school bus (Bus.cs) has its own street.</summary>
+    public class Build : Game
     {
-        const double TAU = Math.PI * 2; const string PREF = "bublinky-build";
+        const double TAU = Math.PI * 2;
         public struct Rc { public double x, y, w, h; public Rc(double x, double y, double w, double h) { this.x = x; this.y = y; this.w = w; this.h = h; } public double cx => x + w / 2; public double cy => y + h / 2; public bool has(double px, double py) => px >= x && px <= x + w && py >= y && py <= y + h; }
 
         /// <summary>One of the building games.</summary>
@@ -34,13 +35,20 @@ namespace Bublinky
             protected void win() { if (won < 0) { won = 0; b.finished(); } }
         }
 
-        sealed class Entry { public string id, name; public Func<Site> make; }
-        static Entry E(string id, string name, Func<Site> make) => new Entry { id = id, name = name, make = make };
-        static readonly Entry[] SITES = {
+        protected sealed class Entry { public string id, name; public Func<Site> make; }
+        protected static Entry E(string id, string name, Func<Site> make) => new Entry { id = id, name = name, make = make };
+        // what one such place consists of
+        protected virtual Entry[] SITES => BUILDING;
+        protected virtual string PREF => "bublinky-build";
+        protected virtual string ask => "Co budeme stavět?";
+        protected virtual void paintYard() => BuildArt.yard(wide);
+        protected virtual void paintIcon(string id) => BuildArt.icon(id);
+        bool here => inGame && current == this;
+        static readonly Entry[] BUILDING = {
             E("crane", "Jeřáb", () => new CraneSite()), E("wreck", "Bourání", () => new WreckSite()), E("blocks", "Kostky", () => new BlockSite()), E("rocket", "Raketa", () => new RocketSite()),
             E("trace", "Obkresli", () => new TraceSite()), E("fix", "Dílna", () => new FixSite()), E("road", "Silnice", () => new RoadSite()), E("dig", "Bagr", () => new DigSite()) };
 
-        Site site; int cur = -1, stars, last = -1; readonly int[] rounds = new int[8]; double pop, pressK; int pressed = -1; bool demo;
+        Site site; int cur = -1, stars, last = -1; readonly int[] rounds = new int[8]; int N => SITES.Length; double pop, pressK; int pressed = -1; bool demo;
 
         // ---------- common places on the screen ----------
         /// <summary>The space for building and the shelf with the parts, on the right or (on a phone held upright) at the bottom.</summary>
@@ -76,7 +84,7 @@ namespace Bublinky
         public override void enter(bool demo)
         {
             this.demo = demo; places(); site = null; cur = -1; last = -1; stars = PlayerPrefs.GetInt(PREF, 0); dropPics();
-            if (!demo) setTimeout(() => { if (inGame && Is("build") && site == null) say("Co budeme stavět?", true); }, 1700);
+            if (!demo) setTimeout(() => { if (here && site == null) say(ask, true); }, 1700);
         }
         public override void leave() { site = null; cur = -1; dropPics(); }
         public override bool back()
@@ -84,7 +92,7 @@ namespace Bublinky
             if (site == null) return false;
             toYard(); tone(783.99, 0.2, "triangle", 0.15); tone(523.25, 0.3, "triangle", 0.15, 0, 0.12); return true;
         }
-        void toYard() { last = cur; site = null; cur = -1; dropPics(); particles.Clear(); iris = 0.001; guide.until = 0; }
+        void toYard() { last = cur; site = null; Bus.quiet = false; cur = -1; dropPics(); particles.Clear(); iris = 0.001; guide.until = 0; }
         void open(int i)
         {
             dropPics(); particles.Clear(); iris = 0.001; guide.until = 0; cur = i; site = SITES[i].make(); site.b = this; site.round = rounds[i]++; places(); site.start(); site.layout();
@@ -93,7 +101,7 @@ namespace Bublinky
         internal void finished()
         {
             fanfare(); confetti(4); stars |= 1 << cur; PlayerPrefs.SetInt(PREF, stars); PlayerPrefs.Save(); buzz(40);
-            var s = site; if (!demo) setTimeout(() => { if (inGame && Is("build") && site == s) reward(); }, s.show * 1000 - 2600);
+            var s = site; if (!demo) setTimeout(() => { if (here && site == s) reward(); }, s.show * 1000 - 2600);
         }
         public override void resize() { places(); if (site != null) { dropPics(); site.layout(); } }
         public override void debug(string arg) { var p = arg.Split(new[] { '-' }, 2); int i = Array.FindIndex(SITES, e => e.id == p[0]); if (i < 0) return; if (p.Length > 1 && p[1].Length > 0 && char.IsDigit(p[1][0])) { rounds[i] = p[1][0] - '0'; p[1] = p[1].Substring(1); } open(i); iris = 0; guide.until = 0; if (p.Length > 1) site.debug(p[1]); }
@@ -101,17 +109,17 @@ namespace Bublinky
         // ---------- the yard ----------
         Rc cell(int i)
         {
-            int cols = wide ? 4 : 2, rows = 8 / cols; double top = TOP + 6, h = (H - top - 12 - SAFE_B) / rows, m = wide ? Math.max(12, W * 0.02) : 8, w = (W - m * 2) / cols;
+            int cols = N > 4 ? (wide ? 4 : 2) : wide ? N : 1, rows = (N + cols - 1) / cols; double top = TOP + 6, h = (H - top - 12 - SAFE_B) / rows, m = wide ? Math.max(12, W * 0.02) : 8, w = (W - m * 2) / cols;
             return new Rc(m + w * (i % cols), top + h * (i / cols), w, h);
         }
         void yard()
         {
-            cachedLayer("scene", "yard", () => BuildArt.yard(wide));
-            for (int i = 0; i < 8; i++)
+            cachedLayer("scene", "yard" + id, paintYard);
+            for (int i = 0; i < N; i++)
             {
-                var c = cell(i); double fs = Math.min(26, Math.max(15, Math.min(c.w * 0.12, c.h * 0.13))), s = Math.min((c.w - 10) / 220, (c.h - fs * 1.6) / 190), bob = i == pressed ? -pressK * 0.08 : 0;
+                var c = cell(i); double fs = Math.min(N > 4 ? 26 : 34, Math.max(15, Math.min(c.w * 0.12, c.h * 0.13))), s = Math.min((c.w - 10) / 220, (c.h - fs * 1.6) / 190), bob = i == pressed ? -pressK * 0.08 : 0;
                 ctx.save(); ctx.translate(c.cx, c.y + (c.h - fs * 1.5) / 2 + 95 * s); ctx.scale(s * (1 + bob), s * (1 + bob));
-                int n = i; put(pic("icon" + i, 220, 190, s, () => BuildArt.icon(SITES[n].id)), 0, -95, 220, 190);
+                int n = i; put(pic("icon" + i, 220, 190, s, () => paintIcon(SITES[n].id)), 0, -95, 220, 190);
                 bool has = (stars >> i & 1) == 1; double k = i == last ? 1 + Math.sin(Math.min(1, pop) * Math.PI) * 0.6 : 1;
                 if (has) { starPath(84, -160 + Math.sin(t * 2 + i) * 3, 19 * k); ctx.lineJoin = "round"; ctx.lineWidth = 13; ctx.strokeStyle = "#ffffff"; ctx.stroke(); ctx.lineWidth = 5; ctx.fillStyle = ctx.strokeStyle = "#ffc21a"; ctx.stroke(); ctx.fill(); }
                 ctx.restore();
@@ -125,7 +133,7 @@ namespace Bublinky
         public override void down(double x, double y, int id)
         {
             if (site != null) { site.down(x, y, id); return; }
-            for (int i = 0; i < 8; i++) if (cell(i).has(x, y)) { pressed = i; pressK = 1; popSound(440 + i * 50); int n = i; setTimeout(() => { if (inGame && Is("build") && site == null) open(n); }, 160); return; }
+            for (int i = 0; i < N; i++) if (cell(i).has(x, y)) { pressed = i; pressK = 1; popSound(440 + i * 50); int n = i; setTimeout(() => { if (here && site == null) open(n); }, 160); return; }
         }
         public override void move(double x, double y, int id) { site?.move(x, y, id); }
         public override void up(int id) { site?.up(id); }
