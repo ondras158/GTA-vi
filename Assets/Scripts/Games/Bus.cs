@@ -47,13 +47,27 @@ namespace Bublinky
         const double VMAX = 460, BRAKE = 430, FEET = 62; static readonly string[] NUM = { "", "Jedna!", "Dvě!", "Tři!", "Čtyři!", "Pět!" };
         Ev ev => cur < evs.Count ? evs[cur] : null; bool atStop; readonly HashSet<int> held = new HashSet<int>();
         public override double show => 6.5;
+        // every ride is different: the season changes each time, the place only repeats with another season, what happens on the way is drawn by lot
+        const string RIDES = "bublinky-busrides"; int ride, seed; string goalKind = "school"; double tunA = 1e9, tunB = 1e9, dry = 1, splash = -1, splashAt = 1e9, heapLeft = 4, darkAsk; readonly List<(double u, double v, string c)> loons = new List<(double, double, string)>(); int popped;
+        const double TUNNEL = 900; static bool passing(string k) => k == "rain" || k == "sun" || k == "tunnel" || k == "puddle" || k == "dark";
+        static readonly (string a, string b, string ask, string thanks)[] WALK = { ("🦆", "🐥", "Kačenky! Zatrub jim.", "Děkujeme, kačenky!"), ("🐔", "🐥", "Slepička s kuřátky! Zatrub jim.", "Děkujeme!"), ("🐑", "🐑", "Ovečky! Zatrub jim.", "Děkujeme!"), ("🦔", "🦔", "Ježečci! Zatrub jim.", "Děkujeme!"), ("🐷", "🐷", "Prasátka! Zatrub jim.", "Děkujeme!") }; int walk;
+        static readonly Dictionary<string, (string go, string here, string end)> GOALS = new Dictionary<string, (string, string, string)> { { "school", ("Jedeme do školy! Podrž prst.", "Jsme ve škole! Ťukni na dveře.", "Zvoní! Hurá do školy!") }, { "zoo", ("Jedeme do zoo! Podrž prst.", "Jsme v zoo! Ťukni na dveře.", "Hurá za zvířátky!") }, { "park", ("Jedeme na hřiště! Podrž prst.", "Jsme na hřišti! Ťukni na dveře.", "Hurá na hřiště!") }, { "beach", ("Jedeme k moři! Podrž prst.", "Jsme u moře! Ťukni na dveře.", "Hurá do vody!") } };
 
         public override void start()
         {
-            bus = BusLook.load(); bus.driver = Bus.DRIVERS[round % 4]; var c = Bus.crew(5, bus.driver); int n = 0; double at = 0;
-            var order = round % 2 == 0 ? new[] { "stop2", "light", "stop2", "rain", "ducks", "stop1", "sun", "school" } : new[] { "stop1", "ducks", "stop2", "light", "rain", "stop2", "sun", "school" };
-            foreach (var o in order) { at += o == "rain" || o == "sun" ? 500 : 1350; var e = new Ev { at = at, kind = o.StartsWith("stop") ? "stop" : o }; if (e.kind == "stop") for (int i = 0; i < o[4] - '0'; i++) e.kids.Add(c[n++]); evs.Add(e); }
-            say("Podrž prst a jedeme!", true); idle = 2;
+            ride = PlayerPrefs.GetInt(RIDES, 0); PlayerPrefs.SetInt(RIDES, ride + 1); PlayerPrefs.Save(); plan(ride);
+        }
+        void plan(int n)
+        {
+            evs.Clear(); kids.Clear(); pos = v = 0; cur = aboard = count = 0; BuildArt.season = n % 4; int g = (n + n / 4) % 4; goalKind = new[] { "school", "zoo", "park", "beach" }[g]; if (goalKind == "beach" && BuildArt.season == BuildArt.WINTER) goalKind = "school"; seed = n * 3 % 7;
+            bus = BusLook.load(); bus.driver = Bus.DRIVERS[n % 4]; var c = Bus.crew(5, bus.driver); int m = 0; double at = 0; walk = n == 0 ? 0 : (int)(Math.random() * WALK.Length); if (!Toon.Has(WALK[walk].a)) walk = 0;
+            // the first ride is the simple one; later three surprises out of six and sometimes rain or snow
+            var order = new List<string>(); var extra = n == 0 ? new List<string> { "light", "walk" } : shuffle(new[] { "light", "walk", "loons", "heap", "tunnel", "puddle" }).Take(3).ToList(); if (BuildArt.season == BuildArt.WINTER) for (int i = 0; i < extra.Count; i++) if (extra[i] == "puddle") extra[i] = new[] { "heap", "loons", "light", "walk" }.First(z => !extra.Contains(z));
+            var stops = shuffle(new[] { 1, 2, 2 }).ToList(); bool first = n > 0 && Math.random() < 0.4; if (BuildArt.season == BuildArt.EVENING) order.Add("dark");
+            for (int i = 0; i < 3; i++) { if (first && i < extra.Count) order.Add(extra[i]); order.Add("stop" + stops[i]); if (!first && i < extra.Count) order.Add(extra[i]); }
+            if (n == 0 || BuildArt.season != BuildArt.EVENING && Math.random() < 0.6) { int k = 1 + (int)(Math.random() * 3); order.Insert(k, "rain"); order.Insert(Math.min(order.Count, k + 3), "sun"); } order.Add("goal");
+            double free = 0; foreach (var o in order) { at += (o == "rain" || o == "sun" || o == "dark" ? 500 : 1350) + free; free = o == "tunnel" ? TUNNEL + 100 : 0; var e = new Ev { at = at, kind = o.StartsWith("stop") ? "stop" : o }; if (e.kind == "stop") for (int i = 0; i < o[4] - '0'; i++) e.kids.Add(c[m++]); if (o == "tunnel") { tunA = at + 420; tunB = tunA + TUNNEL; } if (o == "puddle") splashAt = at; evs.Add(e); }
+            for (int i = 0; i < 5; i++) loons.Add((0.16 + i * 0.17, 0.34 + i * 53 % 3 * 0.17, BuildArt.BUS_COLORS[i + 1])); Debug.Log("Bublinky: ride " + n + " " + string.Join(" ", order)); say(GOALS[goalKind].go, true); idle = 2;
         }
         public override void layout() { S = wide ? Math.min(W * 0.56 / 470, H * 0.47 / 262) : Math.min(W * 0.84 / 470, H * 0.36 / 262); busX = W * (wide ? 0.4 : 0.42); gy = H - Math.max(96, H * (wide ? 0.22 : 0.29)) - SAFE_B; }
         double sx(double u) => busX + (u - pos) * S;
@@ -66,8 +80,10 @@ namespace Bublinky
             {
                 case "stop": Bus.hiss(); say("Zastávka! Ťukni na dveře.", true); kids.Clear(); break;
                 case "light": say("Červená. Počkáme.", true); tone(392, 0.25, "soft", 0.12); break;
-                case "ducks": say("Kačenky! Zatrub jim.", true); duckT = -1; break;
-                case "school": Bus.hiss(); say("Jsme ve škole! Ťukni na dveře.", true); break;
+                case "walk": say(WALK[walk].ask, true); duckT = -1; break;
+                case "loons": say("Balónky! Praskni je.", true); break;
+                case "heap": say(BuildArt.season == BuildArt.AUTUMN ? "Listí na cestě! Ťukej." : BuildArt.season == BuildArt.WINTER ? "Sníh na cestě! Ťukej." : "Krabice na cestě! Ťukej.", true); break;
+                case "goal": Bus.hiss(); say(GOALS[goalKind].here, true); break;
             }
         }
         void go(string text) { atStop = false; ev.done = true; cur++; idle = 0; if (text != null) say(text, true); }
@@ -76,7 +92,7 @@ namespace Bublinky
         {
             var e = ev; if (kids.Any(k => k.seat == i + 100)) return; idle = 0; int seat = aboard++; kids.Add(new Kid { e = e.kids[i], x = 158 + i * 92, y = FEET, k = 0, seat = i + 100, tx = seat }); popSound(440 + seat * 60);
         }
-        void horn() { press[0] = 1; Bus.honk(); hopV = 120; buzz(20); if (atStop && ev.kind == "ducks" && duckT < 0) { duckT = 0; idle = 0; var d = ANIMALS.FirstOrDefault(a => a.e == "🦆"); if (d != null) setTimeout(() => animalSound(d), 350); } }
+        void horn() { press[0] = 1; Bus.honk(); hopV = 120; buzz(20); if (atStop && ev.kind == "walk" && duckT < 0) { duckT = 0; idle = 0; var d = ANIMALS.FirstOrDefault(a => a.e == WALK[walk].a); if (d != null) setTimeout(() => animalSound(d), 350); } }
         public override void down(double x, double y, int id)
         {
             if (won >= 0) { burst(x, y, "#ffd12e", 8, 200); return; }
@@ -84,14 +100,18 @@ namespace Bublinky
             if (atStop)
             {
                 var e = ev; double ux = (x - busX) / S, uy = (y - gy) / S;
-                if ((e.kind == "stop" || e.kind == "school") && !opened) { if (Math.abs(ux - BuildArt.DOOR) < 75 && uy > -250 && uy < 60) openDoor(); else if (ux > -240 && ux < 240 && uy > -260) { hopV = 90; popSound(330); idle = 9; } return; }
+                if ((e.kind == "stop" || e.kind == "goal") && !opened) { if (Math.abs(ux - BuildArt.DOOR) < 75 && uy > -250 && uy < 60) openDoor(); else if (ux > -240 && ux < 240 && uy > -260) { hopV = 90; popSound(330); idle = 9; } return; }
                 if (e.kind == "stop" && opened) { int best = -1; double bd = 95; for (int i = 0; i < e.kids.Count; i++) if (!kids.Any(k => k.seat == i + 100)) { double d = Math.hypot(ux - (158 + i * 92), uy - (FEET - 55)); if (d < bd) { bd = d; best = i; } } if (best < 0 && Math.abs(ux - BuildArt.DOOR) < 45 && uy < 30) best = Enumerable.Range(0, e.kids.Count).Where(i => !kids.Any(k => k.seat == i + 100)).DefaultIfEmpty(-1).First(); if (best >= 0) board(best); return; }
-                if (e.kind == "ducks" && duckT < 0 && (wide ? ux > 190 && uy > -120 : ux > 60 && uy > -60 && uy < 110)) { horn(); return; }
+                if (e.kind == "walk" && duckT < 0 && (wide ? ux > 190 && uy > -120 : ux > 60 && uy > -60 && uy < 110)) { horn(); return; }
                 if (e.kind == "light") { hopV = 60; return; }
+                if (e.kind == "loons") { int b = -1; double bd = 1e9; for (int i = 0; i < 5; i++) if ((popped >> i & 1) == 0) { var l = loon(i); double d = Math.hypot(x - l.x, y - l.y); if (d < bd) { bd = d; b = i; } } if (b >= 0 && bd < 78 * S) { var l = loon(b); popped |= 1 << b; burst(l.x, l.y, loons[b].c, 14, 260); noise(0.07, 0.3, 1800); popSound(420 + b * 70); buzz(15); idle = 0; if (popped == 31) { chime(); go("Paráda! Jedeme dál."); } } return; }
+                if (e.kind == "heap") { if (Math.hypot(ux - heapX, uy + 50) < 150) { heapLeft = Math.max(0, Math.ceil(heapLeft - 0.01) - 1); burst(busX + heapX * S, gy - 50 * S, BuildArt.season == BuildArt.AUTUMN ? "#f0832c" : BuildArt.season == BuildArt.WINTER ? "#ffffff" : "#e0a468", 18, 300); noise(0.16, 0.2, 1300); popSound(360 + (4 - heapLeft) * 80); buzz(15); idle = 0; if (heapLeft <= 0) { chime(); go("Hotovo! Cesta je volná."); } } return; }
                 return;
             }
             held.Add(id);
         }
+        double heapX => wide ? 330 : 268;
+        (double x, double y) loon(int i) { var l = loons[i]; return (W * l.u + Math.sin(t * 0.9 + i * 2) * 12 * S, H * 0.1 + (gy - 60 * S - H * 0.1) * l.v + Math.sin(t * 1.5 + i) * 9 * S); }
         public override void up(int id) { held.Remove(id); }
 
         public override void update(double dt)
@@ -102,50 +122,59 @@ namespace Bublinky
             if (drive) idle = 0;
             if (!atStop && e != null)
             {
-                if (e.kind == "rain" || e.kind == "sun") { if (pos >= e.at) { if (e.kind == "rain") { rainT = 1; go("Prší! Zapni stěrače."); } else { rainT = 0; if (rain > 0.1) { bow = 1; go("Už neprší. Podívej, duha!"); } else go(null); setTimeout(() => wipers = false, 1200); } e = ev; } }
+                if (passing(e.kind)) { if (pos >= e.at) { bool snow = BuildArt.season == BuildArt.WINTER; switch (e.kind) {
+                    case "rain": rainT = 1; go(snow ? "Sněží! Zapni stěrače." : "Prší! Zapni stěrače."); break;
+                    case "sun": rainT = 0; if (rain > 0.1) { if (!snow) bow = 1; go(snow ? "Už nesněží. Jedeme dál!" : "Už neprší. Podívej, duha!"); } else go(null); setTimeout(() => wipers = false, 1200); break;
+                    case "tunnel": go(bus.lights ? "Tunel! Jedeme skrz." : "Tunel! Rozsviť světla."); darkAsk = tunB + 300; break;
+                    case "dark": go(bus.lights ? null : "Je večer. Rozsviť světla!"); darkAsk = pos + 2200; break;
+                    default: splash = 0; go("Šplouch!"); bus.hop = Math.max(bus.hop, 7); hopV = 110; noise(0.5, 0.3, 900); for (int i = 0; i < 26; i++) particles.Add(new Particle { x = busX + (152 + rand(-50, 50)) * S, y = gy - 6 * S, vx = rand(-260, 260) * S, vy = rand(-460, -180) * S, life = 0.9, g = 900 * S, size = rand(6, 14) * S, color = i % 3 == 0 ? "#c79a6c" : "#a97b50" }); break; } e = ev; } }
                 double lim = Math.sqrt(2 * BRAKE * Math.max(0, stopAt() - pos)); if (drive) { v = Math.min(VMAX, v + 300 * dt); lim = Math.max(lim, 42); } else v = Math.max(0, v - 330 * dt); v = Math.min(v, lim);
-                double was = pos; pos += v * dt; double sa = stopAt(); if (pos >= sa - 1.5) { pos = sa; if (cur < evs.Count && evs[cur].kind != "rain" && evs[cur].kind != "sun") arrive(); }
+                double was = pos; pos += v * dt; double sa = stopAt(); if (pos >= sa - 1.5) { pos = sa; if (cur < evs.Count && !passing(evs[cur].kind)) arrive(); }
                 bus.spin += (pos - was) / BuildArt.WR; if (v > 60 && (int)(t * 9) != (int)((t - dt) * 9)) bus.hop = Math.max(bus.hop, 1.6);
                 engine(drive);
             }
-            bool halt = atStop && (e?.kind == "stop" || e?.kind == "school"); double q = Math.min(1, dt * 7); bus.stop += ((halt && !leaving ? 1 : 0) - bus.stop) * q; bus.blinkers = halt && !leaving; bus.door += ((opened && !leaving ? 1 : 0) - bus.door) * q; bus.tilt += ((drive ? -0.012 : 0) - bus.tilt) * Math.min(1, dt * 5);
+            bool halt = atStop && (e?.kind == "stop" || e?.kind == "goal"); double q = Math.min(1, dt * 7); bus.stop += ((halt && !leaving ? 1 : 0) - bus.stop) * q; bus.blinkers = halt && !leaving; bus.door += ((opened && !leaving ? 1 : 0) - bus.door) * q; bus.tilt += ((drive ? -0.012 : 0) - bus.tilt) * Math.min(1, dt * 5);
             rain += (rainT - rain) * Math.min(1, dt * 1.6); if (rainT == 0) bow = Math.max(0, bow - dt * 0.16); if (wipers) { wipeT += dt; bus.wiper += dt * 6; if ((int)(wipeT * 6 / Math.PI) != (int)((wipeT - dt) * 6 / Math.PI)) noise(0.12, 0.05, 1500); } else bus.wiper += (Math.round(bus.wiper / (Math.PI * 2)) * Math.PI * 2 - bus.wiper) * q;
             for (int i = 0; i < 5; i++) if (bus.seats[i] != null) bus.pop[i] = Math.min(1, bus.pop[i] + dt * 3);
-            bell = Math.max(0, bell - dt);
+            bell = Math.max(0, bell - dt); if (splash >= 0) splash += dt * 0.9;
             if (atStop && won < 0)
             {
                 wait += dt;
                 if (e.kind == "light" && wait > 3.2) { chime(); go("Zelená! Jedeme."); }
-                else if (e.kind == "ducks" && duckT >= 0) { duckT += dt; if (duckT > 2.1) go("Děkujeme, kačenky!"); }
+                else if (e.kind == "walk" && duckT >= 0) { duckT += dt; if (duckT > 2.1) go(WALK[walk].thanks); }
                 else if (e.kind == "stop" && opened)
                 {
                     foreach (var k in kids) if (k.k >= 0 && k.k < 1) { k.k += dt / 0.8; if (k.k >= 1) { int s = (int)k.tx; bus.seats[s] = k.e; bus.pop[s] = 0; mallet(392 * Math.pow(2, new[] { 0, 2, 4, 5, 7 }[s] / 12.0)); say(Bus.nameOf(k.e) + "!", true); var a = ANIMALS.FirstOrDefault(z => z.e == k.e); if (a != null) animalSound(a); bus.hop = 5; } }
-                    if (!leaving && kids.Count == e.kids.Count && kids.All(k => k.k >= 1)) { leaving = true; wait = 0; } if (leaving && wait > 1.1) { if (!bus.seats.Contains(null)) go("Všichni jedou! Hurá do školy!"); else go("Jedeme dál!"); }
+                    if (!leaving && kids.Count == e.kids.Count && kids.All(k => k.k >= 1)) { leaving = true; wait = 0; } if (leaving && wait > 1.1) { if (!bus.seats.Contains(null)) go("Všichni jedou! Hurá!"); else go("Jedeme dál!"); }
                 }
-                else if (e.kind == "school" && opened)
+                else if (e.kind == "goal" && opened)
                 {
                     if (count < 5) { outT -= dt; if (outT <= 0) { outT = 1.05; string w = bus.seats[count]; bus.seats[count] = null; kids.Add(new Kid { e = w, walk = true, x = BuildArt.DOOR, y = 6, k = 0, tx = -190 + count * 95 }); count++; if (count == 1) kids.RemoveAll(k => !k.walk); say(NUM[count], true); mallet(392 * Math.pow(2, new[] { 0, 2, 4, 5, 7 }[count - 1] / 12.0)); } }
-                    else if (kids.All(k => !k.walk || k.k >= 1)) { bell = 2.4; for (int i = 0; i < 12; i++) tone(i % 2 == 0 ? 1568 : 1318.5, 0.3, "bell", 0.09, 0, i * 0.14); say("Zvoní! Hurá do školy!", true); win(); }
+                    else if (kids.All(k => !k.walk || k.k >= 1)) { if (goalKind == "school") { bell = 2.4; for (int i = 0; i < 12; i++) tone(i % 2 == 0 ? 1568 : 1318.5, 0.3, "bell", 0.09, 0, i * 0.14); } else if (goalKind == "zoo") { var z = ANIMALS.FirstOrDefault(q2 => q2.e == "🐘"); if (z != null) setTimeout(() => animalSound(z), 500); } else if (goalKind == "beach") noise(1.6, 0.1, 700); say(GOALS[goalKind].end, true); Debug.Log("Bublinky: ride " + goalKind + " done"); win(); }
                 }
             }
             foreach (var k in kids) if (k.walk) k.k = Math.min(1, k.k + dt / 0.9);
         }
-        double stopAt() { for (int i = cur; i < evs.Count; i++) if (evs[i].kind != "rain" && evs[i].kind != "sun") return evs[i].at; return pos + 1000; }
+        double stopAt() { for (int i = cur; i < evs.Count; i++) if (!passing(evs[i].kind)) return evs[i].at; return pos + 1000; }
         double puff; void engine(bool on) { puff -= 0.016; if (on && puff <= 0) { puff = v < 200 ? 0.16 : 0.22; tone(62 + v * 0.07, 0.24, "soft", 0.05, 58 + v * 0.07); if (Math.random() < 0.5) particles.Add(new Particle { x = busX - 235 * S, y = gy - 40 * S, vx = -60, vy = -20, life = 0.7, g = -40, size = rand(7, 13), color = "rgba(255,255,255,.6)" }); } }
 
         public override void draw()
         {
             double k = S, cam = pos * S, far = gy - 66 * k;
-            cachedLayer("scene", "busway", () => { double m = Math.min(W, H); vfill(0, 0, W, H, "#4fbcff", "#e2f7ff"); glow(W * 0.8, H * 0.1, m * 0.5, m * 0.4, "255,255,255", 0.6); });
+            cachedLayer("scene", "busway" + BuildArt.season, BuildArt.tripSky); bool eve = BuildArt.season == BuildArt.EVENING;
             // the sun hides while it rains
-            sunFace(W * 0.62, Math.max(64, H * 0.13) - rain * H * 0.34, Math.min(W, H) * 0.055); if (rain > 0.02) { ctx.globalAlpha = rain; vfill(0, 0, W, far, "#8fa9c9", "#cfdeea"); ctx.globalAlpha = 1; } BuildArt.rainbow(W * 0.5, far - 40 * k, Math.min(W * 0.42, far * 0.8), Math.min(1, bow * 2));
-            for (int i = 0; i < 5; i++) { double x = wrap(i * W * 0.29 - cam * 0.05 - t * 5, W * 1.44) - W * 0.2; cloud(x, H * (0.11 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.05 + i % 2 * 0.018) * (1 + rain * 0.5), rain > 0.5 ? "#dfe8f5" : "#ffffff"); }
-            double school = evs[evs.Count - 1].at, schoolX = busX + (school - pos) * S * 0.72 + (wide ? 190 * k : 20 * k); BuildArt.town(far, k, cam, schoolX, 440 * k);
-            if (schoolX < W + 440 * k) { double sway = bell > 0 ? Math.sin(t * 40) * 0.004 : 0; treePic(4, schoolX - 336 * k, far + 8 * k, 1.2 * k); treePic(1, schoolX + 336 * k, far + 8 * k, 1.2 * k); ctx.save(); ctx.translate(schoolX, far + 5 * k); ctx.rotate(sway); BuildArt.schoolAt(0, 0, Math.min(1.12 * k, far / 390)); ctx.restore(); }
-            BuildArt.street(gy, k, cam); BuildArt.lamps(gy, k, cam, x => !evs.Any(z => (z.kind == "light" || z.kind == "school") && Math.abs(x - sx(z.at) - 220 * k) < 230 * k));
+            if (eve) BuildArt.moon(W * 0.62, Math.max(60, H * 0.12), Math.min(W, H) * 0.06); else sunFace(W * 0.62, Math.max(64, H * 0.13) - rain * H * 0.34, Math.min(W, H) * 0.055); if (rain > 0.02) { ctx.globalAlpha = rain; vfill(0, 0, W, far, "#8fa9c9", "#cfdeea"); ctx.globalAlpha = 1; } BuildArt.rainbow(W * 0.5, far - 40 * k, Math.min(W * 0.42, far * 0.8), Math.min(1, bow * 2));
+            for (int i = 0; i < 5; i++) { double x = wrap(i * W * 0.29 - cam * 0.05 - t * 5, W * 1.44) - W * 0.2; cloud(x, H * (0.11 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.05 + i % 2 * 0.018) * (1 + rain * 0.5), eve ? "rgba(255,215,235,.55)" : rain > 0.5 ? "#dfe8f5" : "#ffffff"); }
+            double school = evs[evs.Count - 1].at, schoolX = busX + (school - pos) * S * 0.72 + (wide ? 190 * k : 20 * k); bool free(double x) => !evs.Any(z => (z.kind == "light" || z.kind == "goal") && Math.abs(x - sx(z.at) - 220 * k) < 230 * k) && (x < sx(tunA) - 160 * k || x > sx(tunB) + 160 * k);
+            BuildArt.town(far, k, cam, schoolX, 440 * k, seed);
+            if (schoolX < W + 440 * k) { double sway = bell > 0 ? Math.sin(t * 40) * 0.004 : 0; treePic(4, schoolX - 336 * k, far + 8 * k, 1.2 * k); treePic(1, schoolX + 336 * k, far + 8 * k, 1.2 * k); ctx.save(); ctx.translate(schoolX, far + 5 * k); ctx.rotate(sway); BuildArt.goal(goalKind, 0, 0, Math.min(1.12 * k, far / 390), won >= 0 ? 1 : 0); ctx.restore(); }
+            BuildArt.street(gy, k, cam); BuildArt.lamps(gy, k, cam, free);
+            BuildArt.nightfall(far, k, cam, schoolX, 440 * k, seed, gy, free); BuildArt.lampGlow(gy, k, cam, free);
+            if (splashAt < 1e8) BuildArt.puddle(sx(splashAt) + 152 * k, gy - 2 * k, k, splash); BuildArt.tunnelBack(sx(tunA), sx(tunB), gy, k);
             foreach (var e in evs) if (e.kind == "light") { double x = sx(e.at); if (x > -W * 0.6 && x < W * 1.6) BuildArt.trafficLight(x + 268 * k, gy - 44 * k, 1.0 * k, e.done ? 2 : e == ev && atStop && wait > 2.4 ? 1 : 0); }
-            if (won < 0 && ev?.kind == "ducks") ducks(sx(ev.at));
-            BuildArt.bus(bus, busX, gy, S);
+            if (won < 0 && ev?.kind == "walk") ducks(sx(ev.at));
+            if (won < 0 && ev?.kind == "heap") BuildArt.heap(sx(ev.at) + heapX * k, gy + 8 * k, k * (wide ? 1 : 0.8), heapLeft);
+            BuildArt.bus(bus, busX, gy, S); BuildArt.tunnelFront(sx(tunA), sx(tunB), gy, k, bus.lights ? 1 : 0);
             // everybody who waits, gets on or gets off stands on the pavement in front of the bus
             foreach (var e in evs) if (e.kind == "stop") { double x = sx(e.at); if (x < -W || x > W * 1.8) continue; double side = 158 + e.kids.Count * 92; BuildArt.busStop(x + (side + 86) * k, gy + (FEET - 14) * k, k); BuildArt.busStopSign(x + (wide ? side + 226 : e.kids.Count > 1 ? 204 : 262) * k, gy + (FEET - (wide ? 8 : 22)) * k, k * 0.95); for (int i = 0; i < e.kids.Count; i++) if (!e.done && !(e == ev && kids.Any(z => z.seat == i + 100))) { double near = Math.abs(x - busX) < W * 0.7 ? 0.5 + 0.5 * Math.sin(t * 5 + i) : 0; animal(e.kids[i], x + (158 + i * 92) * k, gy + (FEET - Math.abs(Math.sin(t * 3 + i * 1.3)) * 5) * k, 112 * k, near); } }
             foreach (var c in kids)
@@ -153,7 +182,9 @@ namespace Bublinky
                 if (c.walk) { double q = Ease.S(c.k), jump = won >= 0 ? Math.abs(Math.sin(won * 5 + c.tx)) * 26 : Math.sin(Math.min(1, c.k) * Math.PI) * 34; animal(c.e, busX + Ease.L(BuildArt.DOOR, c.tx, q) * k, gy + (Ease.L(-20, FEET + 6, q) - jump) * k, Ease.L(76, 112, q) * k, won >= 0 ? 1 : 0.3); }
                 else if (c.k < 1 && atStop) { double q = Ease.S(c.k); animal(c.e, busX + Ease.L(c.x, BuildArt.DOOR, Math.min(1, q * 1.25)) * k, gy + (Ease.L(FEET, -46, q) - Math.sin(q * Math.PI) * 46) * k, Ease.L(112, 74, q) * k, 1); }
             }
-            BuildArt.rain(rain); if (won < 0) controls();
+            bool inside = pos > tunA - 330 && pos < tunB + 60; dry += ((inside ? 0 : 1) - dry) * 0.12; BuildArt.rain(rain * dry); BuildArt.falling((rain > 0.1 ? 0.6 : 0.45) * dry, cam);
+            if (won < 0 && atStop && ev.kind == "loons") for (int i = 0; i < 5; i++) if ((popped >> i & 1) == 0) { var l = loon(i); double q = easeBack(Math.min(1, wait * 2.2 - i * 0.15)); if (q > 0) BuildArt.balloon(l.x, l.y, S * 0.95 * q, loons[i].c); }
+            if (won < 0) controls();
         }
         static double wrap(double x, double m) => (x % m + m) % m;
         static void animal(string e, double x, double feet, double s, double wave) { flat(x, feet, s * 0.32, s * 0.06, "rgba(60,50,40,.22)"); Toon.animal(e, x, feet - s * 0.49, s, wave); }
@@ -163,15 +194,15 @@ namespace Bublinky
             for (int i = 0; i < 4; i++)
             {
                 double q = Math.max(0, duckT - 0.35 - i * 0.12), s = (i == 0 ? 84 : 52) * S, u = wide ? 300 + i * 62 - (i > 0 ? 6 : 0) : 262 - i * 50 - (i > 0 ? 14 : 0), w = duckT < 0 ? Math.sin(t * 2 + i) * 6 : q * 260, y = (wide ? 14 : 62) + (duckT >= 0 ? q * 130 : 0), hop = Math.abs(Math.sin(t * (duckT >= 0 ? 16 : 5) + i)) * (duckT >= 0 ? 12 : 4);
-                Toon.animal(i == 0 ? "🦆" : "🐥", x + (u + w) * S, gy + (y - hop) * S - s * 0.5, s, duckT >= 0 ? 1 : 0.1);
+                Toon.animal(i == 0 ? WALK[walk].a : WALK[walk].b, x + (u + w) * S, gy + (y - hop) * S - s * 0.5, s, duckT >= 0 ? 1 : 0.1);
             }
         }
         void controls()
         {
-            string need = atStop && ev.kind == "ducks" && duckT < 0 ? "horn" : rain > 0.4 && rainT > 0 && !wipers ? "wipe" : null;
+            string need = atStop && ev.kind == "walk" && duckT < 0 ? "horn" : rain > 0.4 && rainT > 0 && !wipers ? "wipe" : pos < darkAsk && !bus.lights ? "lamp" : null;
             for (int i = 0; i < 3; i++)
             {
-                var b = btn(i); double r = b.r * (1 - press[i] * 0.12); bool hot = i == 0 && need == "horn" || i == 1 && need == "wipe"; if (hot) Bus.ring(b.x, b.y, r * 1.25); Bus.button(b.x, b.y, r, i == 0 ? "#ff6b5c" : i == 1 ? (wipers ? "#1f8fe0" : "#5cc0f5") : bus.lights ? "#ffb21f" : "#a9b4d0"); ctx.save(); ctx.translate(b.x, b.y); ctx.scale(r / 40, r / 40);
+                var b = btn(i); double r = b.r * (1 - press[i] * 0.12); bool hot = i == 0 && need == "horn" || i == 1 && need == "wipe" || i == 2 && need == "lamp"; if (hot) Bus.ring(b.x, b.y, r * 1.25); Bus.button(b.x, b.y, r, i == 0 ? "#ff6b5c" : i == 1 ? (wipers ? "#1f8fe0" : "#5cc0f5") : bus.lights ? "#ffb21f" : "#a9b4d0"); ctx.save(); ctx.translate(b.x, b.y); ctx.scale(r / 40, r / 40);
                 if (i == 0) { shape("#ffffff", -17, -6, -7, -6, 9, -17, 9, 17, -7, 6, -17, 6); foreach (var q in new[] { 9.0, 16.0 }) { ctx.beginPath(); ctx.arc(9, 0, q, -0.7, 0.7); ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.strokeStyle = "#ffffff"; ctx.stroke(); } }
                 else if (i == 1) { ctx.beginPath(); ctx.arc(0, 15, 28, Math.PI * 1.17, Math.PI * 1.83); ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.strokeStyle = "#ffffff"; ctx.stroke(); double w = wipers ? Math.sin(bus.wiper) * 0.7 : 0.45; line("#ffffff", 5, 0, 16, Math.sin(w) * 27, 16 - Math.cos(w) * 27); flat(0, 16, 5, 5, "#ffffff"); }
                 else { ctx.beginPath(); ctx.arc(-3, 0, 14, Math.PI * 0.5, Math.PI * 1.5); ctx.closePath(); ctx.fillStyle = "#ffffff"; ctx.fill(); foreach (var y in new[] { -10.0, 0.0, 10.0 }) line("#ffffff", 4, 5, y, 18, y + y * 0.3); }
@@ -180,15 +211,19 @@ namespace Bublinky
             // the pedal: only a hint, the whole picture drives
             double pr = Math.max(38, Math.min(62, Math.min(W, H) * 0.085)), px = W - pr - 18, py = H - pr - 14 - SAFE_B;
             if (!atStop) { bool on = held.Count > 0; double k = on ? 0.92 : 1 + Math.sin(t * 4) * 0.04; if (!on) Bus.ring(px, py, pr * 1.15); Bus.button(px, py, pr * k, on ? "#2aa653" : "#3ed05a"); shape("#ffffff", px - pr * 0.28, py - pr * 0.42, px + pr * 0.46, py, px - pr * 0.28, py + pr * 0.42); if (!on && idle > 3) BuildArt.hand(px + 4, py + 8 + Math.sin(t * 3) * 3); }
-            else if ((ev.kind == "stop" || ev.kind == "school") && !opened) { double x = busX + BuildArt.DOOR * S, y = gy - 120 * S; Bus.ring(x, y, 44 * S); if (idle > 2.5) Bus.tapHand(x, y); }
+            else if (ev.kind == "loons") { if (idle > 2.5) { int i = Enumerable.Range(0, 5).FirstOrDefault(z => (popped >> z & 1) == 0); var l = loon(i); Bus.tapHand(l.x, l.y); } }
+            else if (ev.kind == "heap") { double x = busX + heapX * S, y = gy - 45 * S; Bus.ring(x, y, 60 * S); if (idle > 2) Bus.tapHand(x, y); }
+            else if ((ev.kind == "stop" || ev.kind == "goal") && !opened) { double x = busX + BuildArt.DOOR * S, y = gy - 120 * S; Bus.ring(x, y, 44 * S); if (idle > 2.5) Bus.tapHand(x, y); }
             else if (ev.kind == "stop" && opened && idle > 2.5) { int i = Enumerable.Range(0, ev.kids.Count).Where(z => !kids.Any(q => q.seat == z + 100)).DefaultIfEmpty(-1).First(); if (i >= 0) Bus.tapHand(busX + (158 + i * 92) * S, gy + (FEET - 45) * S); }
         }
-        /// <summary>For pictures and tests: s = at the first stop with an open door, l = the traffic light, d = the ducks, r = in the rain, e = at the school.</summary>
+        /// <summary>For pictures and tests: s = at the first stop with an open door, l = the traffic light, d = somebody crossing, b = balloons, h = the heap, t = in the tunnel, p = the puddle, r = in the rain, e = at the end.
+        /// A digit behind it picks the ride, for example e5.</summary>
         public override void debug(string a)
         {
-            string want = a == "s" ? "stop" : a == "l" ? "light" : a == "d" ? "ducks" : a == "r" ? "rain" : "school"; int seat = 0;
+            string want = new Dictionary<char, string> { { 's', "stop" }, { 'l', "light" }, { 'd', "walk" }, { 'b', "loons" }, { 'h', "heap" }, { 't', "tunnel" }, { 'p', "puddle" }, { 'r', "rain" }, { 'g', "" } }.TryGetValue(a[0], out var w) ? w : "goal"; int seat = 0; if (a.Length > 1 && int.TryParse(a.Substring(1), out int n)) for (int i = 0; i < 300; i++) { tunA = tunB = splashAt = 1e9; loons.Clear(); plan(n); if (want == "" || evs.Any(e => e.kind == want)) break; }
+            if (want == "" || !evs.Any(e => e.kind == want)) return;
             while (cur < evs.Count && ev.kind != want) { foreach (var e in ev.kids) { bus.seats[seat] = e; bus.pop[seat++] = 1; } aboard = seat; ev.done = true; cur++; }
-            if (want == "rain") { pos = ev.at + 1; rainT = rain = 1; go("Prší! Zapni stěrače."); wipers = true; bus.lights = true; } else { pos = ev.at; arrive(); if (a == "s" || a == "e") { openDoor(); bus.door = 1; bus.stop = 1; } }
+            if (want == "rain") { pos = ev.at + 1; rainT = rain = 1; go("Prší! Zapni stěrače."); wipers = true; bus.lights = true; } else if (want == "tunnel") { pos = tunA + 330; bus.lights = true; go("Tunel! Jedeme skrz."); } else if (want == "puddle") pos = ev.at - 60; else { pos = ev.at; arrive(); if (a[0] == 's' || a[0] == 'e') { openDoor(); bus.door = 1; bus.stop = 1; } }
         }
     }
 
@@ -269,7 +304,7 @@ namespace Bublinky
         }
         public override void draw()
         {
-            cachedLayer("scene", "bussong", () => { double m = Math.min(W, H); vfill(0, 0, W, H, "#4fbcff", "#e2f7ff"); glow(W * 0.8, H * 0.1, m * 0.5, m * 0.4, "255,255,255", 0.6); }); sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055, won >= 0 ? 1 : 0); for (int i = 0; i < 4; i++) cloud(((i * W * 0.36 + t * 5) % (W * 1.44)) - W * 0.2, H * (0.13 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.05 + i % 2 * 0.018)); BuildArt.town(gy - 66 * S * 0.9, S * 0.9, (wave + 150) * S); BuildArt.street(gy, S * 0.9, (wave + 150) * S); bool hop = T >= 0 && (part == 5 || all && (song == null || part < 0)) || won >= 0; var keep = bus.pop.ToArray(); if (hop) for (int i = 0; i < 5; i++) bus.pop[i] = 0.62 + 0.38 * Math.abs(Math.sin(t * 5 + i * 0.9));
+            cachedLayer("scene", "bussong", () => { BuildArt.season = 0; double m = Math.min(W, H); vfill(0, 0, W, H, "#4fbcff", "#e2f7ff"); glow(W * 0.8, H * 0.1, m * 0.5, m * 0.4, "255,255,255", 0.6); }); sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055, won >= 0 ? 1 : 0); for (int i = 0; i < 4; i++) cloud(((i * W * 0.36 + t * 5) % (W * 1.44)) - W * 0.2, H * (0.13 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.05 + i % 2 * 0.018)); BuildArt.town(gy - 66 * S * 0.9, S * 0.9, (wave + 150) * S); BuildArt.street(gy, S * 0.9, (wave + 150) * S); bool hop = T >= 0 && (part == 5 || all && (song == null || part < 0)) || won >= 0; var keep = bus.pop.ToArray(); if (hop) for (int i = 0; i < 5; i++) bus.pop[i] = 0.62 + 0.38 * Math.abs(Math.sin(t * 5 + i * 0.9));
             BuildArt.bus(bus, bx, gy, S); for (int i = 0; i < 5; i++) bus.pop[i] = keep[i]; BuildArt.rain(rain);
             // six little notes fill up
             double r = Math.max(13, Math.min(20, Math.min(W, H) * 0.028)), x0 = W / 2 - 2.5 * r * 2.7, y0 = H - r - 14 - SAFE_B; rrect(ctx, x0 - r * 1.7, y0 - r * 1.35, r * 2.7 * 5 + r * 3.4, r * 2.7, r * 1.35); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();

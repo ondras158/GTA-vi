@@ -161,7 +161,7 @@ namespace Bublinky
         /// <summary>Slanted drops over the whole picture; a = 0 to 1.</summary>
         public static void rain(double a)
         {
-            if (a <= 0.01) return; ctx.globalAlpha = 1; ctx.fillStyle = $"rgba(60,90,150,{(a * 0.22).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)})"; ctx.fillRect(0, 0, W, H);
+            if (a <= 0.01) return; if (snowy) { falling(a, 0); return; } ctx.globalAlpha = 1; ctx.fillStyle = $"rgba(60,90,150,{(a * 0.22).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)})"; ctx.fillRect(0, 0, W, H);
             int n = (int)(70 * a); double l = H * 0.045; ctx.beginPath(); for (int i = 0; i < n; i++) { double v = 1 + i % 5 * 0.14, y = (i * 0.137 + t * v * 1.5) % 1.1 * H - l, x = ((i * 0.618 + 0.02 * i) % 1.2) * W - y * 0.16; ctx.moveTo(x, y); ctx.lineTo(x - l * 0.16, y + l); } ctx.lineWidth = 2.6 * U; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(235,248,255,.8)"; ctx.stroke();
         }
         public static void rainbow(double x, double y, double r, double a)
@@ -182,7 +182,7 @@ namespace Bublinky
         }
         public static void busIcon(string id)
         {
-            flat(0, 82, 104, 14, "rgba(30,60,40,.22)"); var b = new BusLook { driver = "🐻" }; b.seats = new[] { "🐰", "🐱", "🐷", "🐶", "🐸" }; b.pop = new double[] { 1, 1, 1, 1, 1 };
+            season = SPRING; flat(0, 82, 104, 14, "rgba(30,60,40,.22)"); var b = new BusLook { driver = "🐻" }; b.seats = new[] { "🐰", "🐱", "🐷", "🐶", "🐸" }; b.pop = new double[] { 1, 1, 1, 1, 1 };
             void mini(double x, double y, double s) { foreach (var q in new[] { 0 }) bus(b, x, y, s); }
             switch (id)
             {
