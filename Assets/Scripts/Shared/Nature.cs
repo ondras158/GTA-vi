@@ -95,7 +95,7 @@ namespace Bublinky
             blade(x - s * 0.24, y, s * 0.6, -s * 0.3, s * 0.09, "#37a43c"); blade(x + s * 0.24, y, s * 0.64, s * 0.3, s * 0.09, "#319a3a"); blade(x - s * 0.1, y, s * 0.88, -s * 0.1, s * 0.09, "#5fc93f"); blade(x + s * 0.09, y, s * 0.98, s * 0.12, s * 0.09, "#86de4c");
         }
         /// <summary>A flower standing in the grass: stem, two leaves and a big head.</summary>
-        static void bloom(double x, double y, double s, string c)
+        public static void bloom(double x, double y, double s, string c)
         {
             glow(x, y, s * 0.5, s * 0.1, "15,80,30", 0.4); line("#3c9a3a", s * 0.075, x, y, x + s * 0.03, y - s * 0.7);
             ball(x - s * 0.17, y - s * 0.2, s * 0.19, s * 0.075, "#b8f07a", "#58bd42", "#2f8f3c", 0.55); ball(x + s * 0.18, y - s * 0.28, s * 0.19, s * 0.075, "#b8f07a", "#58bd42", "#2f8f3c", -0.55); flower(x + s * 0.03, y - s * 0.8, s * 0.2, c);

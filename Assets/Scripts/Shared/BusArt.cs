@@ -43,13 +43,13 @@ namespace Bublinky
             // bumpers, bonnet and the long box
             box(-232, -56, 22, 15, 6, "#3a3350"); box(206, -56, 26, 16, 7, "#3a3350"); box(209, -55, 20, 5, 2.5, "#6a6190");
             box(104, -140, 116, 102, 26, d); vbox(104, -142, 114, 98, 26, l, c, dk(c, 0.08)); flat(172, -133, 26, 4, "rgba(255,255,255,.5)", 0.05);
-            box(-222, -238, 378, 200, 32, d); vbox(-222, -240, 378, 196, 32, l, c, c, dk(c, 0.07)); box(-196, -234, 320, 6, 3, "rgba(255,255,255,.6)");
+            box(-222, -238, 378, 200, 32, d); vbox(-222, -240, 378, 196, 32, l, c, c, dk(c, 0.07)); box(-196, -234, 320, 6, 3, "rgba(255,255,255,.7)"); flat(-206, -222, 5, 9, "rgba(255,255,255,.55)", 0.6); vbox(-222, -80, 378, 28, 0, "rgba(150,70,0,0)", "rgba(150,70,0,.2)"); vbox(104, -80, 114, 28, 0, "rgba(150,70,0,0)", "rgba(150,70,0,.2)"); box(-120, -247, 60, 9, 4, d); box(-20, -246, 46, 8, 4, d); line("rgba(120,60,0,.25)", 2, 104, -136, 104, -52); for (int i = 0; i < 17; i++) flat(-206 + i * 18, -214, 1.5, 1.5, "rgba(130,70,0,.28)");
             // black rub rails and the name
             foreach (var y in new[] { -142.0, -86.0 }) { box(-222, y, y < -100 ? 378 : 270, 6, 0, "#3a3350"); } box(110, -86, 104, 6, 3, "#3a3350"); box(-222, -52, 436, 9, 4, dk(c, 0.3));
-            ctx.font = "800 28px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#3a3350"; ctx.fillText("SCHOOL BUS", -100, -108);
+            ctx.font = "800 26px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#3a3350"; ctx.fillText("SCHOOL BUS", -116, -108);
             // the passenger windows look into a dim, cosy bus
-            for (int i = 0; i < 5; i++) { double x = seatX(i); box(x - 24, WY - 29, 48, 60, 11, d); vbox(x - 21, WY - 26, 42, 54, 8, "#4c78a8", "#86bfe4"); box(x - 17, WY + 10, 34, 20, 8, "#3d5f8c"); }
-            box(112, -206, 40, 62, 11, d); vbox(115, -203, 35, 56, 9, "#4c78a8", "#9ad0f0");
+            for (int i = 0; i < 5; i++) { double x = seatX(i); box(x - 24, WY - 29, 48, 60, 11, d); box(x - 23.5, WY - 28.5, 47, 59, 10, "#fff3cf"); vbox(x - 21, WY - 26, 42, 54, 8, "#5b93cc", "#b5e2fb"); box(x - 17, WY + 6, 34, 24, 9, "#3f6fae"); box(x - 14, WY + 9, 28, 8, 4, "#5b8bd0"); }
+            box(112, -206, 40, 62, 11, d); box(112.5, -205.5, 40, 61, 11, "#fff3cf"); vbox(115, -203, 35, 56, 9, "#5b93cc", "#c4ecff");
             // grille, mirror, lamps
             box(208, -118, 10, 40, 4, "#3a3350"); for (int i = 0; i < 4; i++) box(210, -113 + i * 9, 7, 4, 2, "#aebbd2"); line("#3a3350", 4, 156, -150, 168, -164); box(163, -186, 11, 26, 5, "#3a3350");
             box(-226, -122, 9, 17, 4, "#ff453a"); box(-226, -102, 9, 12, 4, "#ffab2e"); foreach (var x in new[] { -200.0, 118.0 }) { box(x, -248, 24, 12, 5, "#3a3350"); }
@@ -93,11 +93,11 @@ namespace Bublinky
             for (int i = 0; i < 6; i++)
             {
                 string e = i == 5 ? b.driver : b.seats[i]; if (e == null) continue; double wx = i == 5 ? 115 : seatX(i) - 21, w = i == 5 ? 35 : 42, up = i == 5 ? 1 : easeBack(Math.min(1, b.pop[i])), cx = i == 5 ? 131 : seatX(i), j = Math.sin(t * 5 + i * 1.7) * 1.2 + b.hop * 0.25;
-                ctx.save(); rrect(ctx, wx, WY - 27, w, 56, 8); ctx.clip(); headPic(e, cx, WY + 7 + (1 - up) * 50 + j, i == 5 ? 37 : 43, s); if (i == 5) { hat(cx + 1, WY + 6 + j, 33, "#3d6fe0"); flat(124, -140, 4, 4, "#2f2a44"); } ctx.restore();
+                ctx.save(); rrect(ctx, wx, WY - 27, w, 56, 8); ctx.clip(); headPic(e, cx, WY + 7 + (1 - up) * 50 + j, i == 5 ? 39 : 49, s); if (i == 5) { hat(cx + 1, WY + 6 + j, 33, "#3d6fe0"); flat(124, -140, 4, 4, "#2f2a44"); } ctx.restore();
             }
             for (int i = 0; i < 5; i++) shape("rgba(255,255,255,.26)", seatX(i) - 19, WY + 4, seatX(i) - 19, WY - 12, seatX(i) - 3, WY - 24, seatX(i) + 7, WY - 24);
             // the door: two leaves fold away to the sides
-            box(DOOR - 27, -209, 54, 170, 9, dk(b.reveal > 0.6 && b.col2 != null ? b.col2 : b.col, 0.22)); box(DOOR - 23, -205, 46, 163, 6, "#38577f");
+            box(DOOR - 27, -209, 54, 170, 9, dk(b.reveal > 0.6 && b.col2 != null ? b.col2 : b.col, 0.22)); box(DOOR - 25, -207, 50, 167, 7, "#fff3cf"); box(DOOR - 23, -205, 46, 163, 6, "#38577f");
             if (b.door > 0.02) { vbox(DOOR - 23, -205, 46, 100, 6, "#5d8fc0", "#38577f"); for (int i = 0; i < 3; i++) box(DOOR - 21 + i * 3, -84 + i * 14, 42 - i * 3, 14, 3, new[] { "#4a4468", "#6a6190", "#8b83b0" }[i]); }
             foreach (var d in new[] { -1, 1 })
             {
@@ -110,7 +110,7 @@ namespace Bublinky
             ball(213, -97, 9, 14, "#ffffff", b.lights ? "#fff3a8" : "#e6ecf8", b.lights ? "#ffc83a" : "#9aa7c4"); if (b.lights) { glow(222, -97, 44, 40, "255,240,150", 0.85); shape(lin(222, 0, 330, 0, "rgba(255,240,150,.55)", "rgba(255,240,150,0)"), 220, -106, 330, -140, 330, -40, 220, -88); }
             bool on = b.blinkers && t * 2.4 % 1 < 0.5; for (int i = 0; i < 2; i++) { bool lit = b.blinkers && (i == 0) == on; double lx = i == 0 ? -188 : 130; flat(lx, -249, 11, 8, lit ? "#ff6a5c" : "#c23a34"); flat(lx - 3, -252, 4, 2.4, "rgba(255,255,255,.7)"); if (lit) glow(lx, -250, 40, 32, "255,80,70", 0.75); }
             // the little STOP sign swings out at a bus stop
-            { double k = b.stop; box(30, -128, 6, 14, 2, "#8794b4"); if (k < 0.1) box(33, -138, 5, 34, 2.5, "#f0423c"); else { ctx.save(); ctx.translate(33 - 26 * b.stop, -121); ctx.scale(k, 1); foreach (var (r, c) in new[] { (27.0, "#ffffff"), (23.5, "#f0423c") }) { ctx.beginPath(); for (int i = 0; i < 8; i++) { double a = (i + 0.5) * TAU / 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); } ctx.font = "800 17px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("STOP", 0, 1.5); ctx.restore(); } }
+            { double k = b.stop; box(30, -128, 6, 14, 2, "#8794b4"); if (k < 0.1) box(33, -138, 5, 34, 2.5, "#f0423c"); else { ctx.save(); ctx.translate(33 - 20 * b.stop, -121); ctx.scale(k, 1); foreach (var (r, c) in new[] { (27.0, "#ffffff"), (23.5, "#f0423c") }) { ctx.beginPath(); for (int i = 0; i < 8; i++) { double a = (i + 0.5) * TAU / 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); } ctx.font = "800 17px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("STOP", 0, 1.5); ctx.restore(); } }
             ctx.restore();
             for (int i = 0; i < 2; i++)
             {
@@ -120,51 +120,43 @@ namespace Bublinky
         }
 
         // ---------- the town ----------
-        public static readonly string[] HOUSE = { "#ffd0a8", "#bfe3ff", "#ffc4d8", "#fff0a8", "#cdeec0" };
-        /// <summary>A little house on 210 x 230 units, its foot at y = 115.</summary>
-        public static void busHouse(int k)
-        {
-            string c = HOUSE[k % 5], r = new[] { "#e8604c", "#4f7fd6", "#a066ff", "#ff8a3d", "#3aa86a" }[k % 5]; double top = k % 2 == 0 ? -30 : -52;
-            box(-78, top, 156, 115 - top, 6, dk(c, 0.16)); vbox(-78, top, 156, 110 - top, 6, lt(c, 0.35), c); if (k % 3 == 0) box(34, top - 72, 20, 50, 4, dk(r, 0.2));
-            shape(dk(r, 0.2), -98, top + 9, -44, top - 62, 44, top - 62, 98, top + 9); shape(lin(0, top - 66, 0, top + 4, lt(r, 0.3), r), -96, top + 3, -43, top - 66, 43, top - 66, 96, top + 3);
-            foreach (var x in new[] { -44.0, 44.0 }) { box(x - 22, top + 24, 44, 42, 7, "#ffffff"); vbox(x - 18, top + 28, 36, 34, 5, "#8fd0f5", "#d8f2ff"); line("#ffffff", 4, x, top + 28, x, top + 62); box(x - 25, top + 64, 50, 8, 4, dk(c, 0.22)); for (int i = 0; i < 3; i++) flat(x - 14 + i * 14, top + 63, 6, 6, new[] { "#ff6fa8", "#ffc21a", "#ff5a4e" }[(i + k) % 3]); }
-            box(-17, 52, 34, 63, 8, "#ffffff"); vbox(-13, 56, 26, 59, 6, lt(r, 0.2), r); flat(7, 88, 3, 3, "#ffe08a");
-        }
-        /// <summary>The school on 480 x 330 units, its foot at y = 165.</summary>
+        /// <summary>The school, its foot at y = 0; 520 units wide, 392 high with the flag.</summary>
         public static void school()
         {
-            const string C = "#ff9c7a", R = "#c74a3e"; box(-225, -40, 450, 205, 8, dk(C, 0.18)); vbox(-225, -40, 450, 200, 8, lt(C, 0.3), C); for (int i = 0; i < 26; i++) box(-214 + i * 97 % 410, -20 + i * 53 % 165, 17, 6, 2, "rgba(190,70,50,.25)");
-            box(-236, -56, 472, 24, 9, R); box(-236, -58, 472, 14, 7, lt(R, 0.25));
-            box(-72, -92, 144, 257, 6, lt(C, 0.15)); shape(R, -90, -86, 0, -150, 90, -86); shape(lt(R, 0.25), -80, -91, 0, -146, 80, -91);
-            // the bell tower
-            box(-22, -164, 44, 30, 4, "#ffffff"); shape(R, -30, -160, 0, -186, 30, -160); flat(0, -145, 9, 9, "#ffc83a"); flat(0, -138, 3, 3, "#c98a0c");
-            flat(0, -56, 27, 27, "#ffffff"); flat(0, -56, 22, 22, "#eaf6ff"); line("#3a3350", 4, 0, -56, 0, -71); line("#3a3350", 4, 0, -56, 11, -51); flat(0, -56, 3, 3, "#ff5a4e");
-            box(-62, -20, 124, 34, 8, "#ffffff"); box(-59, -17, 118, 28, 6, "#3d8bff"); ctx.font = "800 24px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("ŠKOLA", 0, -1);
-            box(-44, 34, 88, 131, 8, "#ffffff"); foreach (var x in new[] { -39.0, 2.0 }) { vbox(x, 39, 37, 126, 5, "#55b1f0", "#2f7fd6"); vbox(x + 6, 46, 25, 46, 4, "#d8f2ff", "#a9dcf8"); flat(x < 0 ? -7 : 8, 108, 3.5, 3.5, "#ffe08a"); }
-            foreach (var x in new[] { -185.0, -115.0, 115.0, 185.0 }) foreach (var y in new[] { -14.0, 74.0 }) { box(x - 25, y, 50, 58, 7, "#ffffff"); vbox(x - 21, y + 4, 42, 50, 5, "#8fd0f5", "#d8f2ff"); line("#ffffff", 4, x, y + 4, x, y + 54); line("#ffffff", 4, x - 21, y + 28, x + 21, y + 28); }
+            const string C = "#ffb08a", R = "#d8503f"; glow(0, 2, 250, 11, "20,60,40", 0.45);
+            wall(-230, -196, 460, C, false); for (int i = 0; i < 22; i++) box(-214 + i * 97 % 405, -178 + i * 53 % 150, 18, 6, 2, "rgba(200,80,55,.2)");
+            foreach (var d in new[] { -1, 1 }) { ctx.save(); ctx.translate(d * 152, 0); roof(R, -238, -188, -96, -188, -76, -238, 76, -238, 96, -188); box(-97, -192, 194, 9, 4, "#ffffff"); box(-97, -185, 194, 3, 1.5, "#d9b8ac"); ctx.restore(); }
+            foreach (var x in new[] { -190.0, -118.0, 118.0, 190.0 }) { window(x, -168, 42, 48, null, false, 0); window(x, -86, 42, 48, null, true, (int)Math.abs(x) % 3); }
+            // the middle with the clock and the bell
+            box(-76, -262, 152, 262, 4, dk(C, 0.14)); vbox(-76, -262, 147, 262, 4, "#ffe4d0", lt(C, 0.18)); box(-24, -336, 48, 40, 4, "#ffffff"); box(-16, -328, 32, 32, 14, "#8fcdf2"); flat(0, -314, 10, 9, "#ffc83a"); box(-12, -309, 24, 5, 2.5, "#e59a1c"); flat(0, -303, 3.4, 3.4, "#a8690c");
+            line("#8794b4", 3, 0, -352, 0, -374); { double f = 0; ctx.beginPath(); ctx.moveTo(1, -374 + f); ctx.quadraticCurveTo(14, -381, 26, -373); ctx.lineTo(26, -358); ctx.quadraticCurveTo(14, -366, 1, -359); ctx.closePath(); ctx.fillStyle = "#3d8bff"; ctx.fill(); flat(13, -369, 3.5, 3.5, "#ffd23f"); } roof(R, -358, -332, -34, -332, 0, -360, 34, -332);
+            roof(R, -304, -252, -92, -252, 0, -306, 92, -252); foreach (var (o, c) in new[] { (4.0, dk(R, 0.25)), (0.0, "#ffffff") }) line(c, 7, -94, -252 + o, 0, -307 + o, 94, -252 + o);
+            flat(0, -222, 29, 29, dk(C, 0.2)); flat(0, -224, 29, 29, "#ffffff"); flat(0, -224, 23, 23, "#eaf6ff"); for (int i = 0; i < 12; i++) flat(Math.cos(i * TAU / 12) * 18.5, -224 + Math.sin(i * TAU / 12) * 18.5, i % 3 == 0 ? 2.4 : 1.4, i % 3 == 0 ? 2.4 : 1.4, "#3a3350"); line("#3a3350", 4, 0, -224, 0, -238); line("#3a3350", 4, 0, -224, 10, -219); flat(0, -224, 3, 3, "#ff5a4e");
+            box(-66, -186, 132, 38, 9, "rgba(70,30,80,.2)"); box(-66, -189, 132, 38, 9, "#ffffff"); vbox(-62, -185, 124, 30, 7, "#5ba2ff", "#2f74e0"); ctx.font = "800 25px \"Baloo 2\""; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("ŠKOLA", 0, -168);
+            // steps and the big double door
+            for (int i = 0; i < 3; i++) box(-74 + i * 8, -7 - i * 7, 148 - i * 16, 9, 2, new[] { "#aeb6c8", "#c9d0de", "#e6eaf2" }[i]); box(-49, -136, 98, 116, 8, "#ffffff"); foreach (var x in new[] { -43.0, 2.0 }) { vbox(x, -130, 41, 110, 5, "#5bb8f5", "#2f7fd6"); vbox(x + 6, -123, 29, 48, 4, "#c4eaff", "#f2fbff"); shape("rgba(255,255,255,.7)", x + 10, -80, x + 18, -80, x + 32, -118, x + 24, -118); flat(x < 0 ? -7 : 7, -64, 3.6, 3.6, "#ffe08a"); }
+            foreach (var d in new[] { -1, 1 }) { ctx.save(); ctx.translate(d * 150, 2); hedge(); ctx.restore(); }
         }
+        public static void schoolAt(double x, double y, double s) => stand("busschool", 540, 420, x, y, s, school);
         static void busSign(double x, double y, double k = 1)
         {
             ctx.save(); ctx.translate(x, y); ctx.scale(k, k); glow(0, 0, 24, 6, "40,40,70", 0.4); box(-4, -150, 8, 150, 4, "#8794b4"); box(-31, -204, 62, 66, 14, "#ffffff"); box(-27, -200, 54, 58, 11, "#3d8bff");
             box(-19, -188, 38, 27, 7, "#ffc21a"); for (int i = 0; i < 3; i++) box(-15 + i * 11, -183, 8, 9, 2, "#e8f6ff"); foreach (var d in new[] { -10.0, 10.0 }) flat(d, -160, 5, 5, "#2f2a44"); ctx.restore();
         }
-        /// <summary>A bus stop: a shelter with a bench, on 190 x 230 units, its foot at y = 115.</summary>
-        public static void busStop()
+        /// <summary>A bus stop on the near pavement: a glass shelter with a bench and a picture of the bus, its foot at (x, y).</summary>
+        public static void busStop(double x, double y, double s) => stand("busstop", 240, 236, x, y, s, () =>
         {
-            box(-86, -70, 172, 185, 8, "rgba(190,230,255,.55)"); foreach (var x in new[] { -86.0, 76.0 }) box(x, -78, 10, 193, 4, "#7f8fb5"); box(-98, -92, 196, 24, 11, "#d9443c"); box(-98, -95, 196, 20, 10, "#ff6b5c"); box(-64, 66, 128, 11, 5, "#d98a4a"); foreach (var x in new[] { -52.0, 42.0 }) box(x, 76, 9, 39, 3, "#a9693c");
-        }
+            glow(0, 2, 112, 9, "70,50,30", 0.4); vbox(-90, -168, 180, 160, 6, "rgba(200,236,255,.5)", "rgba(225,245,255,.62)"); shape("rgba(255,255,255,.45)", -62, -14, -34, -14, 14, -164, -14, -164); shape("rgba(255,255,255,.35)", -22, -14, -12, -14, 36, -164, 26, -164);
+            box(34, -138, 44, 62, 5, "#ffffff"); vbox(38, -134, 36, 54, 3, "#8fd6ff", "#c9f0a8"); box(41, -108, 30, 15, 4, "#ffc21a"); for (int i = 0; i < 3; i++) box(44 + i * 9, -105, 6.5, 6, 1.5, "#e8f6ff"); flat(48, -93, 3.6, 3.6, "#2f2a44"); flat(64, -93, 3.6, 3.6, "#2f2a44");
+            foreach (var u in new[] { -94.0, 84.0 }) { box(u, -172, 11, 172, 4, "#4f6fb8"); box(u + 1.5, -170, 3.4, 166, 1.7, "#9fbaf0"); box(u - 4, -6, 19, 7, 3, "#3f5892"); }
+            foreach (var u in new[] { -62.0, 48.0 }) box(u, -34, 9, 33, 3, "#4f6fb8"); box(-76, -46, 146, 13, 5, "#b36f3c"); box(-76, -48, 146, 9, 4, "#e5a266"); box(-76, -72, 100, 9, 4, "#e5a266"); box(-76, -65, 100, 3, 1.5, "#b36f3c");
+            box(-112, -190, 224, 28, 13, "#c43c36"); vbox(-112, -194, 224, 25, 12, "#ff8d7c", "#f2594c"); box(-98, -190, 196, 5, 2.5, "rgba(255,255,255,.5)"); for (int i = 0; i < 11; i++) { ctx.beginPath(); ctx.arc(-100 + i * 20, -169, 10, 0, Math.PI); ctx.closePath(); ctx.fillStyle = i % 2 == 0 ? "#ffffff" : "#f2594c"; ctx.fill(); }
+        });
         public static void busStopSign(double x, double y, double k) => busSign(x, y, k);
         public static void trafficLight(double x, double y, double k, int on)
         {
             ctx.save(); ctx.translate(x, y); ctx.scale(k, k); glow(0, 0, 26, 6, "40,40,70", 0.4); box(-5, -150, 10, 150, 4, "#6b7899"); box(-28, -272, 56, 138, 18, "#2f2a44"); box(-25, -270, 50, 130, 16, "#4d4468");
             for (int i = 0; i < 3; i++) { string c = new[] { "#ff453a", "#ffb82e", "#3ed05a" }[i]; double y0 = -248 + i * 43; flat(0, y0, 18, 18, "#2f2a44"); flat(0, y0, 15.5, 15.5, i == on ? c : dk(c, 0.62)); if (i == on) glow(0, y0, 48, 48, i == 0 ? "255,70,60" : i == 1 ? "255,190,50" : "70,220,100", 0.7); flat(-5, y0 - 6, 5, 3, "rgba(255,255,255,.55)", -0.5); } ctx.restore();
-        }
-        /// <summary>Road from gy - its far edge - to the pavement at the front; off = how far the bus has driven (pixels).</summary>
-        public static void road(double gy, double k, double off)
-        {
-            double y0 = gy - 46 * k, y1 = gy + 24 * k; vfill(0, y0 - 20 * k, W, 22 * k, "#f3ead9", "#d9cdb8"); vfill(0, y0, W, y1 - y0, "#7c86a6", "#656e8e"); box(0, y0, W, 4 * k, 0, "#525a78");
-            double step = 120 * k, m = (off % step + step) % step; for (double x = -m - step; x < W + step; x += step) box(x, gy - 18 * k, 62 * k, 7 * k, 3 * k, "rgba(255,255,255,.85)");
-            vfill(0, y1, W, 9 * k, "#ffffff", "#d5cbb9"); vfill(0, y1 + 9 * k, W, H - y1, "#f6ecd9", "#e6d5b4"); step = 96 * k; m = (off * 1.0 % step + step) % step; for (double x = -m; x < W + step; x += step) line("rgba(170,140,95,.28)", 2.5 * k, x, y1 + 11 * k, x - 34 * k, H);
         }
         /// <summary>Slanted drops over the whole picture; a = 0 to 1.</summary>
         public static void rain(double a)
@@ -194,7 +186,7 @@ namespace Bublinky
             void mini(double x, double y, double s) { foreach (var q in new[] { 0 }) bus(b, x, y, s); }
             switch (id)
             {
-                case "school": ctx.save(); ctx.translate(12, 4); ctx.scale(0.42, 0.42); school(); ctx.restore(); tree(-88, 74, 46); mini(0, 84, 0.41); break;
+                case "school": ctx.save(); ctx.translate(8, 72); ctx.scale(0.4, 0.4); school(); ctx.restore(); treeAt(0, -78, 76, 0.44); mini(0, 84, 0.41); break;
                 case "play": mini(0, 82, 0.46); foreach (var (x, y, c) in new[] { (-76.0, -58.0, "#ff5a8c"), (-22.0, -74.0, "#3d8bff"), (36.0, -60.0, "#a066ff"), (84.0, -72.0, "#3cc46e") }) { flat(x - 7, y + 9, 9, 7, c, -0.3); line(c, 4.5, x + 1, y + 8, x + 1, y - 17); line(c, 6, x + 1, y - 16, x + 13, y - 10); } break;
                 case "garage": box(-100, -78, 200, 162, 14, "#e8604c"); box(-100, -82, 200, 40, 14, "#ff8a6b"); box(-86, -40, 172, 124, 6, "#4a5a86"); ctx.save(); ctx.translate(-2, -62); sticker(0, -34, 0, 16); sticker(3, 2, 0, 16); sticker(1, 38, 0, 16); ctx.restore(); mini(0, 86, 0.41); foreach (var (x, y, r) in new[] { (-70.0, 60.0, 15.0), (-54.0, 72.0, 11.0), (-84.0, 74.0, 12.0) }) bubble(x, y, r); break;
             }
