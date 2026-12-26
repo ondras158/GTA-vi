@@ -137,25 +137,17 @@ namespace Bublinky
         {
             double k = S, cam = pos * S, far = gy - 66 * k;
             cachedLayer("scene", "busway", () => { double m = Math.min(W, H); vfill(0, 0, W, H, "#4fbcff", "#e2f7ff"); glow(W * 0.8, H * 0.1, m * 0.5, m * 0.4, "255,255,255", 0.6); });
-            sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055); BuildArt.rainbow(W * 0.5, far - 40 * k, Math.min(W * 0.42, far * 0.8), Math.min(1, bow * 2));
-            for (int i = 0; i < 4; i++) { double x = wrap(i * W * 0.36 - cam * 0.05 - t * 5, W * 1.44) - W * 0.2; cloud(x, H * (0.12 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.045 + i % 2 * 0.012), rain > 0.5 ? "#dfe8f5" : "#ffffff"); }
-            for (int p = 0; p < 2; p++) { double amp = (26 - p * 6) * k, y0 = far - (72 - p * 44) * k; ctx.beginPath(); ctx.moveTo(0, H); for (double x = 0; x <= W + 24; x += 24) { double u = (x + cam * (0.12 + p * 0.14)) / (150 * k); ctx.lineTo(x, y0 - Math.sin(u * (1 - p * 0.25)) * amp - Math.sin(u * 0.47 + 1 + p) * amp); } ctx.lineTo(W + 24, H); ctx.closePath(); ctx.fillStyle = p == 0 ? "#b4e8b8" : "#8edb74"; ctx.fill(); }
-            // houses and trees on the other side of the road
-            double step = 262, par = 0.72, off = cam * par; int a0 = (int)Math.floor((off - 300 * k) / (step * k)), a1 = (int)Math.ceil((off + W + 300 * k) / (step * k)); double school = evs[evs.Count - 1].at; vfill(0, far - 4 * k, W, 26 * k, "#7fd05a", "#5cbb45");
-            double schoolX = busX + (school - pos) * S * par + (wide ? 190 * k : 20 * k);
-            for (int i = a0; i <= a1; i++) { double x = i * step * k - off; if (Math.abs(x - schoolX) < 430 * k) continue; int n = ((i * 7 % 11) + 11) % 11; if (n % 4 == 3) { treePic(x - 60 * k, far + 8 * k, 1.25 * k); treePic(x + 45 * k, far + 10 * k, 1.05 * k); } else { stampAt("bushouse" + n % 5, 214, 250, x, far - 113 * 1.12 * k, 1.12 * k, () => BuildArt.busHouse(n % 5)); treePic(x + 128 * k, far + 10 * k, 0.72 * k); } }
-            if (schoolX < W + 420 * k) { double sway = bell > 0 ? Math.sin(t * 40) * 0.02 : 0; treePic(schoolX - 330 * k, far + 8 * k, 1.2 * k); treePic(schoolX + 330 * k, far + 8 * k, 1.2 * k); ctx.save(); ctx.translate(schoolX, far); ctx.rotate(sway * 0.2); stampAt("busschool", 480, 380, 0, -163 * 1.3 * k, 1.3 * k, BuildArt.school); ctx.restore(); }
-            BuildArt.road(gy, k, cam);
-            foreach (var e in evs)
-            {
-                double x = sx(e.at); if (x < -W * 0.5 || x > W * 1.6) continue;
-                if (e.kind == "stop") { stampAt("busstop", 200, 236, x + 190 * k, gy - 46 * k - 115 * k, k, BuildArt.busStop); }
-                if (e.kind == "light") BuildArt.trafficLight(x + 268 * k, gy - 44 * k, 1.0 * k, e.done ? 2 : e == ev && atStop && wait > 2.4 ? 1 : 0);
-            }
+            // the sun hides while it rains
+            sunFace(W * 0.62, Math.max(64, H * 0.13) - rain * H * 0.34, Math.min(W, H) * 0.055); if (rain > 0.02) { ctx.globalAlpha = rain; vfill(0, 0, W, far, "#8fa9c9", "#cfdeea"); ctx.globalAlpha = 1; } BuildArt.rainbow(W * 0.5, far - 40 * k, Math.min(W * 0.42, far * 0.8), Math.min(1, bow * 2));
+            for (int i = 0; i < 5; i++) { double x = wrap(i * W * 0.29 - cam * 0.05 - t * 5, W * 1.44) - W * 0.2; cloud(x, H * (0.11 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.05 + i % 2 * 0.018) * (1 + rain * 0.5), rain > 0.5 ? "#dfe8f5" : "#ffffff"); }
+            double school = evs[evs.Count - 1].at, schoolX = busX + (school - pos) * S * 0.72 + (wide ? 190 * k : 20 * k); BuildArt.town(far, k, cam, schoolX, 440 * k);
+            if (schoolX < W + 440 * k) { double sway = bell > 0 ? Math.sin(t * 40) * 0.004 : 0; treePic(4, schoolX - 336 * k, far + 8 * k, 1.2 * k); treePic(1, schoolX + 336 * k, far + 8 * k, 1.2 * k); ctx.save(); ctx.translate(schoolX, far + 5 * k); ctx.rotate(sway); BuildArt.schoolAt(0, 0, Math.min(1.12 * k, far / 390)); ctx.restore(); }
+            BuildArt.street(gy, k, cam); BuildArt.lamps(gy, k, cam, x => !evs.Any(z => (z.kind == "light" || z.kind == "school") && Math.abs(x - sx(z.at) - 220 * k) < 230 * k));
+            foreach (var e in evs) if (e.kind == "light") { double x = sx(e.at); if (x > -W * 0.6 && x < W * 1.6) BuildArt.trafficLight(x + 268 * k, gy - 44 * k, 1.0 * k, e.done ? 2 : e == ev && atStop && wait > 2.4 ? 1 : 0); }
             if (won < 0 && ev?.kind == "ducks") ducks(sx(ev.at));
             BuildArt.bus(bus, busX, gy, S);
             // everybody who waits, gets on or gets off stands on the pavement in front of the bus
-            foreach (var e in evs) if (e.kind == "stop") { double x = sx(e.at); if (x < -W || x > W * 1.8) continue; BuildArt.busStopSign(x + (158 + e.kids.Count * 92 - 10) * k, gy + (FEET - 8) * k, k * 0.95); for (int i = 0; i < e.kids.Count; i++) if (!e.done && !(e == ev && kids.Any(z => z.seat == i + 100))) { double near = Math.abs(x - busX) < W * 0.7 ? 0.5 + 0.5 * Math.sin(t * 5 + i) : 0; animal(e.kids[i], x + (158 + i * 92) * k, gy + (FEET - Math.abs(Math.sin(t * 3 + i * 1.3)) * 5) * k, 112 * k, near); } }
+            foreach (var e in evs) if (e.kind == "stop") { double x = sx(e.at); if (x < -W || x > W * 1.8) continue; double side = 158 + e.kids.Count * 92; BuildArt.busStop(x + (side + 86) * k, gy + (FEET - 14) * k, k); BuildArt.busStopSign(x + (wide ? side + 226 : e.kids.Count > 1 ? 204 : 262) * k, gy + (FEET - (wide ? 8 : 22)) * k, k * 0.95); for (int i = 0; i < e.kids.Count; i++) if (!e.done && !(e == ev && kids.Any(z => z.seat == i + 100))) { double near = Math.abs(x - busX) < W * 0.7 ? 0.5 + 0.5 * Math.sin(t * 5 + i) : 0; animal(e.kids[i], x + (158 + i * 92) * k, gy + (FEET - Math.abs(Math.sin(t * 3 + i * 1.3)) * 5) * k, 112 * k, near); } }
             foreach (var c in kids)
             {
                 if (c.walk) { double q = Ease.S(c.k), jump = won >= 0 ? Math.abs(Math.sin(won * 5 + c.tx)) * 26 : Math.sin(Math.min(1, c.k) * Math.PI) * 34; animal(c.e, busX + Ease.L(BuildArt.DOOR, c.tx, q) * k, gy + (Ease.L(-20, FEET + 6, q) - jump) * k, Ease.L(76, 112, q) * k, won >= 0 ? 1 : 0.3); }
@@ -165,8 +157,7 @@ namespace Bublinky
         }
         static double wrap(double x, double m) => (x % m + m) % m;
         static void animal(string e, double x, double feet, double s, double wave) { flat(x, feet, s * 0.32, s * 0.06, "rgba(60,50,40,.22)"); Toon.animal(e, x, feet - s * 0.49, s, wave); }
-        static void stampAt(string key, double w, double h, double x, double y, double s, Action paint) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); put(pic(key, w, h, s, paint), 0, 0, w, h); ctx.restore(); }
-        static void treePic(double x, double y, double s) => stampAt("bustree", 170, 190, x, y - 82 * s, s, () => tree(0, 84, 112));
+        static void treePic(int c, double x, double y, double s) => BuildArt.treeAt(c, x, y, s);
         void ducks(double x)
         {
             for (int i = 0; i < 4; i++)
@@ -278,7 +269,7 @@ namespace Bublinky
         }
         public override void draw()
         {
-            cachedLayer("scene", "bussong", () => BuildArt.place(gy - 40 * S, false)); sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055, won >= 0 ? 1 : 0); BuildArt.road(gy, S * 0.9, wave * S); bool hop = T >= 0 && (part == 5 || all && (song == null || part < 0)) || won >= 0; var keep = bus.pop.ToArray(); if (hop) for (int i = 0; i < 5; i++) bus.pop[i] = 0.62 + 0.38 * Math.abs(Math.sin(t * 5 + i * 0.9));
+            cachedLayer("scene", "bussong", () => { double m = Math.min(W, H); vfill(0, 0, W, H, "#4fbcff", "#e2f7ff"); glow(W * 0.8, H * 0.1, m * 0.5, m * 0.4, "255,255,255", 0.6); }); sunFace(W * 0.62, Math.max(64, H * 0.13), Math.min(W, H) * 0.055, won >= 0 ? 1 : 0); for (int i = 0; i < 4; i++) cloud(((i * W * 0.36 + t * 5) % (W * 1.44)) - W * 0.2, H * (0.13 + i * 37 % 4 * 0.05), Math.min(W, H) * (0.05 + i % 2 * 0.018)); BuildArt.town(gy - 66 * S * 0.9, S * 0.9, (wave + 150) * S); BuildArt.street(gy, S * 0.9, (wave + 150) * S); bool hop = T >= 0 && (part == 5 || all && (song == null || part < 0)) || won >= 0; var keep = bus.pop.ToArray(); if (hop) for (int i = 0; i < 5; i++) bus.pop[i] = 0.62 + 0.38 * Math.abs(Math.sin(t * 5 + i * 0.9));
             BuildArt.bus(bus, bx, gy, S); for (int i = 0; i < 5; i++) bus.pop[i] = keep[i]; BuildArt.rain(rain);
             // six little notes fill up
             double r = Math.max(13, Math.min(20, Math.min(W, H) * 0.028)), x0 = W / 2 - 2.5 * r * 2.7, y0 = H - r - 14 - SAFE_B; rrect(ctx, x0 - r * 1.7, y0 - r * 1.35, r * 2.7 * 5 + r * 3.4, r * 2.7, r * 1.35); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();
